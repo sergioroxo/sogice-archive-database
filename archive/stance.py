@@ -42,6 +42,7 @@ from collections import Counter
 from typing import Callable
 
 from . import read, tag
+from .ollama import server_version
 from .db import canonical_json, record_decision, utc_now
 
 DEFAULT_PROMPT = "stance-v1"
@@ -175,6 +176,7 @@ def answer_sources(conn: sqlite3.Connection, client, role, source_ids: list[str]
     prompt = prompt or read.load_prompt(DEFAULT_PROMPT)
     run_id = f"run_{uuid.uuid4().hex}"
     inputs = {"job": JOB, "sources": len(source_ids), "prompt_sha256": prompt.sha256, "again": again}
+    inputs["ollama_version"] = server_version(client)
     with conn:
         conn.execute("INSERT INTO run(id, role, model, prompt_version, inputs, started_at) VALUES (?, 'audit', ?, ?, ?, ?)",
                      (run_id, role.model, prompt.version, canonical_json(inputs), utc_now()))

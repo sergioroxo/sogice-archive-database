@@ -134,3 +134,21 @@ def test_cosine():
     assert cosine([0, 0], [1, 1]) == 0.0
     with pytest.raises(ValueError):
         cosine([1], [1, 2])
+
+
+def test_server_version_is_none_for_stand_ins_and_silent_servers():
+    from archive.ollama import server_version
+
+    class Up:
+        base_url = "http://127.0.0.1:11434"
+
+        def version(self):
+            return "0.40.12"
+
+    class Down(Up):
+        def version(self):
+            raise OSError("connection refused")
+
+    assert server_version(Up()) == "0.40.12"
+    assert server_version(Down()) is None
+    assert server_version(object()) is None and server_version(None) is None

@@ -39,6 +39,7 @@ from collections import Counter, defaultdict
 from typing import Callable
 
 from . import read
+from .ollama import server_version
 from .db import canonical_json, record_decision, utc_now
 from .match import furniture_hashes
 from .passages import sha256_text
@@ -540,6 +541,7 @@ def define_sources(conn: sqlite3.Connection, client, role, source_ids: list[str]
             inputs = {"job": JOB, "source_id": source_id, "requested": requested, "prompt_sha256": prompt.sha256,
                       "chars": chars, "sections": len(chunks), "skipped": {k: (len(v) if isinstance(v, list) else v)
                                                                           for k, v in skipped.items()}}
+            inputs["ollama_version"] = server_version(client)
             with conn:
                 conn.execute("INSERT INTO run(id, role, model, prompt_version, inputs, started_at)"
                              " VALUES (?, 'extraction', ?, ?, ?, ?)",
@@ -1092,6 +1094,7 @@ def answer_kinds(conn: sqlite3.Connection, client, role, source_ids: list[str], 
     prompt = prompt or read.load_prompt(KIND_PROMPT)
     run_id = f"run_{uuid.uuid4().hex}"
     inputs = {"job": KIND_JOB, "sources": len(source_ids), "prompt_sha256": prompt.sha256, "again": again}
+    inputs["ollama_version"] = server_version(client)
     with conn:
         conn.execute("INSERT INTO run(id, role, model, prompt_version, inputs, started_at) VALUES (?, 'audit', ?, ?, ?, ?)",
                      (run_id, role.model, prompt.version, canonical_json(inputs), utc_now()))

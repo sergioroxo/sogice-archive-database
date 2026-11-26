@@ -10,11 +10,21 @@ under `data/model_check/`, not committed). Model names live only in
 |---|---|
 | Machine | Mac Studio M2 Ultra, 64 GB |
 | Python | 3.14.7 (Homebrew), venv in `.venv/` |
-| Ollama server used | 0.40.3 at `http://127.0.0.1:11434`, started by the LaunchAgent `com.ollama.server` with `OLLAMA_MAX_LOADED_MODELS=1`, `OLLAMA_KEEP_ALIVE=0`, `OLLAMA_NUM_PARALLEL=1` |
+| Ollama server used | `http://127.0.0.1:11434`, started by the LaunchAgent `com.ollama.server` with `OLLAMA_MAX_LOADED_MODELS=1`, `OLLAMA_KEEP_ALIVE=0`, `OLLAMA_NUM_PARALLEL=1`. It runs the app's binary as it was when the agent last started: 0.40.3 until 17 Nov 2026, 0.40.12 since (restarted 17 Nov 15:57, not recorded at the time). From 26 Nov every model run stores the server's version in its inputs (`ollama_version`) |
 | Client | `archive/ollama.py` (standard library). Every call sends `keep_alive: 0`; chat calls send `think: false` and a `num_predict` cap |
 
+**The server updates itself.** The Ollama app updates its own binary, and the
+LaunchAgent's server picks up the new one at its next start (a restart or a
+reboot). On 26 Nov the app on disk was 0.40.18, so the next start moves the
+readers from 0.40.12 to 0.40.18. Runs before 26 Nov do not record the version:
+those started before 17 Nov 15:57 ran on 0.40.3, later ones (among them the
+trials of 17-19 Nov, the glossary readings and the definitions runs of 23-24
+Nov) on 0.40.12. Whether to turn off the app's
+automatic updates, and when to restart, is Sérgio's decision; before the bulk
+run is better than during it.
+
 **Two servers are running.** The Ollama menu-bar app starts a second server
-(0.40.12) that answers on `[::1]:11434` without the one-model limit. Both
+(0.40.18 on 26 Nov) that answers on `[::1]:11434` without the one-model limit. Both
 share the same model store, so digests now match. Our config uses
 `127.0.0.1`, so the pipeline reaches the limited server. Anything that uses
 `localhost` may reach the other one. The check script warns while both run.
@@ -508,10 +518,10 @@ and gpt-oss:20b was removed from the Mac Studio. Its trial role stays in
 ### Bonsai 2 27B
 
 Bonsai 2 27B is a 27B model with ternary weights (8.3 GB). Ollama refused
-the download: the model needs a newer Ollama server than 0.40.3, which runs
-the readers. The Ollama app on the Mac Studio is already 0.40.12, but the
-server has not been restarted since the update. Restarting it would change
-the software under the two readers of record, so that is Sérgio's decision.
+the download: the model needs a newer Ollama server than 0.40.3, which then ran
+the readers. (Correction, 26 Nov: the readers' server has run 0.40.12 since
+17 Nov, so the download may now work. Restarting onto 0.40.18 would change
+the software under the two readers of record, so that is Sérgio's decision.)
 The role `trial_bonsai27b` is ready in `config/models.yaml`.
 
 ## Holdout (11 November)

@@ -257,6 +257,28 @@ def test_registry_additions_add_organisations_and_names(tmp_path, seeds_dir):
     conn.close()
 
 
+def test_registry_additions_retire_a_wrong_name(tmp_path, seeds_dir):
+    conn = db.connect(tmp_path / "rr.db")
+    db.init_db(conn)
+    alliance = "organization:alliance-for-therapeutic-choice-and-scientific-integrity"
+    (seeds_dir / "registry_additions_2026-11-26.json").write_text(json.dumps({"retire_variants": [
+        {"entity": alliance, "label": "NARTH", "reason": "two linked organisations, not one"}]}))
+    stats = load_all(conn, seeds_dir)["stats"]
+    assert stats["registry_variants_retired"] == 1
+    row = conn.execute("SELECT kind, review_state FROM entity_variant WHERE entity_id = ? AND normalized_label = 'narth'",
+                       (alliance,)).fetchone()
+    assert tuple(row) == ("former_name", "superseded")                       # the row stays, not matched
+    assert conn.execute("SELECT review_state FROM entity_variant WHERE entity_id = ? AND kind = 'pref'",
+                        (alliance,)).fetchone()[0] != "superseded"
+    assert "registry_variants_retired" not in load_all(conn, seeds_dir)["stats"]      # idempotent
+    for bad, message in (({"entity": alliance, "label": "No Such Name", "reason": "x"}, "not a name"),
+                         ({"entity": alliance, "label": "NARTH"}, "give the reason")):
+        (seeds_dir / "registry_additions_2026-11-27.json").write_text(json.dumps({"retire_variants": [bad]}))
+        with pytest.raises(ValueError, match=message):
+            load_all(conn, seeds_dir)
+    conn.close()
+
+
 def test_the_real_lexicon_additions_load(tmp_path):
     conn = db.connect(tmp_path / "rv.db")
     db.init_db(conn)

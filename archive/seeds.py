@@ -669,7 +669,9 @@ class SeedLoader:
         """``registry_additions_<date>.json``, what the researcher added to the Entity Registry after v1.1 (D34):
         new organisations or people (``entities``: kind, labels with the name first, country, description) and
         new names of known ones (``variants``: entity, label, kind: alt, abbreviation, former_name, misspelling
-        or translation). A name of an unknown entity stops the load."""
+        or translation). A name of an unknown entity stops the load. ``retire_variants`` (entity, label, reason)
+        marks a name that was wrong for its entity superseded, as ``retire_labels`` does for the lexicon: the
+        matcher skips it and the row stays, with the file saying why."""
         kinds = {"alt", "abbreviation", "former_name", "misspelling", "translation"}
         for item in data.get("entities", []):
             before = self.stats[f"entities_{item['kind']}"]
@@ -687,6 +689,17 @@ class SeedLoader:
                          item.get("valid_to"))
             if self.stats["entity_variants"] > before:
                 self.stats["registry_variants"] += 1
+        for item in data.get("retire_variants", []):
+            normalized = normalize_label(clean_label(item["label"]))
+            if not item.get("reason"):
+                raise ValueError(f"retire variant {item['label']!r}: give the reason")
+            if not self.conn.execute("SELECT 1 FROM entity_variant WHERE entity_id = ? AND normalized_label = ?",
+                                     (item["entity"], normalized)).fetchone():
+                raise ValueError(f"retire variant {item['label']!r}: not a name of {item['entity']}")
+            if self.conn.execute(
+                    "UPDATE entity_variant SET review_state = 'superseded' WHERE entity_id = ? AND normalized_label = ?"
+                    " AND kind <> 'pref' AND review_state <> 'superseded'", (item["entity"], normalized)).rowcount:
+                self.stats["registry_variants_retired"] += 1
 
     def load_glossary(self, glossary: dict, merge_map: dict) -> None:
         entries_map = merge_map.get("entries", {})

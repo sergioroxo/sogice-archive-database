@@ -27,7 +27,8 @@ teaching material. Some of that work is not planned yet. So:
    about 1,500 characters; build FTS5 index. Audio/video go to a transcription
    queue (faster-whisper) with timecodes.
    Dates come only from explicit page metadata (certainty 'inferred');
-   scanned PDFs are flagged so their OCR text is treated with care.
+   scanned PDFs are flagged so their OCR text is treated with care;
+   `archive ocr` gives them a text layer as a new copy (OCRmyPDF, Tesseract).
    YouTube: metadata and description from the watch page (yt-dlp, no
    media) plus captions in the spoken language (never translations).
    YouTube's robots.txt disallows /api/, where captions live; Sérgio decided

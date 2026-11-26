@@ -39,6 +39,7 @@ from collections import Counter
 from typing import Callable
 
 from . import read
+from .ollama import server_version
 from .db import canonical_json, record_decision, utc_now
 from .quote_locator import locate_quote
 from .tag import EXCERPT_KINDS
@@ -239,6 +240,7 @@ def check(conn: sqlite3.Connection, client, role, source_ids: list[str], *, prom
     run_id = f"run_{uuid.uuid4().hex}"
     inputs = {"job": JOB, "sources": sorted(source_ids), "items": len(items), "decoys": decoys, "held": held,
               "schemes": list(schemes), "prompt_sha256": prompt.sha256}
+    inputs["ollama_version"] = server_version(client)
     with conn:
         conn.execute("INSERT INTO run(id, role, model, prompt_version, inputs, started_at) VALUES (?, 'audit', ?, ?, ?, ?)",
                      (run_id, role.model, prompt.version, canonical_json(inputs), utc_now()))

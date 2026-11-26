@@ -1,0 +1,14 @@
+{
+  "schema_version": "registry-additions-v1",
+  "decided_by": "Sérgio Galvão Roxo (researcher)",
+  "decided_on": "2026-11-26",
+  "review_state": "confirmed",
+  "evidence": "Asked in chat on 2026-11-26 how to record NARTH and the Alliance for Therapeutic Choice and Scientific Integrity; Sérgio chose 'Two linked organisations': keep the Alliance as its own record, linked to NARTH as its successor from 2014, and remove the 'former name' label from NARTH. Entity_Registry_v1.1 lists the Alliance under NARTH's 'Former names' from 2014, which reads backwards (NARTH took the Alliance's name in 2014) and duplicates the Alliance's own entry. The link rests on a located statement, not on the registry: Robert Bittner's brief to the Senate of Canada (relation rel_f32e1eb5beaa49bfa770, succeeded_by), confirmed as a researcher decision on the same day.",
+  "retire_variants": [
+    {
+      "entity": "organization:narth",
+      "label": "Alliance for Therapeutic Choice and Scientific Integrity",
+      "reason": "Not a former name of NARTH: the Alliance is its own organisation, NARTH's successor from 2014 (Sérgio, 26 Nov 2026: two linked organisations)."
+    }
+  ]
+}

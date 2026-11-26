@@ -149,7 +149,7 @@ His notes also gave the other spellings to add: trans and transsexual for LGBTI,
 
 Three-letter acronyms (ADF, AFA, HHS, LDS, LGB, MSM, SRS, CBT, CAH, ICD, SGL, WSW) are not matched on their own unless they are on the allow list in `seeds/match_rules.json`, so they are matched by their full names only.
 
-Found on the way: the registry lists "Alliance for Therapeutic Choice and Scientific Integrity" as NARTH's *former* name. It is the name NARTH took later, so this is for Sérgio to check.
+Found on the way: the registry lists "Alliance for Therapeutic Choice and Scientific Integrity" as NARTH's *former* name. It is the name NARTH took later. **Decided 26 Nov (Sérgio): two linked organisations.** The name is retired from NARTH (`seeds/registry_additions_2026-11-26_narth.json`, `retire_variants`; the row stays, marked superseded), the Alliance keeps its own record, and the link rests on a located statement: Robert Bittner's brief to the Senate of Canada says NARTH "rebranded to the Alliance for Therapeutic Choice and Scientific Integrity" (relation `succeeded_by`, confirmed in his name). Matching was already sending the Alliance's name to the Alliance's own record.
 
 ## Not done yet
 

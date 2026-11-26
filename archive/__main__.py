@@ -5,6 +5,7 @@
                                [--workers N] [--no-youtube-captions] [--captions-backlog]
                                [--no-index]
     python -m archive index [--limit N] [--retry-failed]
+    python -m archive ocr [--source ID ...] [--limit N] [--dry-run]     # scanned PDFs -> OCR copy, indexed
     python -m archive report
     python -m archive attach-pdfs FOLDER [--dry-run]
     python -m archive attach-pdfs FILE --to URL [--dry-run]           # one PDF or Word file, source named
@@ -135,6 +136,30 @@ def cmd_attach_pdfs(args: argparse.Namespace) -> int:
     print(json.dumps({k: summary[k] for k in ("files", "counts")} | {"indexed": summary.get("indexed")}, indent=2))
     print(f"{len(summary['review'])} to review, {len(summary['unmatched'])} unmatched; report: {path}")
     return 0
+
+
+def cmd_ocr(args: argparse.Namespace) -> int:
+    """OCR scanned PDFs (marked needs_ocr) into a new copy of each source, then index it."""
+    from . import ocr
+    conn = db.connect(args.db)
+    db.init_db(conn)
+    if not args.dry_run and not ocr.have_tools():
+        print("ocrmypdf, tesseract and pdftotext are needed (brew install ocrmypdf tesseract-lang poppler)")
+        return 2
+    depot = Depot(paths.data_dir())
+    summary = ocr.run(conn, depot, source_ids=args.source, limit=args.limit, dry_run=args.dry_run,
+                      log=lambda line: print(line, flush=True))
+    if summary["done"]:
+        indexer = TextIndexer(conn, depot)
+        new = {d["version_id"] for d in summary["done"]}
+        summary["indexed"] = dict(Counter(indexer.index(v).status for v in pending_versions(conn) if v["id"] in new))
+    conn.close()
+    name = f"ocr-{time.strftime('%Y%m%d-%H%M%S')}{'-dry' if args.dry_run else ''}.json"
+    path = queue_import.write_report(summary, paths.reports_dir(), name)
+    print(json.dumps({k: summary.get(k) for k in ("pending", "indexed")} |
+                     {"done": len(summary["done"]), "failed": len(summary["failed"])}, indent=2))
+    print(f"report: {path}" + ("; run `archive match` to match the new text" if summary["done"] else ""))
+    return 0 if not summary["failed"] else 1
 
 
 def _attach_named(args: argparse.Namespace, path: Path) -> int:
@@ -876,6 +901,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--limit", type=int)
     p.add_argument("--retry-failed", action="store_true")
     p.set_defaults(func=cmd_index)
+
+    p = sub.add_parser("ocr", help="OCR scanned PDFs (needs_ocr) into a new copy of each source, then index it")
+    p.add_argument("--db", type=Path, default=paths.database_path())
+    p.add_argument("--source", action="append", help="only this source (repeatable)")
+    p.add_argument("--limit", type=int)
+    p.add_argument("--dry-run", action="store_true", help="list the scans, change nothing")
+    p.set_defaults(func=cmd_ocr)
 
     p = sub.add_parser("report", help="gate figure, targets by kind, failures by domain")
     p.add_argument("--db", type=Path, default=paths.database_path())

@@ -79,6 +79,18 @@ def cosine(a: Sequence[float], b: Sequence[float]) -> float:
     return dot / norm if norm else 0.0
 
 
+def server_version(client) -> str | None:
+    """The Ollama server's version, asked at the start of each model run and stored in its inputs: the server
+    updates itself, and a run's results can depend on it. None for a stand-in client or a server that does
+    not answer (the run's own calls will then fail and say so)."""
+    if not getattr(client, "base_url", None) or not callable(getattr(client, "version", None)):
+        return None
+    try:
+        return client.version() or None
+    except Exception:          # noqa: BLE001 - a missing version never stops a run
+        return None
+
+
 class OllamaClient:
     def __init__(self, base_url: str, timeout_seconds: float = 600):
         self.base_url = base_url.rstrip("/")

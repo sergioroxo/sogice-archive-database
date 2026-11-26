@@ -434,3 +434,15 @@ def test_the_author_is_in_the_header_and_recorded_with_the_run(conn):
     assert "Author: Jane Q. Writer" in client.calls[0]["messages"][1]["content"]
     inputs = json.loads(conn.execute("SELECT inputs FROM run WHERE role = 'reading'").fetchone()[0])
     assert inputs["author"] == "Jane Q. Writer"
+
+
+def test_a_reading_run_records_the_model_server_version(conn):
+    class VersionedClient(FakeClient):
+        base_url = "http://127.0.0.1:11434"
+
+        def version(self):
+            return "0.40.12"
+
+    read.read_sources(conn, VersionedClient([good_reply()]), ROLE, [SID])
+    run = conn.execute("SELECT inputs FROM run WHERE role = 'reading'").fetchone()
+    assert json.loads(run["inputs"])["ollama_version"] == "0.40.12"   # kept when the run's inputs are rewritten

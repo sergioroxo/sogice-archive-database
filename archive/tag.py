@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import read
+from .ollama import server_version
 from .db import canonical_json, record_decision, utc_now
 from .quote_locator import locate_quote
 from .seeds import normalize_label
@@ -853,6 +854,7 @@ def tag_sources(conn: sqlite3.Connection, client, role, source_ids: list[str], *
                 results.append({"source_id": source_id, "outcome": "skipped", "why": "already tagged"})
                 continue
             run_id = f"run_{uuid.uuid4().hex}"
+            inputs["ollama_version"] = server_version(client)
             with conn:
                 conn.execute("INSERT INTO run(id, role, model, prompt_version, inputs, started_at, heartbeat_at,"
                              " progress) VALUES (?, 'extraction', ?, ?, ?, ?, ?, ?)",

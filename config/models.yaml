@@ -7,7 +7,8 @@
 # multi-line strings. It stays valid YAML for any other tool.
 #
 # Tags confirmed with `ollama list` on the Mac Studio, 9 Nov 2026 (Ollama
-# 0.40.3 server on 127.0.0.1). Digests and check results: docs/MODELS.md.
+# 0.40.3 server on 127.0.0.1; 0.40.12 since 17 Nov; each run records the version
+# from 26 Nov). Digests and check results: docs/MODELS.md.
 # Re-run scripts/check_models.py after changing anything here.
 # One resident model at a time (64 GB): run roles in separate batches.
 # num_predict caps output tokens on every reading call (never unlimited).
@@ -109,7 +110,7 @@ roles:
     think: low               # it always reasons: with thinking "off" a 1,600-char section spent the whole cap reasoning
     num_predict: 8192        # room for the reasoning on top of the reading cap of 4,096
   trial_bonsai27b:
-    model: bonsai-2:27b      # Bonsai 2, 27B ternary weights; not pulled yet: needs a newer Ollama server than 0.40.3
+    model: bonsai-2:27b      # Bonsai 2, 27B ternary weights; not pulled yet: needed a newer Ollama server than 0.40.3
     description: Trial only
   trial_claude:
     model: claude-opus-5-5   # Claude Code agents' answers replayed (scripts/claude_reader.py); a helper, never a reader of record

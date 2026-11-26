@@ -70,7 +70,7 @@ by JavaScript); these tools address that gap and the long-term format.
 | **GROBID** | Turns scholarly PDFs into structured TEI (title, authors, sections, references) | The ~210 academic articles: reliable metadata, section headings, and the reference list (who cites whom becomes a network layer) | Use |
 | **Docling** (IBM) | Layout-aware PDF/DOCX to Markdown/JSON; tables, reading order | The two-column PDFs and tables now on the review list; keeps page numbers | Compare |
 | **Marker** | PDF to Markdown with layout models | Same problem as Docling; test both on the French report | Compare |
-| **OCRmyPDF** + **Tesseract** | Adds a searchable text layer to scanned PDFs | Scanned PDFs are flagged now; this makes them searchable (still flagged as OCR) | Use |
+| **OCRmyPDF** + **Tesseract** | Adds a searchable text layer to scanned PDFs | Scanned PDFs are flagged now; this makes them searchable (still flagged as OCR) | Use; built 26 Nov as `archive ocr` |
 | **Apache Tika** | Text and metadata from almost any file format | Catch-all for odd formats in the Syncthing collection | Compare |
 | **WhisperX** | faster-whisper plus word-level timestamps and alignment | Exact clip boundaries for documentary packets; quotes located to the word | Use |
 | **pyannote.audio** | Speaker diarisation ("who spoke when") | Separates interviewer from witness in testimony videos, so speaker attribution has a basis (model weights need accepting terms on Hugging Face) | Use |
