@@ -63,10 +63,32 @@ WHERE_KEYS = {"speaker_any", "speaker_not", "quoted_party_any", "intermediary_an
               "stance_any", "stance_not", "attribution_any", "concept_any", "entity_any", "date_any"}
 UNFILLED_SPEAKERS = {"", "unknown", "none", "n/a"}
 DEFAULT_WINDOW = 200
+HOLDOUT_WARNING = ("warning: holdout entries. Whoever tunes prompts, seeds or rules must not see their"
+                   " expectations, text or results (docs/TESTSET.md); report them as numbers only.")
 
 
 class TestsetError(ValueError):
     pass
+
+
+def select_split(data: dict, split: str | None) -> tuple[dict, list[str]]:
+    """``data`` with only the entries ``testset show`` and ``score`` may use, and notices for stderr.
+
+    Holdout entries are used only when ``split == "holdout"`` is asked for by name, with a warning. With
+    no split, only dev entries: the holdout entries left out are counted, never named.
+    """
+    if split not in (None, "dev", "holdout"):
+        raise TestsetError(f"split must be dev or holdout, not {split!r}")
+    chosen = split or "dev"
+    notices = []
+    if chosen == "holdout":
+        notices.append(HOLDOUT_WARNING)
+    elif split is None:
+        left_out = sum(1 for e in data["entries"] if e["split"] == "holdout")
+        if left_out:
+            notices.append(f"dev split only: {left_out} holdout entries left out"
+                           " (--split holdout is for a session that has never tuned)")
+    return {**data, "entries": [e for e in data["entries"] if e["split"] == chosen]}, notices
 
 
 # --------------------------------------------------------------------------- loading
@@ -124,6 +146,11 @@ def load_with_tags(testset_path: Path, tags_path: Path) -> dict:
     unknown = set(by_key) - {e["key"] for e in base["entries"]}
     if unknown:
         raise TestsetError(f"tag expectations for unknown entries: {sorted(unknown)}")
+    # The tags file repeats each entry's split (S16) so it can be filtered on its own; the test set decides.
+    differ = sorted(e["key"] for e in base["entries"]
+                    if e["key"] in by_key and by_key[e["key"]].get("split", e["split"]) != e["split"])
+    if differ:
+        raise TestsetError(f"split differs from the test set for: {differ}")
     entries = [{**e, "expect": by_key[e["key"]].get("expect", [])} for e in base["entries"] if e["key"] in by_key]
     data = {**base, "version": extra.get("version"), "entries": entries, "tags": True}
     validate(data)

@@ -1023,3 +1023,71 @@ what is published, gives 14% fewer packets and is 13% faster. Adopt its
 direction as tag-v5: tag-v4 with tag-v3's term lines restored and the
 Policy-Resistance line made stricter, then one dev run (about 85
 minutes) and the same report before the bulk run. `actors/v2` now.
+
+## Sixth trial: tag-v5 with the actor rules (17 November 2026)
+
+`prompts/tag-v5.md`: tag-v4 with tag-v3's term rules back (a critic's
+plain use is "uses"; a quoted term is "describes", never left out),
+Policy-Resistance only against a ban or restriction the statement or its
+section names (not the defence of a law that funds or orders change
+efforts, not talk of rights and freedom), and functions only about
+sexuality or gender. Same length as tag-v3. Same copy, entries, rules and
+checker as the fifth trial (`tag-dev5.db`). No failures.
+
+| Measure | tag-v3 + rules | tag-v4 + rules | tag-v5 + rules |
+|---|---:|---:|---:|
+| Actor types agreed, per speaker and type | 60% | 63% | 63% |
+| Clusters agreed | 30% | 31% | 30% |
+| Practices agreed | 43% | 40% | 50% |
+| Functions agreed | 23% | 33% | 32% |
+| Terms agreed (mode disputes; on endorsing statements) | 90% (18; 2) | 84% (44; 7) | 92% (20; 6) |
+| Dev expectations: agreed view; each tagger alone (of 52) | 38; 43, 43 | 36; 42, 41 | 38; 44, 41 |
+| Tag packets in the dev queue | 403 | 347 | 331 |
+| Statements in held-tag packets | 1,628 | 1,758 | 1,918 |
+| Calibration, ruled right: now agreed / lost | 12 / 0 | 123 / 43 | 119 / 44 |
+| Calibration, ruled wrong: no longer given / now agreed | 155 / 2 | 221 / 16 | 226 / 14 |
+| Checker flags (practices and excerpts) | – | 4 of 22 | 4 of 28 |
+| Minutes for the dev entries (31B, Qwen) | 54.9, 38.3 | 47.8, 34.0 | 47.6, 34.2 |
+
+**What it means.** tag-v5 keeps what tag-v4 gained (speed, fewer packets,
+actor types and functions) and recovers what it lost on terms and dev
+expectations; practices agree most often of all three. It keeps tag-v4's
+trade-off: about 44 tags the calibration reviewers ruled right are no
+longer given by either tagger (mostly clusters and functions: the stricter
+rules make both taggers give fewer). The real term disputes on endorsing
+statements stay at 6 (Ex-Gay and SSA: one tagger "uses", the other
+"describes"). Its agreed-tag error rate was not sampled; it changed only
+lines where tag-v4's sampled errors were (Policy-Resistance, functions)
+and term lines, where neither prompt had an error.
+
+**Proposal (D4).** Freeze tag-v5 with `actors/v2` for the bulk run, and
+measure the agreed-tag error rate on the demo set instead of again on dev
+(the dev set has now been used for six tagging trials). Stance: a narrow
+pass of its own after reading (`docs/ORCHESTRATION.md`, D1), not more
+tagging rules.
+
+**Decided (19 November).** Sérgio left D4 to the orchestrating session:
+tag-v5 with `actors/v2` is frozen. It is the default of `archive tag`
+(`archive/tag.py`, `DEFAULT_PROMPT`), so no bulk command runs an older
+prompt; earlier prompts stay for trials with `--prompt`. Any change from
+here is tag-v6, measured on the demo set, not on dev.
+
+## Actor types: one yes/no question with Gemma 4 12B (19 November 2026)
+
+The 437 actor types the calibration reviewers ruled on (200 right, 237
+wrong), each put to Gemma 4 12B as one question with the text around the
+tagger's words (script `data/scratch/diag/actor_check.py`, not committed;
+4 minutes in all).
+
+| Question | A "yes" is right | A "no" is a wrong type | Right types kept | Wrong types caught |
+|---|---:|---:|---:|---:|
+| t1: do these words state that the speaker is this type? | 83% | 59% | 38 of 200 | 229 of 237 |
+| t2: does the text show that the speaker is this type? | 88% | 90% | 177 of 200 | 212 of 237 |
+| t2 on the 282 left after `actors/v2` | 89% | 73% | 177 of 200 | 61 of 82 |
+
+t1 asks what `actors/v1` asked and fails the same way: a name alone is
+often a right type (a member in a parliament's own debate), so it says no
+to almost everything the second tagger gave. t2 asks what the reviewers
+ruled on. After the actor rules a "no" from it is right three times in
+four and a "yes" nine in ten (base rate 71%): enough to order the queue,
+not to reject unseen, since a "no" would lose 23 of 200 right types.

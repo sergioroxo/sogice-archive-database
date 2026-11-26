@@ -520,3 +520,113 @@ The chosen method was read once on the five holdout entries. It failed 9
 of 24 checks (31B alone 7, Qwen alone 6), against 5 of 88 on the dev set.
 Two causes are outside the models: copies of a merged work were not read,
 and the readers are not told a text's author. Details: `docs/TESTSET.md`.
+
+## A narrow stance pass with Gemma 4 12B (19 November)
+
+D1 option (d): read with read-v4, then set stance in a pass of its own.
+Gemma 4 12B answered two questions per statement, without seeing the
+readers' stance: the speaker's position toward change efforts in this
+quote (for, against, neither) and on a ban (supports, opposes, none).
+Software: a ban supported is "criticizes", a ban opposed "endorses", else
+the position; two answers that contradict (for and supports) set nothing.
+Only endorses, criticizes, not_applicable, unclear and unknown are
+replaced. Trial prompt and scripts in `data/scratch/stance` and
+`data/scratch/diag/stance_*.py` (not committed); a copy of the tag-v5 dev
+database; dev entries only.
+
+| Measure | Result |
+|---|---|
+| Statements, time | 2,051 in 13 min: 1.9 s per 1,000 characters (reading budget 15 s) |
+| Direction differs from the readers' | 52 (2.5%) |
+| Of those, the 12B right on Claude's reading | 46 (`disagreements-12b-judged.json`) |
+| Calibration stance corrections (8, all "endorses") | 4 right, 3 no direction, 1 wrong (the readers: 0) |
+| Test-set stance expectations (41) | 38 pass, as with the readers' stances |
+
+**A second, blind judge.** The 52 went to GPT-6.2 through Codex (19 Nov,
+Sérgio ran it): shuffled, with context, the stance definitions and no
+labels (`data/scratch/stance/codex-packet.md`, key apart). It gave a side
+on 48: the 12B's on 44, the readers' on 4 (exactly four of the six Claude
+had given to the readers), and "neither" on the other 4. It never took
+the opposite side to Claude's reading. So on two independent readings the
+12B is right in 44 to 46 of the 52.
+
+It corrects both reader errors: French deputies backing the ban, marked
+"endorses" because they endorse the bill, and defenders who attack "LGBT
+ideology", affirming therapists or critics (Davidson, Strong Support,
+Life Builders, Sennitt, Sterling), marked "criticizes". Five of its six
+errors are defenders read as critics, in coded language: rights talk ("a
+threat to our fundamental human rights"), "watchful waiting", Ménard's
+"écoute prudente". The sixth is Chambers' 2013 apology read as a defence.
+A first software rule let the ban answer win: Richard Cohen supports a
+California law that funds research into "healing", so the 12B answered
+"for" and "supports", and all 20 of his statements turned "criticizes".
+
+**With the Entity Registry as context (same day).** Each speaker the
+readers' relations link to organisations got a note, e.g. "Mike Davidson
+(registry: linked to Core Issues Trust; Out Loud; Strong Support)": 31 of
+141 dev speakers, organisations only, no descriptions (a description such
+as "pro-SOGICE" would give the answer). The prompt says the note tells who
+they are, not what they say here. Same time per character.
+
+| Measure | 12B | 12B + registry note | Both runs agree |
+|---|---:|---:|---:|
+| Direction differs from the readers' | 52 | 58 | 43 |
+| Of those, the 12B right on Claude's reading | 46 (88%) | 48 (83%) | 39 (91%) |
+| Calibration stance corrections, of 8 | 4 | 5 | 4 |
+| Test-set stance expectations, of 41 | 38 | 38 | 38 |
+
+The note does not help. It fixed one rights-language error ("a
+totalitarianism … will take away fundamental human rights") and gave no
+direction on two of the old errors, but four of the six old errors stayed,
+and it made six new ones, half of them Davidson's own statements read as
+criticism. What changed most is which statements disagree at all: 9 of
+the 52 went, 15 came. A small change to the prompt moves the 12B on
+borderline statements, so one run's answer is not stable.
+
+**Built (19 Nov, evening).** The pass is `archive/stance.py` with rule
+`stance/v1` (`docs/READING.md`, "The stance pass"). On a fresh dev copy:
+
+- it reproduces the trial's answers;
+- it sets 54 stances (the 67 the two models agree on, less 13 already
+  ruled on by a reviewer);
+- it sends 65 statements to review as stance checks;
+- it records, but does not queue, 117 cases where only Qwen gives a side
+  to a statement the readers marked as having none;
+- the dev score is unchanged.
+
+**A second model: Qwen 3.8 27B (same day, same prompt as the 12B).**
+3.3 s per 1,000 characters (22 min on dev). Qwen is also the second
+reader, but here it answers the narrow question without seeing any stance.
+
+| Measure | 12B | Qwen 3.8 27B | 12B and Qwen agree |
+|---|---:|---:|---:|
+| Direction differs from the readers' | 52 | 128 | 45 |
+| Of those, right on Claude's reading | 46 | (sample of 20 of Qwen's own 83: all plausible) | 45 |
+| Of those, Codex sides with the pass / the readers / neither | 44 / 4 / 4 (of 52) | – | 43 / 0 / 2 |
+| Calibration stance corrections, of 8 (wrong) | 4 (1) | 7 (0) | 4 (0) |
+| Test-set stance expectations, of 41 | 38 | 38 | 38 |
+
+Where both models give the same direction against the readers, every one
+of the 45 is right on Claude's reading and Codex never sides with the
+readers: the 12B's six errors all drop out, because Qwen disagrees with it
+on each. Qwen alone finds much more: 83 more statements, nearly all
+defenders the readers marked "criticizes" (Davidson criticising the
+Memorandum and the Royal College, Strong Support, an opponent of the
+French bill such as Breton on its drafting). In the sample of 20 none is
+plainly wrong; three are procedural remarks by Breton where "neither"
+would also be defensible. Qwen also gives a side to many statements the
+readers had as not applicable (139 on dev); those were not judged.
+
+**What it means.** A fast model on one narrow question is worth having:
+the disagreements are few and mostly the readers' errors, so they make a
+short stance-check queue. Two independent answers that agree are better
+than one (91% on the 43 where two 12B runs agree; 45 of 45 where the 12B
+and Qwen agree). A design that follows: the 12B and Qwen answer the
+narrow question; where both give the same direction against the readers,
+software sets the stance (a recorded decision, undoable); where only one
+does, a stance check goes to review (90 packets on dev, mostly right
+flips, so quick). Machine time for the English corpus: about 58 h for the
+12B and 100 h for Qwen, against about 590 h for reading with both readers
+(`docs/ORCHESTRATION.md`, S3) and 425 h for tagging. The registry note is not worth
+adding. The coded statements it misses are in an automatic transcript
+of a podcast, where the speaker's side is already plain from the text.

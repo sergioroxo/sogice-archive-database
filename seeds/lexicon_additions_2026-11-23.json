@@ -1,0 +1,305 @@
+{
+ "schema_version": "lexicon-additions-v1",
+ "decided_by": "Sérgio Galvão Roxo (researcher)",
+ "decided_on": "2026-11-23",
+ "review_state": "confirmed",
+ "evidence": "D28 (b): phrases from the lexicon gap report (scripts/lexicon_gaps.py, 20 and 21 Nov 2026, section 3), each checked in sampled contexts on 23 Nov. Live: wordings whose contexts are unambiguous, and two concepts the lexicon lacked. Held (Sérgio, 23 Nov: what is left out is to be tagged as potential, needing verification): ambiguous or mis-filed wordings, and the plurals left out of D28 (a) on 21 Nov; stored as 'disputed' labels, not matched and not published until a later file lists them as variants. 'sources' counts distinct sources (merged copies under their keeper) on 23 Nov 2026. Decision: D28 in docs/ORCHESTRATION.md.",
+ "concepts": [
+  {
+   "id": "term:inner-healing",
+   "pref_label": "Inner Healing",
+   "notation": "C2",
+   "language": "en",
+   "decision": "D28 (b)",
+   "sources": 147,
+   "definition": "A charismatic and evangelical prayer practice that seeks the healing of past emotional wounds and memories, usually with a minister or prayer team guiding the person. Widely used outside change efforts; some ex-gay ministries and practitioners have used it on the premise that same-sex attraction or gender incongruence grows from such wounds (see Healing-the-Root, Theophostic Prayer). Whether a passage describes a change effort is read from its context.",
+   "definition_source": "model",
+   "related": [
+    "term:theophostic-prayer",
+    "term:healing-the-root",
+    "practice:spiritual-healing"
+   ]
+  },
+  {
+   "id": "term:exploratory-therapy",
+   "pref_label": "Exploratory Therapy",
+   "notation": "boundary",
+   "language": "en",
+   "decision": "D28 (b)",
+   "sources": 145,
+   "definition": "Psychological approaches for gender-questioning young people that explore the sources of their distress before, or instead of, medical transition. Supporters, including some national reviews of youth gender services, present it as careful assessment; critics hold that it can work as gender identity conversion. Gender Exploratory Therapy is one named form. A boundary case: the archive cites both views and asserts neither.",
+   "definition_source": "model",
+   "related": [
+    "term:gender-exploratory-therapy",
+    "term:affirmativeorexploratorysupport",
+    "term:exploratory-therapy-rebranding"
+   ],
+   "labels": [
+    "exploratory therapies"
+   ]
+  }
+ ],
+ "variants": [
+  {
+   "label": "aversive therapy",
+   "concept": "term:aversion-therapy",
+   "language": "en",
+   "decision": "D28 (b)",
+   "sources": 64
+  },
+  {
+   "label": "aversive therapies",
+   "concept": "term:aversion-therapy",
+   "language": "en",
+   "decision": "D28 (b)",
+   "sources": 33
+  },
+  {
+   "label": "ex-gay program",
+   "concept": "term:ex-gay-ministry",
+   "language": "en",
+   "decision": "D28 (b)",
+   "sources": 76
+  },
+  {
+   "label": "ex-gay programs",
+   "concept": "term:ex-gay-ministry",
+   "language": "en",
+   "decision": "D28 (b)",
+   "sources": 108
+  },
+  {
+   "label": "electric shock therapy",
+   "concept": "term:electroshock",
+   "language": "en",
+   "decision": "D28 (b)",
+   "sources": 61
+  }
+ ],
+ "held": [
+  {
+   "label": "shock therapy",
+   "concept": "term:electroshock",
+   "language": "en",
+   "decision": "D28",
+   "sources": 150,
+   "reason": "ambiguous: mostly electric aversion, but also insulin shock and economic 'shock therapy' (Poland's reforms); the unambiguous 'electric shock therapy' is a variant"
+  },
+  {
+   "label": "gay affirmative therapy",
+   "concept": "term:gay-affermative-therapy",
+   "language": "en",
+   "decision": "D28",
+   "sources": 79,
+   "reason": "the concept is defined as an affirming approach but filed as pseudo-diagnostic (change-effort vocabulary); matched now, it would count affirming-therapy texts as change-effort evidence. Held until the filing is ruled"
+  },
+  {
+   "label": "sexual revolutions",
+   "concept": "term:sexual-revolution",
+   "language": "en",
+   "decision": "D28",
+   "sources": 4,
+   "reason": "found only in encyclopedia index headings so far"
+  },
+  {
+   "label": "homosexuals",
+   "concept": "term:homosexual",
+   "language": "en",
+   "decision": "D28",
+   "sources": 2309,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "gays",
+   "concept": "term:gay",
+   "language": "en",
+   "decision": "D28",
+   "sources": 2056,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "lesbians",
+   "concept": "term:lesbian",
+   "language": "en",
+   "decision": "D28",
+   "sources": 1461,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "heterosexuals",
+   "concept": "term:heterosexual",
+   "language": "en",
+   "decision": "D28",
+   "sources": 812,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "sexes",
+   "concept": "term:sex",
+   "language": "en",
+   "decision": "D28",
+   "sources": 509,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "bisexuals",
+   "concept": "term:bisexual",
+   "language": "en",
+   "decision": "D28",
+   "sources": 363,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "queers",
+   "concept": "term:queer",
+   "language": "en",
+   "decision": "D28",
+   "sources": 135,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "transgenders",
+   "concept": "term:transgender",
+   "language": "en",
+   "decision": "D28",
+   "sources": 120,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "overcomers",
+   "concept": "term:overcomer",
+   "language": "en",
+   "decision": "D28",
+   "sources": 105,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "groomers",
+   "concept": "term:groomer",
+   "language": "en",
+   "decision": "D28",
+   "sources": 62,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "fags",
+   "concept": "term:faggot",
+   "language": "en",
+   "decision": "D28",
+   "sources": 61,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "intersexes",
+   "concept": "term:intersex",
+   "language": "en",
+   "decision": "D28",
+   "sources": 40,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "inverts",
+   "concept": "term:invert",
+   "language": "en",
+   "decision": "D28",
+   "sources": 31,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "asexuals",
+   "concept": "term:asexual",
+   "language": "en",
+   "decision": "D28",
+   "sources": 9,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "hons",
+   "concept": "term:hon",
+   "language": "en",
+   "decision": "D28",
+   "sources": 9,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "pansexuals",
+   "concept": "term:pansexual",
+   "language": "en",
+   "decision": "D28",
+   "sources": 9,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "poofs",
+   "concept": "term:poof",
+   "language": "en",
+   "decision": "D28",
+   "sources": 6,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "cisgenders",
+   "concept": "term:cisgender",
+   "language": "en",
+   "decision": "D28",
+   "sources": 5,
+   "reason": "the singular is left for context reading (seeds/match_rules.json), so the plural waits with it"
+  },
+  {
+   "label": "gender identities",
+   "concept": "term:gender-identity",
+   "language": "en",
+   "decision": "D28",
+   "sources": 461,
+   "reason": "a general identity term: matched, it would raise general texts in the reading order; not change-effort vocabulary"
+  },
+  {
+   "label": "sexual orientations",
+   "concept": "term:sexual-orientation",
+   "language": "en",
+   "decision": "D28",
+   "sources": 397,
+   "reason": "a general identity term: matched, it would raise general texts in the reading order; not change-effort vocabulary"
+  },
+  {
+   "label": "sexual identities",
+   "concept": "term:sexual-identity",
+   "language": "en",
+   "decision": "D28",
+   "sources": 201,
+   "reason": "a general identity term: matched, it would raise general texts in the reading order; not change-effort vocabulary"
+  },
+  {
+   "label": "gender expressions",
+   "concept": "term:gender-expression",
+   "language": "en",
+   "decision": "D28",
+   "sources": 111,
+   "reason": "a general identity term: matched, it would raise general texts in the reading order; not change-effort vocabulary"
+  },
+  {
+   "label": "minority sexual orientations",
+   "concept": "term:minority-sexual-orientation",
+   "language": "en",
+   "decision": "D28",
+   "sources": 22,
+   "reason": "a general identity term: matched, it would raise general texts in the reading order; not change-effort vocabulary"
+  },
+  {
+   "label": "minority gender identities",
+   "concept": "term:minority-gender-identity",
+   "language": "en",
+   "decision": "D28",
+   "sources": 10,
+   "reason": "a general identity term: matched, it would raise general texts in the reading order; not change-effort vocabulary"
+  }
+ ],
+ "registry_candidates": [
+  {
+   "label": "Theophostic Ministries",
+   "kind": "organization",
+   "sources": 3,
+   "note": "Ed Smith's ministry (Theophostic Prayer Ministry); a registry entry when D28 (c) gives the loader an entities part. Not a lexicon label."
+  }
+ ]
+}

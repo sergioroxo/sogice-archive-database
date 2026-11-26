@@ -23,6 +23,12 @@ def spec(label, acronym=False):
     ("SSA", "the ssa office", None),                                  # acronyms keep capitals
     ("SSA", "USSA is different", None),                               # not inside a word
     ("conversão", "terapia de conversao", None),                      # no accent folding
+    ("métodos, programas y terapias", "los métodos, programas y terapias de", "métodos, programas y terapias"),
+    ("métodos, programas", "métodos programas", "métodos programas"),  # the label's comma may be left out
+    ("Adam and Eve, not Adam and Steve", "Adam and Eve – not Adam and Steve", "Adam and Eve – not Adam and Steve"),
+    ("conversion therapy", "conversion, therapy", None),              # no comma where the label has none
+    ("prattiċi ta' konverżjoni", "il-prattiċi ta’ konverżjoni", "prattiċi ta’ konverżjoni"),
+    ("you're broken", "you' re broken", None),                        # an apostrophe inside a word stays tight
 ])
 def test_label_pattern(label, text, hit):
     found = label_pattern(spec(label, label.isupper())).search(text)
@@ -115,3 +121,27 @@ def test_inside_url():
     assert inside_url(text, first, first + 21)
     assert not inside_url(text, second, second + 21)
     assert inside_url("at https://x.org/ssa-page now", 18, 21)
+
+
+def test_boundary_concepts_are_matched_but_not_counted_as_change_effort_vocabulary(conn):
+    from archive.match import to_markdown
+    connection, rules = conn
+    with connection:
+        connection.execute("UPDATE concept SET notation = 'boundary' WHERE id = 'term:ussa'")
+    report = run_match(connection, rules_path=rules, log=lambda line: None)
+    assert "term:ussa" not in {r["id"] for r in report["top_concepts"]}
+    assert {r["id"]: r["notation"] for r in report["reference_terms"]}["term:ussa"] == "boundary"
+    assert "| USSA | boundary | 1 | 1 |" in to_markdown(report)
+
+
+def test_held_wordings_are_listed_not_matched(conn):
+    from archive.match import to_markdown
+    connection, rules = conn
+    with connection:
+        connection.execute("UPDATE concept_label SET review_state = 'disputed'"
+                           " WHERE label = 'Unwanted Same-Sex Attraction'")
+    report = run_match(connection, rules_path=rules, log=lambda line: None)
+    assert report["excluded"]["held"] == 1
+    assert not connection.execute("SELECT 1 FROM usage WHERE concept_id = 'term:ussa'").fetchone()
+    text = to_markdown(report)
+    assert "## Held wordings (potential, need verification; not matched)" in text and "| Unwanted Same-Sex Attraction | term:ussa |" in text

@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
-SCHEMA_VERSION = 14  # v2 source_target; v3 fetch_attempt; v4 time_start/time_end; v5 local_file route;
+SCHEMA_VERSION = 17  # v2 source_target; v3 fetch_attempt; v4 time_start/time_end; v5 local_file route;
                      # v6 source.merged_into; v7 run.progress, run.heartbeat_at; v8 assessment;
                      # v9 usage.ban_position (the speaker's position on a ban, read-v5);
                      # v10 fingerprint, fingerprint_scan (identifiers in page code);
@@ -33,6 +33,9 @@ SCHEMA_VERSION = 14  # v2 source_target; v3 fetch_attempt; v4 time_start/time_en
                      # v12 tag, asset (docs/TAGGING.md); decisions and assessments may target them;
                      # v13 concept scheme 'cluster' (the ontology's seven clusters, tagged since tag-v2)
                      # v14 view term_use (a term is 'uses' only in a statement that endorses, rule terms/v1)
+                     # v15 definition (docs/DEFINITIONS.md); decisions and assessments may target it
+                     # v16 definition.kind, refers_to, referent_concept_id (defines / names as a form of)
+                     # v17 abbreviation (short and full forms a source spells out, docs/ACRONYMS.md)
 
 # Column additions for databases created by an older schema.sql. New tables
 # and indexes need no entry: schema.sql creates them IF NOT EXISTS.
@@ -47,6 +50,9 @@ MIGRATIONS = (
     (7, "run", "heartbeat_at", "TEXT"),
     (9, "usage", "ban_position", "TEXT CHECK (ban_position IS NULL OR ban_position IN ('supports', 'opposes', 'none'))"),
     (11, "source", "author", "TEXT"),
+    (16, "definition", "kind", "TEXT CHECK (kind IS NULL OR kind IN ('defines', 'names'))"),
+    (16, "definition", "refers_to", "TEXT"),
+    (16, "definition", "referent_concept_id", "TEXT REFERENCES concept(id)"),
 )
 GENESIS_HASH = "0" * 64
 
@@ -122,6 +128,8 @@ REBUILDS = (
     (12, "decision", "'asset'"),
     (12, "assessment", "'asset'"),
     (13, "concept", "'cluster'"),
+    (15, "decision", "'definition'"),
+    (15, "assessment", "'definition'"),
 )
 
 

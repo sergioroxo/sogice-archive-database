@@ -41,7 +41,7 @@ from .db import canonical_json, record_decision, utc_now
 from .quote_locator import locate_quote
 from .seeds import normalize_label
 
-DEFAULT_PROMPT = "tag-v3"
+DEFAULT_PROMPT = "tag-v5"   # frozen 19 Nov 2026 (D4), with the actor rules actors/v2 (docs/TAGGING.md: sixth trial)
 RULE = "tags/v2"   # v2: a speaker's stated role applies to all of their statements in the source
 ACTOR_ID = f"rule:{RULE}"
 ACTOR_PREFIX = "rule:tags/"

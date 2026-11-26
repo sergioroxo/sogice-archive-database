@@ -1,0 +1,284 @@
+{
+ "schema_version": "lexicon-additions-v1",
+ "decided_by": "Sérgio Galvão Roxo (researcher)",
+ "decided_on": "2026-11-26",
+ "review_state": "confirmed",
+ "evidence": "D34: acronym sheet 1 (acronyms-01-2026-11-24_Sérgio.md, drawn 2026-11-24), answered by Sérgio; from the acronym check (rule acronyms/v1, docs/ACRONYMS.md), report data/reports/acronyms-20261124-210512.md. Each wording is a full form the sources give the acronym; 'sources' counts them. Pre-answered by Claude (Claude Code, claude-opus-5-5) on 2026-11-25; 'claude' on an entry gives Claude's ruling and whether Sérgio's answer is the same.",
+ "concepts": [
+  {
+   "id": "term:lesbian-gay-and-bisexual",
+   "pref_label": "lesbian, gay, and bisexual",
+   "labels": [
+    "lesbian, gay, or bisexual",
+    "LGB"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 65,
+   "note": "Some research dont include the T as part of it [26 Nov, in chat: a reference term; both spellings the sources give]",
+   "claude": {
+    "answer": "term",
+    "confidence": "low",
+    "filled_in": false,
+    "same": true
+   }
+  },
+  {
+   "id": "term:men-who-have-sex-with-men",
+   "pref_label": "men who have sex with men",
+   "labels": [
+    "MSM"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 62,
+   "note": "[26 Nov, in chat: a reference term]",
+   "claude": {
+    "answer": "no",
+    "confidence": "low",
+    "filled_in": false,
+    "same": false
+   }
+  },
+  {
+   "id": "term:sex-reassignment-surgery",
+   "pref_label": "Sex Reassignment Surgery",
+   "labels": [
+    "SRS"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 56,
+   "note": "[26 Nov, in chat: a reference term]",
+   "claude": {
+    "answer": "term",
+    "confidence": "low",
+    "filled_in": false,
+    "same": true
+   }
+  },
+  {
+   "id": "term:sexual-orientation-or-gender-identity",
+   "pref_label": "sexual orientation or gender identity",
+   "labels": [
+    "sexual orientation and gender identity",
+    "SOGI"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 36,
+   "note": "[26 Nov, in chat: a reference term; both spellings the sources give]",
+   "claude": {
+    "answer": "term (sexual orientation and gender identity / sexual orientation or gender identity)",
+    "confidence": "low",
+    "filled_in": false,
+    "same": true
+   }
+  },
+  {
+   "id": "term:lesbian-gay-bisexual-transgender-and-intersex",
+   "pref_label": "lesbian, gay, bisexual, transgender and intersex",
+   "labels": [
+    "lesbian, gay, bisexual, trans and intersex",
+    "lesbian, gay, bisexual, transsexual and intersex",
+    "LGBTI"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 34,
+   "note": "also includes lesbian, gay, bisexual, transexual and intersex; or Trans; etc [26 Nov, in chat: a reference term; trans and transsexual added, as the note says]",
+   "claude": {
+    "answer": "term",
+    "confidence": "low",
+    "filled_in": false,
+    "same": true
+   }
+  },
+  {
+   "id": "term:cognitive-behavioral-therapy",
+   "pref_label": "Cognitive Behavioral Therapy",
+   "labels": [
+    "cognitive behavioural therapy",
+    "CBT"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 29,
+   "note": "if they use it then it is relevant to have [26 Nov, in chat: a reference term; the British spelling added]",
+   "claude": {
+    "answer": "no",
+    "confidence": "low",
+    "filled_in": false,
+    "same": false
+   }
+  },
+  {
+   "id": "term:gay-lesbian-bisexual-and-transgender",
+   "pref_label": "gay, lesbian, bisexual and transgender",
+   "labels": [
+    "gay, lesbian, bisexual and transsexual",
+    "GLBT"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 28,
+   "note": "historically some people still use the older order [26 Nov, in chat: a reference term; transsexual added, as the sources give it]",
+   "claude": {
+    "answer": "term",
+    "confidence": "low",
+    "filled_in": false,
+    "same": true
+   }
+  },
+  {
+   "id": "term:same-gender-loving",
+   "pref_label": "Same gender loving",
+   "labels": [
+    "SGL"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 26,
+   "note": "[26 Nov, in chat: a reference term]",
+   "claude": {
+    "answer": "term",
+    "confidence": "low",
+    "filled_in": false,
+    "same": true
+   }
+  },
+  {
+   "id": "term:congenital-adrenal-hyperplasia",
+   "pref_label": "congenital adrenal hyperplasia",
+   "labels": [
+    "CAH"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "related": [
+    "term:intersex"
+   ],
+   "decision": "D34",
+   "sources": 25,
+   "note": "it could be important to add information to the term intersex and points of connection [26 Nov, in chat: a reference term, related to Intersex, as the note asks]",
+   "claude": {
+    "answer": "no",
+    "confidence": "low",
+    "filled_in": false,
+    "same": false
+   }
+  },
+  {
+   "id": "term:women-who-have-sex-with-women",
+   "pref_label": "Women who have sex with women",
+   "labels": [
+    "WSW"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 23,
+   "note": "add [26 Nov, in chat: a reference term]",
+   "claude": {
+    "answer": "no",
+    "confidence": "low",
+    "filled_in": false,
+    "same": false
+   }
+  }
+ ],
+ "variants": [
+  {
+   "concept": "term:sogiesc",
+   "label": "SEXUAL ORIENTATION, GENDER IDENTITY and EXPRESSION, AND SEX CHARACTERISTICS",
+   "language": "es",
+   "decision": "D34",
+   "sources": 28,
+   "note": "agree",
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "concept": "term:ssa",
+   "label": "same-sex attracted",
+   "language": "en",
+   "decision": "D34",
+   "sources": 22,
+   "note": "I am not fully sure of the question here, as Same-Sex Attraction doesn't really disclose it a being SOGICE and Same-sex attracted doesnt fully disclose being affirmative. It is a terminlogy that raises a flag, but they all mean the same thing. [26 Nov, in chat: a wording of SSA, matched, not held]",
+   "claude": {
+    "answer": "held",
+    "confidence": "medium",
+    "filled_in": true,
+    "same": false
+   }
+  },
+  {
+   "concept": "term:gender-identity-change-efforts",
+   "label": "gender identity conversion efforts",
+   "language": "en",
+   "decision": "D34",
+   "sources": 6,
+   "note": "agree",
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "concept": "term:soce",
+   "label": "Sexual orientation conversion effort",
+   "language": "en",
+   "decision": "D34",
+   "sources": 6,
+   "note": "agree",
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "concept": "term:sogice",
+   "label": "sexual orientation or gender identity conversion efforts",
+   "language": "en",
+   "decision": "D34",
+   "sources": 3,
+   "note": "agree",
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "concept": "term:gict",
+   "label": "Gender Identity Conversion Therapy",
+   "language": "en",
+   "decision": "D34",
+   "sources": 2,
+   "note": "agree",
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  }
+ ]
+}

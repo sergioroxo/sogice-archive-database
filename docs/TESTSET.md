@@ -285,6 +285,121 @@ method change, waiting for Sérgio.
 These counts measure the review queue, not the gate: the holdout has been
 seen.
 
+## Holdout run for G1 (21 November 2026)
+
+Run by a session that has never tuned a prompt, on a copy of the archive
+(`data/scratch/holdout-g1.db`, kept for later comparison), with the
+pipeline frozen on 19 November:
+
+1. read-v4 by both readers, then reconcile and the relation rules;
+2. the stance pass (stance-v1, rule stance/v1);
+3. tagging with tag-v5 and the actor rules actors/v2, then the check
+   (check-v2).
+
+Every model job went through `scripts/ms_job.sh`. Results are given as
+numbers only. No expectation, entry or result is described, so the four
+entries of 12 November stay unseen. Rates come with n and a 95% Wilson
+interval (`archive/stats.py`).
+
+- **The four entries of 12 November** had never been read. They were read
+  here for the first time.
+- **The five of 10 November** were seen on 11 November, so they are only a
+  smoke test. Their read-v4 readings of 11 November were kept: the reading
+  code has not changed since. They went through reconcile, the rules, the
+  stance pass and tagging again with everything else.
+- **The copy** was made at 14:57 UTC. That was just after the lexicon
+  additions of 20 November had been loaded and matched in the archive
+  (40 glossary labels, no entities). The tagging prompt's own lists
+  (clusters, practices, functions, actor types) do not include terms.
+- **The one judged check** (an entry of 10 November) was not judged in
+  this run. It is left out of the automatic counts below.
+
+### Readings: automatic checks
+
+| Holdout readings | Entries | Checks | Pass after reconcile | Pass after the stance pass |
+|---|---:|---:|---|---|
+| 12 November (unseen) | 4 | 18 | 94% (17 of 18; 74–99%) | 100% (18 of 18; 82–100%) |
+| 10 November (seen) | 5 | 23 | 74% (17 of 23; 54–88%) | 74% (17 of 23; 54–88%) |
+| All nine | 9 | 41 | 83% (34 of 41; 69–92%) | 85% (35 of 41; 72–93%) |
+
+For comparison, on 11 November, before the two fixes, 9 of the 24 seen
+checks failed (judged check included).
+
+| After the stance pass | 12 November (unseen) | 10 November (seen) |
+|---|---|---|
+| Quotes located (gate 90%) | 99% (518 of 522; 98–100%) | 99% (919 of 924; 99–100%) |
+| Speaker filled (gate 90%) | 100% (273 of 273; 99–100%) | 96% (542 of 566; 94–97%) |
+| Stance filled (gate 90%) | 100% (273 of 273; 99–100%) | 100% (566 of 566; 99–100%) |
+| Statements both readers agree on | 58% | 66% |
+| Disputed statements (counted once per reader) | 66 | 166 |
+| Relations held (one reader only) | 30 | 32 |
+| Sources over 15 s per 1,000 characters | 0 of 4 (slowest 14.9) | 3 of 5, in their readings of 11 November (slowest 20.9) |
+
+**Gate not passed.** On the unseen entries, every automatic check passes
+and the three shares clear 90%. Three things are still missing:
+
+- the seen entries fail 6 automatic checks;
+- the judged check has no verdict;
+- three seen sources were over the time limit when they were read on
+  11 November.
+
+**The stance pass** asked both stance models about 955 statements over the
+nine sources. Rule stance/v1 then:
+
+- set 9 stances;
+- sent 59 statements to review;
+- kept 750 as the readers gave them;
+- kept 21 where only one model gave a side to a neutral statement;
+- left 116 alone because a reviewer had ruled on them.
+
+### Tags: the 16 expectations of the four unseen entries
+
+On 12 November a session saw three holdout term expectations by mistake
+(`docs/TAGGING.md`), so they are counted apart. The 10 November entries
+have no tag expectations.
+
+| Holdout tags | Both taggers agree | 31B alone | Qwen alone |
+|---|---|---|---|
+| Never seen (13) | 77% (10 of 13; 50–92%) | 85% (11 of 13; 58–96%) | 77% (10 of 13; 50–92%) |
+| Term expectations seen 12 Nov (3) | 67% (2 of 3; 21–94%) | 67% (2 of 3; 21–94%) | 67% (2 of 3; 21–94%) |
+| All 16 | 75% (12 of 16; 50–90%) | 81% (13 of 16; 57–93%) | 75% (12 of 16; 50–90%) |
+
+These figures are after the check. No score was taken between tagging and
+the check.
+
+Over the nine sources, the taggers' comparison gave:
+
+- tags: 1,906 agreed, 1,417 from one tagger only, 32 disputed;
+- excerpts: 72 agreed, 45 from one tagger only.
+
+The actor rules looked at 2,478 actor tags. The check asked about 34
+items:
+
+- 7 practices: all yes;
+- 27 excerpts: 22 yes, 3 no, 2 uncertain.
+
+The proposed gate (every tag expectation passes) is not met.
+
+### Machine time
+
+| Step | Model | Seconds | Characters | Seconds per 1,000 |
+|---|---|---:|---:|---:|
+| Reading (the 4 unseen sources) | 31B | 598 | 62,533 | 9.6 |
+| Reading | Qwen 3.8 27B | 567 | 62,533 | 9.1 |
+| Stance pass (all 9) | Gemma 4 12B | 325 | 167,073 | 1.9 |
+| Stance pass | Qwen 3.8 27B | 571 | 167,073 | 3.4 |
+| Tagging (all 9) | 31B | 1,379 | 167,073 | 8.3 (slowest source 11.9) |
+| Tagging | Qwen 3.8 27B | 928 | 167,073 | 5.6 (slowest source 7.5) |
+| Check (34 items) | Gemma 4 12B | 55 | – | – |
+
+The four wrapper jobs took 4,438 s in all: reading and reconcile 1,170 s,
+stance 901 s, tagging 2,310 s, check 57 s. That is 74 minutes of Mac Studio
+time, model loading included. S16 estimates 2 hours per holdout run.
+
+The holdout is small and public, with only four unseen entries. Treat these
+figures as a smoke test (S16, Risks). Sérgio's weekly sample is the real
+measure.
+
 ## For the reading stage
 
 To be scored, a reading or audit run stores `source_id` in `run.inputs`, and
@@ -316,9 +431,18 @@ a quote that software cannot locate is kept as a usage with
 ```bash
 python -m archive testset prepare          # queue URLs, attach package PDFs, fetch, index
 python -m archive testset show fr-4501 --grep "Torrents"
-python -m archive testset score            # all entries
+python -m archive testset score            # the dev entries (holdout left out, counted)
 python -m archive testset score --split dev --judgements data/reports/judgements.json
+python -m archive testset score --split dev --tags evaluation/tags_2026-11-12.json
 ```
+
+**Holdout guard (S16, 21 November 2026).** `testset show` refuses a
+holdout entry and `testset score` leaves holdout entries out unless
+`--split holdout` is given; then both print a warning on stderr, and
+`score` names its reports `testset-holdout-…` so that a tuner knows not
+to open them. `--split holdout` is for a session that has never tuned.
+Every entry of the tags file now says its split, copied from the test
+set by key; `load_with_tags` refuses a split that differs.
 
 Transfer package files are read from
 `~/surviving-sogice-ingest/Transfer/SurvivingSOGICE_Complete_Package`

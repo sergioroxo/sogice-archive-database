@@ -62,6 +62,26 @@ The model quotes; software locates. Models never compute offsets.
   described. No harm tags. Excerpts (testimonies, prayer and conversion
   scripts, course structures, counter-sermons, new terms) are kept whole.
   Everything passes a verification step. See `docs/TAGGING.md`.
+- 19 Nov 2026: tag-v5 with the actor rules `actors/v2` is the frozen
+  tagging prompt (D4). Reading stays read-v4; a separate stance pass
+  follows it (D1): two models answer only the speaker's position and the
+  position on a ban, software sets the stance where both turn it the same
+  way (rule `stance/v1`), and what only one turns goes to review. See
+  `docs/READING.md` and `docs/MODELS.md`. Validation is versioned
+  (validation-v1, `docs/article/`), with Sérgio's judgement as the
+  reference.
+- 24 Nov 2026: a definitions pass (D32 b). The reading pair copies each
+  term a glossary or terminology text defines with the text's own words
+  (prompt definitions-v1); software locates the words and links terms to
+  the lexicon by exact label; rule `definitions/v2` compares the readers.
+  LangExtract was piloted and not adopted. New terms are candidates for
+  Sérgio, never added automatically. See `docs/DEFINITIONS.md`.
+- 24 Nov 2026: acronyms (D34). Software reads what each source spells out
+  ("Sexual Orientation Change Efforts (SOCE)") and rule `acronyms/v1`
+  holds an acronym match whose source gives it another meaning (the
+  Norwegian "skadelig seksuell atferd (SSA)"; bare ILGA beside
+  ILGA-Europe). Holds lift when the lexicon learns the wording. See
+  `docs/ACRONYMS.md`.
 - Releases: GitHub (code, static site); Zenodo or DataverseNO (dataset + DOI).
 - Target: working exhibition demo by 31 March 2027.
 

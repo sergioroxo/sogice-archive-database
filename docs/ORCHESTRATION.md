@@ -543,7 +543,85 @@ lists: 19 actor types and the function definitions in
 for Sérgio: the actor-type list, the function definitions (drafted by
 Claude), the vocabulary boundaries the reviewers found unclear.
 
-**Needs.** Sérgio's rulings (D5). No Mac Studio.
+**Lexicon gaps (20 Nov).** Exact matching finds only wordings the
+lexicon holds; `scripts/lexicon_gaps.py` (no model, read-only, about a
+minute) looks the other way, from the text to the lexicon, and writes
+`data/reports/lexicon-gaps-<date>.md` in four parts: concepts the
+matcher cannot find (and why), plural forms in use, practice phrases no
+label covers, and capitalised names no entity covers. First run:
+
+- 105 live concepts have no match (after the fix below): 49 do not occur
+  yet (many of them European-language terms, the corpus being mostly
+  English so far), 28 are left for context reading, 23 are coined
+  analytic names (`Exploratory-Therapy-Rebranding`) that only the readers
+  and taggers can find, 5 are in the index but missed by the matcher
+  (words across a full stop, inside a web address, or accents).
+- The matcher could not match a label with a comma, or an apostrophe and
+  a space, inside it: "Adam and Eve, not Adam and Steve", ILGA's full
+  name, the Spanish law's "métodos, programas y terapias de aversión,
+  conversión o contracondicionamiento", the Maltese "prattiċi ta'
+  konverżjoni". Fixed 20 Nov: where a label has such a mark, the text may
+  have it or not; nowhere else. Matching again added 92 usages and lost
+  none, except shorter matches now inside longer ones.
+- 66 plurals occur and are not labels: "ex-gay ministries" (522 sources,
+  more than the singular), "conversion therapies" (485), "reparative
+  therapies" (195), "conversion therapy bans" (171)… Added 21 Nov (D28 a):
+  40 plurals in `seeds/lexicon_additions_2026-11-21.json` (32 change-effort
+  terms, 6 slurs, "ex-gay ministries" and "ex-gay movements"). The file's
+  `evidence` says what was left out and why. Matching again (run
+  `match-20261121-155705`): exact-match usages 231,578 → 235,471, i.e.
+  5,914 added and 2,021 removed, every removal a shorter match now inside a
+  longer one ("ex-gay" inside "ex-gay ministries" counts for Ex-gay
+  Ministry); 81 sources gain change-effort vocabulary for the first time.
+  The second report (21 Nov) lists 26 plurals: only those left out.
+- Phrases (D28 b, 23 Nov): five wordings and two new concepts, Inner
+  Healing and Exploratory Therapy (run `match-20261123-140114`): exact-match
+  usages 235,471 → 236,281, i.e. 1,237 added and 427 removed (all "ex-gay" inside
+  "ex-gay program(s)"); 24 more sources with change-effort vocabulary.
+- **Held wordings** (23 Nov): a wording that may belong to a concept but
+  needs verification is recorded under `held` in an additions file, stored
+  as a 'disputed' label, skipped by the matcher ("held" in the match
+  report's exclusions, with a list) and listed in the gap report, part 5.
+  27 so far. A later additions file that lists one under `variants` makes
+  it a matched wording. Confidence tiers beyond this: D30.
+- Phrases and names for the lexicon and the registry: D28.
+- 144 sources already in the archive are glossaries, term lists or style
+  guides by title or address (78 English, 46 French; HRC, GLAAD, Lexicon
+  Library.LGBT, the WoLF style guide, Canada's refugee board's multilingual
+  interpreters' list). None has been read by the models yet. **Read first
+  (Sérgio, 23 Nov: they teach how each side defines the terms):**
+  `scripts/glossary_sources.py` lists them by a stated rule (title or
+  address names terminology; has text; not merged, not a search page; not
+  in `data/reports/glossaries-excluded.txt`), densest in change-effort
+  vocabulary first, into `data/reports/glossaries.txt`: 136 (74 English, 47
+  French, 2 Portuguese, others), 41 of them short (one-entry pages, or a
+  landing page whose glossary is not in the archive: the UNHCR and IOM
+  multilingual glossaries are worth fetching). It is the first `--first`
+  file of every reading order (S3): English 74 sources, 1.5 million
+  characters, about 8 MS h with both readers. Once read, each glossary's
+  terms can be compared with the lexicon, as the Trevor guide's were
+  (D27).
+- **Homosaurus v5** (23 Nov; report `data/reports/homosaurus-2026-11-23.md`):
+  the LGBTQ+ linked-data vocabulary of libraries and archives (4,286
+  terms, CC BY-NC-ND 4.0: link to its URIs, never copy its labels or
+  definitions into the repository or the dataset), downloaded to
+  `data/external/homosaurus/`. 38 lexicon concepts have a Homosaurus term
+  (18 change-effort or slur, 19 identity, AFAB); about 260 have none: the
+  vocabulary of change efforts is largely missing from library
+  vocabularies. It found a lexicon error, AMAB inside AFAB (246 of 594
+  matches; a second suspected error, two concepts for GICE, was already
+  merged on 9 Nov), 92 wordings in German, Spanish, Dutch, Swedish and
+  French (no Portuguese), and terms the archive uses that the lexicon lacks
+  (detransition 375 sources, transphobia 329, heterosexism 183, corrective
+  rape 89…). Decisions: D31. **Links and fix loaded 23 Nov**
+  (`seeds/lexicon_additions_2026-11-23_2.json`): 40 links for 39 concepts
+  (address only), `term:amab` apart from AFAB, the spelled-out forms held;
+  the seed loader learnt `links` and `retire_labels`.
+
+Run it again after each corpus growth and before Sérgio's monthly
+candidates list (step 4).
+
+**Needs.** Sérgio's rulings (D5, D28, D29, D30, D31). No Mac Studio.
 
 **Steps.**
 
@@ -624,8 +702,37 @@ languages, depending on the prompt).
    counted as "failed twice"). Each line carries a comment
    with its characters and density. Tests: `tests/test_selection.py`,
    `tests/test_reading_order.py`.
-2. Sérgio: D1. Whatever he chooses, a session that has never seen the
-   holdout expectations runs the holdout score once (S16).
+2. D1 decided (19 Nov): read-v4, then the stance pass. A session that
+   has never seen the holdout expectations runs the holdout score once
+   (S16).
+2a. **Built 19 Nov** (`archive/stance.py`, `python -m archive stance`,
+   `prompts/stance-v1.md`, roles `stance` and `stance_second`, tests).
+   Checked on a fresh dev copy (`data/scratch/stance/stance-built.db`):
+   - answers as in the trial: the 12B turns 77, 37 contradictory; Qwen
+     turns 275, 89 contradictory;
+   - the rule set 54 stances; the trial's 67, less 13 statements a
+     reviewer had already ruled on, which the rule leaves alone;
+   - 65 stance checks went to review;
+   - 117 one-model sides on statements the readers marked as having no
+     side were recorded but not queued;
+   - the dev test-set score is unchanged.
+   The step as planned: build the stance pass from the trial
+   (`docs/MODELS.md`, "A narrow stance pass…"; trial scripts in
+   `data/scratch/diag/stance_trial.py` and `stance_score.py`).
+   - `prompts/stance-v1.md` (the trial prompt stance-t1, without the
+     registry note); roles `stance` (gemma4:12b-mlx) and `stance_second`
+     (qwen3.8:27b-mlx) in `config/models.yaml`.
+   - `archive/stance.py` and `python -m archive stance --sources-file …`:
+     sections as in tagging; the statements without the readers' stance;
+     each answer stored with model, run and prompt version.
+   - Software rule `stance/v1`: a ban supported is "criticizes", a ban
+     opposed "endorses", else the position; two answers that contradict
+     set nothing; only endorses, criticizes, not_applicable, unclear and
+     unknown are replaced. Where both models give the same direction
+     against the reader's stance: a recorded decision sets it (undoable).
+     Where only one does: a stance-check packet in `review prepare`.
+   - Tests. Then re-score dev with `stance_score.py` to confirm the
+     trial's numbers (45 set, about 90 stance checks).
 3. MS: wave 1, the demo set (about 300 sources): `read --both`.
 4. Claude session: read the difficulties report and 30 random statements
    of wave 1. Any change of prompt or rule goes through section 6.
@@ -649,16 +756,34 @@ model job directly, one at a time, after `ollama ps` shows nothing
 loaded.) Look before a model job: `--dry-run` with the same selection
 prints the sources and their sections and calls no model; `read
 --dry-run` and `tag --dry-run` open the database like the real command,
-so point them at a copy. The demo set (D2) goes in a file of ids given
-with `--first`.
+so point them at a copy. `--first` may be given more than once, files in
+the order given: the glossaries first (Sérgio, 23 Nov; S2), then the demo
+set (D2) when it is chosen. Orders of 23 Nov: `order-en.txt` (10,696
+sources, 192.5 million characters, the 74 English glossaries first), and
+pt, es, fr likewise; the 19 Nov orders are kept as `order-<lang>-2026-11-19.txt`.
 
 ```bash
-.venv/bin/python scripts/reading_order.py --db data/archive.db --language en --out data/reports/order-en.txt
-.venv/bin/python scripts/reading_order.py --db data/archive.db --language en --first data/reports/demo-set.txt --out data/reports/order-en.txt
+.venv/bin/python scripts/glossary_sources.py --exclude data/reports/glossaries-excluded.txt
+.venv/bin/python scripts/reading_order.py --db data/archive.db --language en --first data/reports/glossaries.txt --out data/reports/order-en.txt
+.venv/bin/python scripts/reading_order.py --db data/archive.db --language en --first data/reports/glossaries.txt --first data/reports/demo-set.txt --out data/reports/order-en.txt
 .venv/bin/python -m archive read --db data/scratch/COPY.db --sources-file data/reports/order-en.txt --limit 5 --dry-run
 scripts/ms_job.sh .venv/bin/python -m archive read --both --sources-file data/reports/order-en.txt --limit 500
 .venv/bin/python -m archive read --status
 .venv/bin/python -m archive reconcile --all --report-only
+```
+
+**Definitions (D32 b, 24 Nov).** Glossaries and terminology texts also get
+a definitions pass: the reading pair copies each term a text defines with
+the text's own words (prompt definitions-v1), software locates them, and
+rule `definitions/v2` compares the two readers (`docs/DEFINITIONS.md`).
+English glossaries: `data/reports/glossaries-en.txt` (74 sources, 1.52
+million characters).
+
+```bash
+scripts/ms_job.sh .venv/bin/python -m archive definitions --sources-file data/reports/glossaries-en.txt
+scripts/ms_job.sh .venv/bin/python -m archive definitions --sources-file data/reports/glossaries-en.txt --kind
+.venv/bin/python -m archive acronyms   # after archive match; docs/ACRONYMS.md
+.venv/bin/python -m archive definitions --sources-file data/reports/glossaries-en.txt --report-only
 ```
 
 **Gate.** The plan's Phase 3 gate on the test set (90% of quotes located;
@@ -766,7 +891,9 @@ November on branch `fable/tagging-v4`, with unit tests (details in
 `docs/TAGGING.md`, "Built, not yet measured"). Item A was measured on 17
 November (step 1) and changed to `actors/v2`; B (tag-v4) was measured
 the same day (steps 2 to 4, `docs/TAGGING.md` "Fifth trial"),
-including the agreed-tag sample on both prompts. Not built: the parliamentary-record rule (D22).
+including the agreed-tag sample on both prompts; tag-v5 (tag-v4 with
+tag-v3's term rules and stricter Policy-Resistance and function lines) was
+measured the same evening (`docs/TAGGING.md`, "Sixth trial"). Not built: the parliamentary-record rule (D22).
 
 | Item | What | Where |
 |---|---|---|
@@ -858,20 +985,20 @@ the rules), D5 (vocabulary). The dev trial copies in `data/scratch`.
 5. Orchestrator: write the numbers into `docs/TAGGING.md` ("Fifth trial")
    and ask Sérgio D4 with the table below filled in.
 
-   | Measure | tag-v3 | tag-v3 + rules (`actors/v2`, 17 Nov) | tag-v4 + rules (17 Nov) | Wanted |
-   |---|---|---|---|---|
-   | Actor types agreed (per speaker and type) | 60% | 60% | 63% | ≥ 80% |
-   | Clusters agreed | 30% | 30% (the rules touch actor types only) | 31% | ≥ 45% |
-   | Practices agreed | 43% | 43% | 40% | ≥ 55% |
-   | Functions agreed | 23% | 23% | 33% | ≥ 35% |
-   | Terms agreed | 90% | 90% (disputes on endorsing statements: 2) | 84% (on endorsing statements: 7) | ≥ 90% |
-   | Dev expectations, agreed view (of 52) | 38 | 38 | 36 | ≥ 40 |
-   | Dev expectations, each tagger alone | 43, 43 | 43, 43 | 42, 41 | ≥ 43 |
-   | Tag packets in the dev queue | 476 (404 with new terms on the list) | 403 (statements in held-tag packets 1,812 → 1,628) | 347 (statements 1,758) | ≤ 330 |
-   | Calibration: rejected tags no longer given | – | 155 of 305 (actor types: 155 of 237) | 221 of 307; 16 now agreed | most |
-   | Calibration: confirmed tags lost | – | 0 (`actors/v1`: 115) | 43 (clusters 26, functions 11, practices 6); 123 now agreed | none |
-   | Agreed tags wrong (sample of 50, blind) | not measured | 10% (5 of 50) | 8% (4 of 49) | ≤ 10% |
-   | Seconds per 1,000 characters (31B, Qwen) | 8.2, 5.7 | – | about 7.1, 5.1 | not slower |
+   | Measure | tag-v3 | tag-v3 + rules (`actors/v2`, 17 Nov) | tag-v4 + rules (17 Nov) | tag-v5 + rules (17 Nov) | Wanted |
+   |---|---|---|---|---|---|
+   | Actor types agreed (per speaker and type) | 60% | 60% | 63% | 63% | ≥ 80% |
+   | Clusters agreed | 30% | 30% (the rules touch actor types only) | 31% | 30% | ≥ 45% |
+   | Practices agreed | 43% | 43% | 40% | 50% | ≥ 55% |
+   | Functions agreed | 23% | 23% | 33% | 32% | ≥ 35% |
+   | Terms agreed | 90% | 90% (disputes on endorsing statements: 2) | 84% (on endorsing statements: 7) | 92% (on endorsing statements: 6) | ≥ 90% |
+   | Dev expectations, agreed view (of 52) | 38 | 38 | 36 | 38 | ≥ 40 |
+   | Dev expectations, each tagger alone | 43, 43 | 43, 43 | 42, 41 | 44, 41 | ≥ 43 |
+   | Tag packets in the dev queue | 476 (404 with new terms on the list) | 403 (statements in held-tag packets 1,812 → 1,628) | 347 (statements 1,758) | 331 (statements 1,918) | ≤ 330 |
+   | Calibration: rejected tags no longer given | – | 155 of 305 (actor types: 155 of 237) | 221 of 307; 16 now agreed | 226 of 307; 14 now agreed | most |
+   | Calibration: confirmed tags lost | – | 0 (`actors/v1`: 115) | 43 (clusters 26, functions 11, practices 6); 123 now agreed | 44; 119 now agreed | none |
+   | Agreed tags wrong (sample of 50, blind) | not measured | 10% (5 of 50) | 8% (4 of 49) | not sampled | ≤ 10% |
+   | Seconds per 1,000 characters (31B, Qwen) | 8.2, 5.7 | – | about 7.1, 5.1 | about 7.1, 5.1 | not slower |
 
    Details and what changed: `docs/TAGGING.md`, "Fifth trial".
 
@@ -880,15 +1007,14 @@ the rules), D5 (vocabulary). The dev trial copies in `data/scratch`.
 7. MS: tag wave 1 (demo set), then follow the reading batch by batch.
 
    ```bash
-   # PROMPT: the tagging prompt Sérgio adopted at D4 (tag-v3 is still the command's default)
-   scripts/ms_job.sh .venv/bin/python -m archive tag --prompt PROMPT --sources-file data/reports/order-en.txt --limit 500
+   # tag-v5 with actors/v2, the default since D4 (19 Nov)
+   scripts/ms_job.sh .venv/bin/python -m archive tag --sources-file data/reports/order-en.txt --limit 500
    scripts/ms_job.sh .venv/bin/python -m archive check --sources-file data/reports/order-en.txt --limit 500
    ```
 
    (`--sources-file` and `--limit` exist after S3 step 1; `ms_job.sh`
-   after S0 step 4. Better still: make the adopted prompt the default in
-   `archive/__main__.py` when D4 is decided, so no bulk command can run the
-   old one.)
+   after S0 step 4. The adopted prompt is the command's default, so no
+   bulk command can run an older one.)
 
 **Gate.** To adopt tag-v4: no row of the table worse than tag-v3 beyond
 noise (run-to-run variation is real: repeat one dev entry twice to see
@@ -907,7 +1033,7 @@ calibration comparison shows it as "right: lost". Agreement
 stays low for functions: then ask Sérgio whether functions are published
 only from the lexicon (proposal 5) for now.
 
-**Open decisions.** D3, D4, D5.
+**Open decisions.** D3, D5 (D4 decided 19 November: tag-v5 with `actors/v2`).
 
 **Brief.**
 
@@ -953,7 +1079,30 @@ packets by three sessions in 8½ minutes each. Projection for English:
    records that nobody reviewed. His verdicts are researcher decisions.
    Until the interface exists (S7): a Markdown file per week in
    `data/review/researcher/`, he writes agree / disagree and a line; a
-   session records them.
+   session records them. `scripts/weekly_sample.py --week N` draws it
+   (read-only, no model): a blind file and its key in
+   `data/review/keys/` (record ids, kind, stratum, which model gave
+   reading A and B); test-set sources and records drawn in earlier
+   weeks are left out. Week 1 (24 Nov): 40 records from the glossary
+   readings and the definitions pilot. Statements: 7 agreed, 9 one
+   reader, 4 disputed pairs. Relations: 3 agreed, 4 held, 2 disputed
+   pairs, 2 confirmed and 2 rejected by the rules. Definitions: 4
+   agreed, 3 one reader. Blind recall passages (S17) join once the
+   codebook is settled. Recording: `--record --dry-run`, then
+   `--record`, turns his verdicts into researcher rulings
+   (`archive/researcher.py`: confirm, edit, reject, dispute, merge), one
+   run per week, reversed by `--undo RUN_ID`; corrections his notes give
+   go in `week-NN-corrections.json`; results with 95% intervals in
+   `week-NN-results.md`. Week 1 recorded 24 Nov: 45 rulings, run
+   `run_1e47f84ac05e4385bef791f88626f5c7`; item 3 held for a question.
+   From week 2 each item links the page, its Wayback copy and the text
+   held (Sérgio: "we need to have the links and access to the files").
+   From week 2, one item he already ruled on comes back unannounced,
+   exactly as he saw it, his answers removed (Sérgio, 24 Nov: "humans
+   will fail, and will get distracted"). It changes no record; the
+   results compare his two verdicts and keep a running consistency
+   rate, so the pipeline is measured against a person whose own
+   consistency is known.
 6. Orchestrator, weekly: the error rate per kind from his sample. A kind
    above the agreed rate is not published (TAGGING.md, verification 4).
 
@@ -1025,7 +1174,18 @@ columns per table), packets as Markdown, JSON review lists.
       relations, each with its decision history and an undo button;
    c. review lists: doubtful PDF and title matches, failed sources,
       lexicon candidates;
-   d. attach a PDF to a source.
+   d. attach a PDF to a source;
+   e. wordings and acronyms (Sérgio, 25 Nov): the acronym sheet's items
+      (another wording, another meaning, a longer name, a new pair;
+      `docs/ACRONYMS.md`) and the lexicon's held wordings and spelling
+      variants (D30). Under D30 (b) each is first matched as a potential
+      usage ('disputed', not published), so the screen shows where it
+      occurs, quoted. An answer is given once per wording, not per
+      match, and is a researcher decision that the next match acts on.
+      A Claude reviewer may answer first, as a recorded ruling with a
+      reason and a confidence, never shown as researcher-verified;
+      low-confidence rulings and a sample go to Sérgio. The answers on
+      the Markdown sheets so far are read in as his decisions.
 3. Sérgio: use screen (a) for one weekly sample; his notes drive the rest.
 
 **Gate.** Sérgio does one full weekly sample in it without the terminal.
@@ -1517,6 +1677,170 @@ its score as a smoke test, and Sérgio's weekly sample as the real measure.
 
 ---
 
+### S17. Pilot-v1: a random, stratified pilot with a recall audit
+
+**Goal.** Error rates that hold for the corpus, not only for hand-picked
+hard cases. Two things are measured: what the pipeline misses (recall) and
+how often what it records is wrong (precision). Each is given per field,
+by language and format, with its n and a 95% interval. Both outside
+design reviews of 19 November named recall the largest gap
+(`docs/article/OUTSIDE-REVIEWS.md`). Sérgio asked for a second selection
+of the corpus (`docs/article/VALIDATION.md`, section 7) and on 19
+November approved planning this before the bulk run.
+
+**State (20 Nov).**
+
+- Step 1 is done: `scripts/pilot_selection.py`, with tests.
+  - **pilot-v1 is frozen** (20 Nov, seed 20261119):
+    `evaluation/pilot-v1.json`, 398 sources, 100 of them sealed, 5.9
+    million characters. Sérgio left the choice to the orchestrator; the
+    draw is the one the dry run of 19 Nov showed
+    (`data/reports/pilot-v1-dry-2026-11-19.md`), without website labels.
+    Side is analysed after reading, from the records, not drawn on.
+  - The file holds opaque source ids, strata and parts, not website or
+    account names: the repository is public, and a platform account may
+    be a private person's. The site is recomputed from the database.
+  - A few cells fall short of 8 because of the cap per website. On a
+    platform (YouTube, Facebook, X…) the website is the channel or
+    account, or the item itself.
+- Step 2 is drafted: `docs/CODEBOOK.md`, for Sérgio to review.
+- Intervals are built: `archive/stats.py`, used by
+  `scripts/tagging_report.py`.
+- Step 3 (audit packets and the audit report) waits until the codebook
+  is reviewed, so that the answer format is his.
+
+Every rate so far comes from targeted sets:
+
+- the 24 test-set sources (dev used for six tagging trials; the holdout
+  mostly seen);
+- the calibration review;
+- samples drawn from what the models found.
+
+None of them measures what the readers miss.
+
+**The selection (pilot-v1).**
+
+- Population: sources with text to read (as `scripts/reading_order.py`
+  counts them), not in the test set.
+  - Regenerate the orders first: the order of 17 November predates the
+    6,729 links, the 351 bookmarks and the 246 PDFs.
+  - The archive holds 10,865 English sources; the median readable length
+    is about 5,800 characters.
+- Size: 400 sources.
+  - 310 English.
+  - 30 each in Portuguese, Spanish and French. Those languages have only
+    117–368 sources each, and Sérgio reads them.
+- English strata are built from what is known before reading:
+  - format: web page; PDF or document; transcript from video or
+    captions; social post;
+  - period: before 2010; 2010s; 2020s; undated (6,487 English sources
+    have a date).
+- Allocation is proportional, with at least 8 sources per cell, so that
+  small formats are present.
+- At most 2 sources per website, so that no single site dominates. There
+  are 2,387 English domains; the top 100 hold 48% of the sources.
+- Sources over 100,000 characters form a stratum of their own with 5
+  sources, so that one book does not take a third of the reading time.
+- Side cannot be known before reading. Sérgio may, optionally, label the
+  150 most frequent websites (promoting, critical, news, official,
+  academic, other; about 1–2 h), which then balances the draw. Otherwise
+  sides are reported after reading.
+- The draw is random with a recorded seed and frozen as
+  `evaluation/pilot-v1.json`, with the strata, the seed and the date.
+- A quarter (100 sources, drawn within strata) is sealed. The pipeline
+  reads it, but no session that tunes ever looks at it. Sérgio's gold
+  sample for regression tests comes from it.
+
+**The audits.** Sérgio does them blind.
+
+- *Recall.*
+  - Units are random passages of about 1,500 characters (a paragraph,
+    speech turn or caption window) from the open part. They are drawn in
+    proportion, so passages where the readers found nothing are included.
+  - He sees the passage, its neighbours and the source title, never the
+    model output. He marks every in-scope statement by copying its words,
+    with speaker and side, following a one-page codebook taken from
+    read-v4.
+  - Software locates his quotes as it locates a model's. A marked
+    statement counts as found when a reader's statement overlaps it:
+    strictly, covering most of its words; loosely, any overlap. Both are
+    reported.
+  - On the found statements, speaker and side are compared.
+- *Capture recall.* For each stratum, how many drawn sources have no
+  readable text: fetch failed, scan without a text layer, empty. This is
+  the part of the corpus the readers never see.
+- *Precision.*
+  - Random records from the open part: statements, relations and tags.
+    Agreed and held records are reported apart.
+  - Each field is scored on its own (quote unit, speaker, attribution,
+    stance, the tag), then the record as a whole.
+- Rates are given per language and format, with n and a 95% interval
+  (Wilson; with 0 errors, the rule of three, about 3/n). Random-sample
+  rates are kept apart from targeted ones.
+
+**Steps.**
+
+1. Session:
+   - Regenerate the reading orders (en, pt, es, fr).
+   - Write `scripts/pilot_selection.py` (no model, read-only). It draws
+     pilot-v1 as above and writes `evaluation/pilot-v1.json` and a strata
+     report. Tests.
+2. Session: the one-page codebook for blind marking, from read-v4: what
+   a statement is, the speaker, the side. Sérgio reviews it.
+3. Session:
+   - Audit packets in the review folder: `review prepare --audit recall N`
+     (random passages, blind, no model output) and `--audit records N`
+     (random records, with the fields to score).
+   - `scripts/audit_report.py`: recall strict and loose, error rates per
+     field, intervals, all by stratum.
+   - Intervals in `scripts/tagging_report.py` too. Tests.
+4. MS, after G1: read, reconcile, stance pass (if D1 adopts it), tag and
+   check pilot-v1 with the frozen prompts.
+5. Sérgio, for 4 weeks: the audits, as part of the weekly sample (D9).
+6. Orchestrator: a report after weeks 2 and 4. The pilot numbers go into
+   `docs/article/BASELINE.md` under validation-v1.
+
+**Gate.** Sérgio sets the thresholds (D25). Proposed, for English web
+pages and PDFs:
+
+- loose recall at least 85%;
+- an error rate per field of agreed records of at most 10%;
+- each judged by the bound of its interval.
+
+A format or language below the threshold is fixed (prompt or extraction)
+before its bulk is published. The fix is a new validation version.
+
+**Estimate.**
+
+- MS: about 75 h. That is 400 sources, about 7 million characters, at
+  about 38 s per 1,000 characters for both readers, both taggers, the
+  stance pass and the checker.
+- Sessions: about 12 h (steps 1–3).
+- Sérgio:
+  - website labels 1–2 h (optional); codebook 30 minutes;
+  - audits about 2–3 h a week for 4 weeks: 10 blind passages (5–10
+    minutes each) and about 20 records (1–2 minutes each).
+
+Four weeks give about 40 passages and probably 150 or more marked
+statements: recall within about ±7%.
+
+**Risks.**
+
+- Granularity: the readers split statements by rule ("one statement for
+  the promise and one for each exception"), while Sérgio may mark larger
+  units. The loose match and the codebook handle most of it, and both
+  numbers are reported.
+- Blind marking is slow on dense debates. Halve the unit if a passage
+  takes over 10 minutes.
+- The pilot measures the pipeline as frozen at G1. A later change of
+  prompt or model is a new validation version and a re-run of the
+  sealed part.
+- Recall within ±7% is a first estimate, not a certificate. With 30
+  sources each, Portuguese, Spanish and French give descriptive numbers
+  only.
+
+---
+
 ## 5. Critical path and schedule
 
 ### The budget
@@ -1527,6 +1851,44 @@ its score as a smoke test, and Sérgio's weekly sample as the real measure.
 | Review sessions | Not a fixed number; each hour is Enterprise seat use | Demo set about 35 h. Whole English corpus about 650 h at today's agreement | The demo set fits. The whole corpus does not, before the demo |
 | Sérgio | About 19 weeks | Weekly sample 1½ h; decisions 1 h a week; governance 8–12 h; lexicon and vocabulary 5 h; the scene 15 h; "for the researcher" packets: unbounded unless capped | Fits only if the researcher packets are capped and the scene starts in December |
 | Building | Claude sessions, in parallel with the Mac Studio | About 130 session hours for S0, S3 step 1, S4, S7–S16 | Fits if started now; it is the lane nobody has started |
+
+**Corpus growth (19 November).** After the links of 17 November, the
+bookmarks and PDFs of 19 November, and a fresh exact matching (the last
+was 10 November), the English reading order holds **10,696 sources and
+192.5 million characters**. On 17 November it held 5,193 and 107.5
+million. The other orders: Portuguese 107 sources (1.1 million
+characters), Spanish 370 (8.8 million), French 259 (3.2 million).
+
+The time for English at today's speeds:
+
+| Pass | Speed (s per 1,000 characters) | Hours |
+|---|---:|---:|
+| Both readers, read-v4 | 19.4 | about 1,040 |
+| Both taggers | 13.9 | about 745 |
+| Both stance models | 5.2 | about 280 |
+| **All** | | **about 2,065** |
+
+At 20 h a day that runs from 27 November to about 10 March. It fits the
+supply to 31 March, but not G6 (22 January, which assumed 1,070 h), and
+it leaves little room for Portuguese and Spanish.
+
+The order puts the densest sources first:
+
+| Order reached | Sources | Matches per 1,000 characters there |
+|---|---:|---:|
+| First 50 million characters | 2,903 | 1.6 |
+| First 100 million characters | 5,287 | 0.55 |
+| First 150 million characters | 7,222 | 0.13 |
+
+So G6's 1,070 h covers about the densest 100 million characters. Two other
+figures:
+
+- 294 sources over 100,000 characters hold 80 million characters (42%);
+  only 5 of them have no match.
+- 2,935 sources have no match at all; together they hold 17 million
+  characters.
+
+See D26.
 
 The plan's dates give English reading 7 December to 22 January. The Mac
 Studio is idle until then, about 480 hours. Start the demo set as soon
@@ -1568,8 +1930,8 @@ section 7 (D20). None is assumed here.
 |---|---|---|
 | G0 | Backup restores; job lock; trial copies sorted (S0) | 20 Nov |
 | G1 | Prompts frozen: D1 decided; tag-v4 and the actor rules measured and D4 decided; tag lists reviewed (D5) or frozen as they are; corpus selection built (S3 step 1); holdout run by a non-tuner (only its four entries of 12 November are unseen) | 27 Nov |
-| G2 | Demo set read, tagged, checked | 4 Dec |
-| G3 | Demo set reviewed; first weekly samples; error rates per kind | 18 Dec |
+| G2 | Demo set read, tagged, checked; pilot-v1 drawn and read (S17, about 75 MS h) | 4 Dec |
+| G3 | Demo set reviewed; first weekly samples; error rates per kind; first pilot-v1 recall and precision (S17, week 2) | 18 Dec |
 | G4 | WebXR spike runs on the Quest with test-set data (S13 step 2) | 18 Dec |
 | G5 | Release v0 from the demo set builds; search and the interface's first screen work | 15 Jan |
 | G6 | English bulk read and tagged (about 1,070 h from 27 Nov at 20 h a day: 54 days) | 22 Jan |
@@ -1597,8 +1959,8 @@ S15 waits for other people: start it first.
 
 1. **S0**: backup to the destination Sérgio names, `verify_objects`,
    the job lock. Nothing long runs before a backup exists.
-2. **S5 step 5** (steps 1–4 were done on 17 November): Sérgio's D4;
-   if he chooses tag-v5, write it and run it once on dev.
+2. **S5 step 5**: done. D4 decided on 19 November: tag-v5 with
+   `actors/v2` is frozen and is the default of `archive tag`.
 3. **Send Sérgio the first batch of decisions** (section 7: D1, D2, D3,
    D10, D11, and the governance question of S15 step 1), and start lane
    B with S3 step 1 (corpus selection) and S14 (release selection).
@@ -1677,7 +2039,7 @@ already made") with the date, in the same commit as the change.
 |---|---|
 | Twice a day | `read --status`; the stuck-runs query; the job log; disk |
 | Daily | A five-line status in `data/reports/status-DATE.md`: jobs done, failures, queue size, blocked on |
-| Weekly | Backup and restore check; Sérgio's sample (30–50); error rates per kind; this document's statuses; a short report to Sérgio |
+| Weekly | Backup and restore check; Sérgio's sample (30–50); error rates per kind; the acronym check's "Since the last check" and, when it has news, his next acronym sheet (`scripts/acronym_sheet.py`, D34); this document's statuses; a short report to Sérgio |
 | Before a bulk run | Backup; tests; model digests recorded; prompts frozen |
 | Before a release | Holdout run by a non-tuner; `verify_objects`; the selection tests |
 
@@ -1714,15 +2076,15 @@ Ordered by what they block. "Rec." is this session's recommendation.
 
 | # | Decision | Options | Rec. | Blocks |
 |---|---|---|---|---|
-| D1 | The reading prompt for the bulk run | (a) read-v4, the default; (b) read-v5: position on a ban, software sets the stance; (c) read-v6 | Already measured on dev (`docs/MODELS.md`): automatic-check failures, both readers reconciled, read-v4 3, read-v5 5, read-v6 7 (6 without `fr-p42-no-authorship`); read-v6 was not adopted. So the choice is read-v4, best on the checks, against read-v5, written to fix stance: the stance checks found read-v4 wrong 8 times in 8 on defenders of change efforts, and under option B stance decides whose word a term is. **Rec.: before deciding, compare the stances of those 8 statements in the read-v5 trial copy (`data/scratch/read-v5.db`; Python, no model). If read-v5 gets most of them right, read-v5; if not, read-v4, with stance checks kept in the review queue.** Either way: one holdout run by a non-tuner | G1, the whole run |
-| D2 | Order of the bulk run and the demo set | (a) as queued; (b) demo set of about 300 sources first, then by match density | **(b)**; he picks from a software shortlist | G2 |
+| D1 | The reading prompt for the bulk run | (a) read-v4, the default; (b) read-v5: position on a ban, software sets the stance; (c) read-v6 | Already measured on dev (`docs/MODELS.md`): automatic-check failures, both readers reconciled, read-v4 3, read-v5 5, read-v6 7 (6 without `fr-p42-no-authorship`); read-v6 was not adopted. So the choice is read-v4, best on the checks, against read-v5, written to fix stance: the stance checks found read-v4 wrong 8 times in 8 on defenders of change efforts, and under option B stance decides whose word a term is. Compared on 17 Nov in the read-v5 copy: of the 6 calibration stance errors it holds, read-v5 gets 3 right, read-v4 none. (d), Sérgio's idea (17 Nov): read with read-v4, which is best on everything else, and set stance in **a narrow pass of its own** after reading: two models answer only the speaker's position on a ban or on change efforts (read-v5's question), software sets the stance, disagreements with the readers go to stance checks. **Decided 19 Nov: (d)** (Sérgio, after the two outside design reviews: "if you think so"; read-v4 for reading, then the stance pass with Gemma 4 12B and Qwen 3.8 27B: where both turn a reader's stance the same way, software sets it as a recorded, undoable decision; where only one does, a stance check goes to review; built as S3 step "stance pass", not yet built). Earlier recommendation: (d), measured on dev against the stance corrections and the test set's stance expectations (19 Nov, Gemma 4 12B, `docs/MODELS.md`: 1.9 s per 1,000 characters; 52 statements differ from the readers, the 12B right in 46 on Claude's reading, 44 on a blind GPT-6.2 judge; with Qwen 3.8 27B as the second model, the 45 statements both turn are all right on Claude's reading and none goes to the readers on GPT-6.2's; the 41 stance expectations unchanged); until it exists, stance checks stay in the review queue. Either way: one holdout run by a non-tuner | G1, the whole run |
+| D2 | Order of the bulk run and the demo set | (a) as queued; (b) demo set of about 300 sources first, then by match density | **(b)**; he picks from a software shortlist. 23 Nov (Sérgio): the glossaries and terminology sources go first of all, ahead of the demo set (`scripts/glossary_sources.py`; S2, S3) | G2 |
 | D3 | The checker | (a) Gemma 4 12B with check-v2, as proposed; (b) none | **(a), on practices and excerpts only** (its cluster flags were false alarms 10 times in 12) | S5 |
-| D4 | Adopt tag-v4 and the actor rules | After the numbers of S5 step 5 | The actor rules `actors/v2` are measured (S5 step 1: no right type lost, 155 wrong dropped, a 10% smaller held-tag load, agreement unchanged): adopt them alone now. tag-v4 is measured (S5 steps 2–3): 14% fewer packets and 123 tags ruled right now agreed, but 43 ruled right lost and 16 ruled wrong now agreed. The agreed-tag error rate is measured (step 4, blind, 50 each): tag-v3 10%, tag-v4 8%, no real difference. So: tag-v5 = tag-v4 with tag-v3's term lines and a stricter Policy-Resistance line, one dev run, then freeze | G1 |
+| D4 | Adopt tag-v4 and the actor rules | After the numbers of S5 step 5 | The actor rules `actors/v2` are measured (S5 step 1: no right type lost, 155 wrong dropped, a 10% smaller held-tag load, agreement unchanged): adopt them alone now. tag-v4 is measured (S5 steps 2–3): 14% fewer packets and 123 tags ruled right now agreed, but 43 ruled right lost and 16 ruled wrong now agreed. The agreed-tag error rate is measured (step 4, blind, 50 each): tag-v3 10%, tag-v4 8%, no real difference. tag-v5 (tag-v4 with tag-v3's term lines, stricter Policy-Resistance and functions) measured 17 Nov: best of the three on practices, terms, dev expectations and queue size, same speed as tag-v4. **Decided 19 Nov (Sérgio left it to the orchestrator): tag-v5 with `actors/v2` frozen, the default of `archive tag`;** sample the agreed-tag error rate on the demo set, not dev again | G1 |
 | D5 | Vocabulary: the actor-type list; where Spiritual Healing, Deliverance and Pastoral Care divide; prayer script against conversion script; ROGD-Frame under two clusters; Recruitment Frame against Pseudo-Diagnostic; is affirming theology that never mentions change efforts a counter-sermon | His rulings, a sentence or two each | Rule on the three practice boundaries first (practices agree 43%); ROGD-Frame under one cluster for tagging, cross-referenced; counter-sermon only when it answers change efforts, as defined | G1 (or freeze as is) |
 | D6 | Own-voice rule in reconcile for author or publisher labels (78 disputes) | (a) build as in S4; (b) leave to review | **(a)**, measured on dev first | Review load |
 | D7 | Test set conflicts: the fr-p42 nested-quote rule; `fr-p42-no-authorship` against the amendment rule | His ruling on what the right reading is | The expectation follows the plan's test case (never ministry authorship); the amendment rule gets an exception for quoted wording | S16 |
 | D8 | Sanity for March | (a) Sanity now; (b) static catalogue for the demo, Sanity after | **(b)** | S11 |
-| D9 | The weekly sample: day, size, mix | 30–50 | 40: researcher packets first, 20 random rulings, 10 agreed-unreviewed records | S6 |
+| D9 | The weekly sample: day, size, mix | 30–50 | 40, the split both outside reviews proposed (19 Nov): about 20 random records checked blind (pilot-v1 first), 10 blind recall passages (S17), 10 high-stakes (researcher packets, model disagreements, private individuals). **Started 24 Nov (Sérgio: "prepare the weekly sample")**: week 1 is 30 random and 10 high-stakes records from what is read (pilot-v1 is not read yet); recall passages wait for the codebook (S6 step 5) | S6, S17 |
 | D10 | Backup destination | External disk; UiB storage; both | **Both** | G0 |
 | D11 | Clean-up of `data/scratch` (21 GB) | Keep all; keep the three copies S5 needs and the newest reading trial | Keep those, delete the rest after a list he approves | Disk |
 | D12 | Public repository: the April glossary's context quotes, the Sanity seed and registry entries naming people, the quarantined wiki copy | Keep; trim; move to `data/` | Move the quarantined file and the context quotes out of the public repository; keep names of public organisations and public figures | S15 |
@@ -1738,6 +2100,16 @@ Ordered by what they block. "Rec." is this session's recommendation.
 | D22 | Parliamentary records: members speaking are "politician or legislator" by rule | Build as a proposal that goes to review; or leave to the taggers | The actor rules are measured (S5 step 1): actor packets on dev barely fell (49 → 48) and per-speaker agreement stayed at 60%, so build it, as a proposal that goes to review, measured on dev | S5 |
 | D23 | Functions from the lexicon (proposal 5) | Build; not now | After the demo set | S2 |
 | D24 | Governance: what exists already (Sikt, DMP, ethics) | – | **Answered 17 Nov:** RETTE approval (UiB); NESH guidelines on publicly available material; no quantitative or qualitative analysis of the material. Left: the RETTE reference on file, and S15 steps 4–5 | Every release |
+| D25 | Pilot-v1 (S17): timing and thresholds | Timing: (a) the bulk reading waits for the pilot's 4-week audit; (b) the Mac Studio reads the bulk behind the pilot with the same frozen prompts, and nothing from the bulk is published until the pilot's numbers are in (a fix is a new validation version and a re-read of the affected strata). Thresholds: loose recall and the error rate per field of agreed records, by interval bound | **(b)**: machine time is the cheap resource and the budget fits; a re-read is recorded and undoable. Thresholds: recall at least 85%, error at most 10% | S17, G6 |
+| D26 | English bulk scope after the corpus grew (19 Nov: 192.5 million characters, about 2,065 MS h) | (a) everything in order, ending about 10 March; (b) G6 as planned for the densest 100 million characters (about 5,300 sources) by 22 January, then the Mac Studio continues in order after the demo work; (c) the 294 very long sources read only in sections with lexicon or entity matches and their neighbours (a triage to build) | **(b)**, and (c) only if the long stratum of pilot-v1 (S17) shows that matched sections hold nearly all of their statements | G6, G7 |
+| D27 | Lexicon labels from the Trevor Project's terminology guide (hosted by PFLAG; 152 terms; Sérgio sent it 20 Nov). Only 21 of its terms occur in any other source in the archive; 6 are labels already; a few listed terms name gender-affirming care, so the list is never loaded whole (`data/reports/trevor-terms-2026-11-20.md`) | (a) add the three attested variants: "conversion treatment" and "conversion counseling/counselling" to Conversion Therapy, "sexual reorientation counseling" to Reorientation Therapy; (b) also labels of their own for two named approaches on the boundary, "gender exploratory therapy" (93 sources) and "sexual identity therapy" (47), linked to AffirmativeOrExploratorySupport, never merged into Conversion Therapy; (c) nothing now; the guide is read as a source and its claims are cited | **Answered 20 Nov: (a) and (b)**, in `seeds/lexicon_additions_2026-11-20.json`, loaded by `seed`, matched by `match`. (a): the three variants, with the plural "conversion treatments" (38 sources) and the British spelling; the matcher takes wordings as written. (b): "each gets its own": two concepts with the new notation `boundary`, linked (related) to AffirmativeOrExploratorySupport only, never merged; matched, but not counted as change-effort vocabulary in the match report or its gate. Their definitions are drafts (definition_source model) that cite both views, for Sérgio to rewrite. "Corrective therapy" held (ambiguous outside SOGICE) | Lexicon, match |
+| D28 | What to add from the first lexicon gap report (`data/reports/lexicon-gaps-2026-11-20.md`; S2) | (a) **plurals** of change-effort and slur labels found in 3+ sources (about 30: "ex-gay ministries", "conversion therapies", "reparative therapies", "conversion therapy bans", "reorientation therapies", "overcomers", "aversion therapies", "groomers"…), leaving out identity words and forms that are not words ("hons", "cisgenders"); (b) **phrases**: "inner healing" (113 sources), "aversive therapy" (62, a variant of aversion therapy), "ex-gay program(s)" (87), "shock therapy" (125), "gay affirmative therapy" (72, the English spelling of the Italian review's "Gay Affermative Therapy"), "exploratory therapy" (135, near the two boundary concepts of D27); (c) **registry** candidates, ministries first: Desert Stream Ministries (108), Living Hope Ministries (94), Portland Fellowship (73), Family Research Institute (61), Mastering Life Ministries (51), Coral Ridge Ministries (47); then professional bodies and others (American Psychiatric Association 619, Trevor Project 173, Williams Institute 168, American Family Association 125, Heritage Foundation 74) | **(a) answered 21 Nov: yes** ("the plurals are important to be able to track"). 40 plurals in `seeds/lexicon_additions_2026-11-21.json`. Left out: plurals of labels left for context reading (they wait for the readers, as the singular does), of six general identity terms (they would raise general texts in the reading order and are not change-effort vocabulary), "Theophostic Ministries" (an organisation: registry, (c)) and "sexual revolutions" (index headings only). Sérgio, 23 Nov: what is left out is to be tagged as potential, needing verification: they are now held wordings (below). **(b) answered 23 Nov: yes**, `seeds/lexicon_additions_2026-11-23.json`, after reading sampled contexts: "aversive therapy/therapies" → Aversion Therapy; "ex-gay program(s)" → Ex-gay Ministry; "electric shock therapy" → Electroshock; new concept **Inner Healing** (C2); new boundary concept **Exploratory Therapy** (with "exploratory therapies"), linked to Gender Exploratory Therapy, not merged: bare "exploratory therapy" is broader (one source: "two types of exploratory therapy: GET… and…"). Held: "shock therapy" (also insulin shock and Poland's economic reforms) and "gay affirmative therapy" (D29). **Held wordings**: 27 in all, the 25 plurals left out of (a) with them, stored as 'disputed' labels on their concept: the matcher skips them, nothing publishes them, the match report and the gap report (part 5) list them with their sources, until a later additions file lists them as variants. Next candidates: "electric shock treatment" (23 sources), "aversive treatment" (10), "electric shock therapies" (4). **(c)** a registry-additions seed file (the loader needs an entities part); "Theophostic Ministries" is listed in the 23 Nov file under `registry_candidates` | S2, S8 |
+| D29 | How "Gay Affermative Therapy" and "terapie affermative" are filed | Both are defined as affirming approaches (no attempt to change orientation) but filed as pseudo-diagnostic and other, which counts them as change-effort vocabulary in the gate. Possibly deliberate: the Italian review that coined the spelling may use the name to pathologise affirming therapy. (a) refile both as reference (matched, not counted), then verify "gay affirmative therapy" (79 sources) as a variant; (b) as boundary; (c) keep, and leave the English wording held | **(a)**; the lexicon cites the review's use as a usage, attributed | S2 |
+| D30 | Confidence of what matching finds | (a) as now: verified wordings are matched (high confidence); held wordings are listed, not matched; (b) also match held wordings, as potential usages ('disputed': counted apart, not published, left out of the gate and the reading order), so every source shows its potential finds for verification; (c) the gap report proposes spelling variants of every label as held candidates on each run (joined or split words, "electroshock" / "electro shock"; hyphens; British and American spellings; plurals) | **(c) now, (b) when the review interface exists** (a place to verify potential usages one by one); identity-word plurals stay unmatched under (b). **Sérgio, 25 Nov**: other wordings and misspellings, acronym full forms included (NARTH's eleven wordings), "should all count as potential matches", validated afterwards by him or by a Claude review layer; the interface gets a section for them (S7, screen e) | S2, S7, S8 |
+| D31 | What to take from Homosaurus v5 (`data/reports/homosaurus-2026-11-23.md`) | (a) **links**: the proposed SKOS links (exactMatch, closeMatch, broadMatch) to Homosaurus URIs, in a dated seed file loaded into `concept_relation` with `external_scheme` 'homosaurus_v5' (the GOV.UK glossary's pattern), wrong label matches left out; (b) **lexicon fix**: AMAB apart from AFAB (the GICE duplicate first listed here was already merged on 9 Nov). **(a) and (b) answered 23 Nov: yes**, `seeds/lexicon_additions_2026-11-23_2.json`: 40 links, 39 concepts; `term:amab`; 246 matches moved, none lost; (c) **other-language wordings**: the 92 as held candidates per language, when that language is processed, Conversion therapy's Spanish ones left out (a Homosaurus error); (d) **new concepts** for terms the archive uses: detransition / detransitioner, transphobia, heterosexism, corrective rape, anti-gender movement, internalized homophobia, medicalization | **(a)** and **(b)** now; **(c)** with each language; **(d)** each named, as D28 (b) was. A link records recognition by a library vocabulary, not the term's meaning in the archive's sources | S2, S8 |
+| D32 | What the two open-tool reviews change (`docs/RELATED_TOOLS.md`, last section; Codex's review kept by Sérgio) | (a) read the 74 English glossaries with read-v4 now, as planned (about 8 MS h; nothing in either review changes read-v4); (b) a **definitions pass** for glossaries (read-v4 asks for statements, not definitions): pilot on about six glossaries of different layouts, LangExtract (Apache 2.0, Ollama, own environment, about 50–100 MB) against a definitions prompt in the archive's two-reader machinery, scored on entries found, exact location and wrong attributions; (c) **Datasette** over a private export as the interim researcher browser and the concordance prototype; (d) later, each when its product comes: inflection generators with Portuguese (D30 c), Browsertrix / ArchiveWeb.page for pages with no text, the quotation-circulation study, OpenRefine for organisation names (D28 c), network viewers and wiki makers | **(a)** now; **(b)** next, before the definitions of all 74 are run; **(c)** after (b); **(d)** as listed. A tool's output enters the archive only as recorded, undoable decisions, never as exact matches. **Answered 23 Nov (Sérgio: "start reading", "we need to have the definitions", LangExtract may be installed and tested; quotation circulation wanted).** (a) started 14:04 under `ms_job.sh` (log `data/reports/read-glossaries-2026-11-23.log`). (b) a software pass first, `scripts/glossary_entries.py`: 1,167 *Term: definition* entries with offsets in 51 of the 74 glossaries (245 terms already lexicon labels; report `data/reports/glossary-entries-2026-11-23.md`); LangExtract 1.7.2 installed in `data/tools/langextract-venv` (228 MB); its locating tested against the archive's (`docs/RELATED_TOOLS.md`): by default it places altered and invented quotes, so only the archive's locator places quotes; the pilot (`data/scratch/definitions-pilot/`: six glossaries, both readers with the archive's call, LangExtract with the first reader) ran 23 Nov after the reading (10 min; report `data/reports/definitions-pilot-2026-11-24.md`): on the three layout glossaries all three arms found 70 of 73 entries with 3–4 extras; on Stonewall's headword lines 57 / 56 / 60 (the two readers agree on 54); ewm.org's ex-gay definition of healing found by all; the Trevor guide, which defines no term one by one, split the arms (first reader attached its one closing sentence to 103 terms, the others gave none). LangExtract silently dropped 2 chunks it could not parse. Verdict: no gain from LangExtract; build the definitions pass in the archive's own two-reader call, with a rule for one definition shared by a list. The reading itself (a) ended 23 Nov 23:09: 148 readings, none failed, 9.1 h. (d) quotation circulation runs in its own session (reuse clusters, attribution, "every page carrying a text by Frank Worthen"). **(b) built 24 Nov (Sérgio: "Yes, build it"), without LangExtract**: `archive definitions` (`archive/definitions.py`, prompt definitions-v1, rule definitions/v2, schema v15 table `definition`; `docs/DEFINITIONS.md`). Each definition is a located usage attributed to the source's author or publisher, with a row per term; terms link to the lexicon by exact label and to Entity Registry names only; new terms are candidates in the report, never added. On the six pilot glossaries: 191 definitions agreed, 57 held (one reader), none disputed; 7 of 279 copied explanations not found in the text and dropped; about 4.4 s per 1,000 characters per reader. The 74 English glossaries (`data/reports/glossaries-en.txt`, 1.52 million characters) ran 24 Nov under `ms_job.sh` (log `data/reports/definitions-glossaries-en-2026-11-24.log`; report `data/reports/definitions-20261124-144611.md`): first reader 1.3 h, second 1.1 h, no source failed; 3,458 standing definitions: 2,682 agreed, 586 one reader, 190 disputed; 707 terms are lexicon labels (79 concepts, conversion therapy defined by 18 sources), 1,258 agreed terms are candidates; 18 and 136 copied explanations not found in the text (first and second reader). Sérgio's week-1 sample found that one explanation given for a list of names *names* them as forms of conversion therapy rather than defining them (287 such shared explanations, 745 terms). **Decided 24 Nov (Sérgio): recorded apart.** Built as a narrow two-reader pass after reading, so the definitions prompt is unchanged (`--kind`, prompt definitions-kind-v1, rule definitions/kind-v1, schema v16: `definition.kind`, `refers_to`, `referent_concept_id`); on the pilot both readers agreed with all five of his week-1 rulings; run on the 74 on 24 Nov (log `data/reports/definitions-kind-glossaries-en-2026-11-24.log`, report `data/reports/definitions-20261124-173607.md`): 42 and 32 min, no source failed; of the 3,458 standing definitions 3,082 define and 241 name a form of something else (114 of them conversion therapy, from Trevor and ABBI); readers differ on 117 explanations (133 terms, left as definitions). A check of 30 names: lists and alternative words, abbreviations with their full form (names by the prompt's terms; **listed apart in the report, Sérgio 24 Nov**: software, no model, `definitions.abbreviation`; 75 short forms in 135 definitions, 42 of them among the names; 8 short forms given more than one full form; APA given as the Psychiatric Association while the registry has the Psychological), and a few rows that were never definitions (a dictionary citation, a heading). Backup before schema v15: `data/backups/archive-before-definitions-2026-11-24.db`. Not yet: definitions in the review queue; French, Portuguese and Spanish glossaries | S2, S3, S8 |
+| D33 | Leads about people (`scripts/leads.py`, the leads workspace): who counts as a private person | (a) by fame; (b) by the role a person plays in the material: public role (offers, advertises, runs, leads, teaches, publishes, preaches, lobbies, speaks for an organisation; however little known) gets person-level leads; private role (speaks about their own life: a client, a participant, a parent, a commenter) gets text-level leads only (where their words circulate), never a profile; undecided counts as private; Sérgio decides each person once, recorded and undoable | **(b)**, with Sérgio's ruling of 24 Nov: **the testimony of an ex-gay is not private**, because the SOGICE apparatus uses it as a weapon; and (also 24 Nov) the same holds for detransition testimony and the like: using testimony is one of the apparatus's evangelization techniques, whatever the person who first wrote it believes or wants. Such testimonies, as published and used, are public material, and their speakers may be subjects of leads. Not changed by this: nothing names private individuals in the public repository. Worth checking with UiB's data protection officer (special categories of data, GDPR art. 9) | S7, S8, S15 |
+| D34 | Acronyms matched without context (Sérgio, 24 Nov: "if a document talks about SSA or USSA but doesn't state the full name … also organizations acronyms like ILGA") | (a) leave exact matching as it is; (b) software reads what each source spells out and checks every acronym match against it, holding the doubtful | **(b) decided and built 24 Nov (Sérgio: "Yes, build it")**: `archive acronyms` (`archive/acronyms.py`, rule acronyms/v1, schema v17 table `abbreviation`; `docs/ACRONYMS.md`). First run: 15,499 pairs spelled out in 2,957 sources; of 29,051 acronym matches 24,148 spelled out, 742 spelled differently (NARTH in fifteen spellings; IFTCC as Foundation, Federation, Fellowship), 3,893 unexplained, 170 unexplained with nothing else on the topic; 98 held (97 bare ILGA beside ILGA-Europe; the Norwegian *skadelig seksuell atferd (SSA)*). For Sérgio, one ruling each: wordings to add (dated seed files); longer names (ILGA Portugal, ILGA World, ILGA Mundo); 1,045 pairs neither the lexicon nor the registry has (ADF, PATH, CCEF). Runs at the end of every `archive match` (`--no-acronyms` skips it), and each report says what changed since the last check. **Recurring (Sérgio, 24 Nov: "we might find a connection later that was ignored before")**: `scripts/acronym_sheet.py` draws a sheet of items he answers once each (A another wording, B another meaning, C a longer name, D a new pair); `--apply` writes his yes into `seeds/lexicon_additions_<date>_acronyms.json` and `seeds/registry_additions_<date>.json` (new: `archive/seeds.py` loads registry additions); a declined item comes back only when it has spread. Sheet 1 drawn 24 Nov: 61 items (`data/review/researcher/acronyms-01-2026-11-24.md`). **Pre-answered by Claude, 25 Nov (Sérgio: "Yes, pre-answer it")**: `--pre-answer` fills in the sure rulings (50: 47 high, 3 medium) and leaves the unsure ones open with the way it leans (11, all lexicon-scope questions); every seed entry records Claude's ruling and whether his answer is the same, and `--apply` prints the tally, a first measure of the Claude review layer (S7 e). **Applied 26 Nov**: Sérgio kept 49 of the 50 filled-in rulings and changed 1; of the 11 open ones he answered 6 as Claude leaned. Added 6 wordings, 10 reference terms (LGB, LGBTI, GLBT, SGL, SOGI, SRS, MSM, WSW, CBT, CAH; CAH related to Intersex), 20 registry names, 8 organisations and 1 publication (ICD). Part D answers can now be publication, and term can be followed by reference and a related term id | S3, S7 |
 
 ---
 

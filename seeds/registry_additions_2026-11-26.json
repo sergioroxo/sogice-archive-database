@@ -1,0 +1,438 @@
+{
+ "schema_version": "registry-additions-v1",
+ "decided_by": "Sérgio Galvão Roxo (researcher)",
+ "decided_on": "2026-11-26",
+ "review_state": "confirmed",
+ "evidence": "D34: acronym sheet 1 (acronyms-01-2026-11-24_Sérgio.md, drawn 2026-11-24), answered by Sérgio; from the acronym check (rule acronyms/v1, docs/ACRONYMS.md), report data/reports/acronyms-20261124-210512.md. Each wording is a full form the sources give the acronym; 'sources' counts them. Pre-answered by Claude (Claude Code, claude-opus-5-5) on 2026-11-25; 'claude' on an entry gives Claude's ruling and whether Sérgio's answer is the same.",
+ "entities": [
+  {
+   "kind": "organization",
+   "labels": [
+    "ILGA Portugal"
+   ],
+   "decision": "D34",
+   "sources": 6,
+   "note": "named with ILGA beside organization:international-lesbian-gay-bisexual-trans-and-intersex-association; Branch from Portugal",
+   "claude": {
+    "answer": "branch",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "kind": "organization",
+   "labels": [
+    "Alliance Defending Freedom",
+    "Alliance Defense Fund",
+    "ADF"
+   ],
+   "decision": "D34",
+   "sources": 56,
+   "note": "agree",
+   "claude": {
+    "answer": "organisation (Alliance Defending Freedom / Alliance Defense Fund)",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "kind": "organization",
+   "labels": [
+    "Gender Identity Development Service",
+    "GIDS"
+   ],
+   "decision": "D34",
+   "sources": 35,
+   "claude": {
+    "answer": "organisation",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "kind": "organization",
+   "labels": [
+    "American Family Association",
+    "AFA"
+   ],
+   "decision": "D34",
+   "sources": 24,
+   "note": "agree",
+   "claude": {
+    "answer": "organisation",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "kind": "publication",
+   "labels": [
+    "International Classification of Diseases",
+    "ICD"
+   ],
+   "decision": "D34",
+   "sources": 24,
+   "note": "it is relevant becasue people politicize the content [26 Nov, in chat: the WHO's classification, recorded as a publication]",
+   "claude": {
+    "answer": "no",
+    "confidence": "low",
+    "filled_in": false,
+    "same": false
+   }
+  },
+  {
+   "kind": "organization",
+   "labels": [
+    "U.S. Department of Health and Human Services",
+    "United States Department of Health and Human Services",
+    "HHS"
+   ],
+   "decision": "D34",
+   "sources": 23,
+   "note": "agree",
+   "claude": {
+    "answer": "organisation (U.S. Department of Health and Human Services / United States Department of Health and Human Services)",
+    "confidence": "medium",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "kind": "organization",
+   "labels": [
+    "Church of Jesus Christ of Latter-day Saints",
+    "LDS Church",
+    "LDS"
+   ],
+   "decision": "D34",
+   "sources": 23,
+   "note": "agree",
+   "claude": {
+    "answer": "organisation (Church of Jesus Christ of Latter-day Saints / LDS Church)",
+    "confidence": "medium",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "kind": "organization",
+   "labels": [
+    "Positive Approaches To Healthy Sexuality",
+    "Positive Alternatives to Homosexuality",
+    "P.A.T.H."
+   ],
+   "decision": "D34",
+   "sources": 23,
+   "note": "agree",
+   "claude": {
+    "answer": "organisation (Positive Approaches To Healthy Sexuality / Positive Alternatives to Homosexuality)",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "kind": "organization",
+   "labels": [
+    "Christian Counseling & Educational Foundation",
+    "Christian Counseling and Educational Foundation",
+    "CCEF"
+   ],
+   "decision": "D34",
+   "sources": 22,
+   "note": "agree",
+   "claude": {
+    "answer": "organisation (Christian Counseling & Educational Foundation / Christian Counseling and Educational Foundation)",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  }
+ ],
+ "variants": [
+  {
+   "entity": "organization:narth",
+   "label": "National Association of Research and Therapy of Homosexuality",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 36,
+   "note": "agree",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:iftcc",
+   "label": "International Foundation for Therapeutic and Counselling Choice",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 12,
+   "note": "agree",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:narth",
+   "label": "National Association for Research and Treatment of Homosexuality",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 9,
+   "note": "agree",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:world-professional-association-for-transgender-health",
+   "label": "World Professional Association of Transgender Health",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 9,
+   "note": "agree",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:iftcc",
+   "label": "International Federation for Therapeutic and Counseling Choice",
+   "kind": "alt",
+   "decision": "D34",
+   "sources": 7,
+   "note": "agree",
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:international-lesbian-gay-bisexual-trans-and-intersex-association",
+   "label": "International Lesbian and Gay Association",
+   "kind": "former_name",
+   "decision": "D34",
+   "sources": 6,
+   "note": "agree",
+   "claude": {
+    "answer": "yes former_name",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:narth",
+   "label": "National Association of Research and Therapy for Homosexuality",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 6,
+   "note": "agree",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:narth",
+   "label": "National Association for Research and Therapy on Homosexuality",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 5,
+   "note": "agree",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:narth",
+   "label": "National Association for the Research and Therapy of Homosexuals",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 3,
+   "note": "agree",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:narth",
+   "label": "National Association for the Research and Treatment of Homosexuality",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 3,
+   "note": "agree",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:segm",
+   "label": "Society of Evidence-Based Gender Medicine",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 3,
+   "note": "agree",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:iftcc",
+   "label": "International Foundation for Therapeutic and Counseling Choice",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 2,
+   "note": "agree",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:international-lesbian-gay-bisexual-trans-and-intersex-association",
+   "label": "International Lesbian, Gay, Bisexual, Transgender and Intersex Association",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 2,
+   "note": "agree",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:international-lesbian-gay-bisexual-trans-and-intersex-association",
+   "label": "International Lesbian and Gay Alliance",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 2,
+   "note": "agree, but should be caution with the LGB Alliance which is a anti-trans organization",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:narth",
+   "label": "National Association of Reparative Therapy for Homosexuals",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 2,
+   "note": "agree",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:narth",
+   "label": "National Assosciation for the Research and Therapy of Homosexuals",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 2,
+   "note": "agree",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:narth",
+   "label": "National Association for Research and Therapy of Homosexuals",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 2,
+   "note": "agree",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:narth",
+   "label": "National Association for Research and Therapy for Homosexuality",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 2,
+   "note": "agree",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:narth",
+   "label": "National Association for Reasearch and Therapy of Homosexuality",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 2,
+   "note": "agree",
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:international-lesbian-gay-bisexual-trans-and-intersex-association",
+   "label": "ILGA World",
+   "kind": "alt",
+   "decision": "D34",
+   "sources": 36,
+   "note": "Same agree",
+   "claude": {
+    "answer": "same",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  }
+ ]
+}

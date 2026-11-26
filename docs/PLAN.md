@@ -41,6 +41,9 @@ teaching material. Some of that work is not planned yet. So:
    own PDFs, named after their URLs: `attach-pdfs` matches them by file
    name, then DOI, then title (doubtful ones go to review), stores them as
    researcher copies and indexes them. They stay local, never published.
+   A copy not named after its URL (a Word file saved under the last part
+   of its address) is attached to a named source: `queue-add URL`, then
+   `attach-pdfs FILE --to URL` (PDF and Word files; rule `named_url`).
    Fetching rules: honest User-Agent, one request per host at a time (3 s
    apart, 4 s for the Internet Archive), robots.txt obeyed for live pages,
    no Save Page Now submissions. A blocked, parked or vanished live page

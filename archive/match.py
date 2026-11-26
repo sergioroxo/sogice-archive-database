@@ -45,6 +45,7 @@ from .urls import short_hash
 FURNITURE_SOURCES = 3
 GATE_CONCEPTS = 20
 GATE_SOURCES = 3
+NOT_COUNTED = ("reference", "boundary")   # notations outside the change-effort vocabulary
 _SEPARATOR = r"(?:[\s\u00ad\-\u2010-\u2015_/]+|['\u2019])"
 _FOLD = {**{ord(c): "-" for c in "‐‑‒–—―−"}, **{ord(c): "'" for c in "‘’`´"}}
 
@@ -75,9 +76,25 @@ def tokens(label: str, case_sensitive: bool) -> list[str]:
 
 
 def label_pattern(spec: LabelSpec) -> re.Pattern:
-    parts = [re.escape(t) for t in tokens(spec.label, spec.case_sensitive)]
+    """Words as the label has them; between them a space, hyphen or the like. Where the label itself has a
+    comma or an apostrophe ("métodos, programas y terapias", "prattiċi ta' konverżjoni"), the text may have
+    it too, or not; nowhere else."""
+    text = unicodedata.normalize("NFKC", spec.label).translate(_FOLD)
+    if not spec.case_sensitive:
+        text = text.lower()
+    pieces = re.split(r"(\w+)", text)                    # gap, word, gap, word, …, gap
+    words, gaps = pieces[1::2], pieces[2:-1:2]
+    parts = [re.escape(words[0])] if words else []
+    for gap, word in zip(gaps, words[1:]):
+        if "," in gap:
+            parts.append(r"(?:\s*,\s*|" + _SEPARATOR + ")")
+        elif "'" in gap and gap != "'":                  # "ta' konverżjoni"; "you're" stays one word
+            parts.append(r"(?:['\u2019]\s*|" + _SEPARATOR + ")")
+        else:
+            parts.append(_SEPARATOR)
+        parts.append(re.escape(word))
     flags = 0 if spec.case_sensitive else re.IGNORECASE
-    return re.compile(r"(?<!\w)" + _SEPARATOR.join(parts) + r"(?!\w)", flags)
+    return re.compile(r"(?<!\w)" + "".join(parts) + r"(?!\w)", flags)
 
 
 def fts_query(spec: LabelSpec) -> str:
@@ -85,25 +102,28 @@ def fts_query(spec: LabelSpec) -> str:
 
 
 def eligible_labels(conn: sqlite3.Connection, rules: dict) -> tuple[list[LabelSpec], list[dict]]:
-    rows = [(r["label"], r["concept_id"], None) for r in conn.execute("""
-        SELECT l.label, l.concept_id FROM concept_label l JOIN concept c ON c.id = l.concept_id
+    # A 'disputed' label is a wording held for verification (seeds.Loader.load_additions): listed, not matched.
+    rows = [(r["label"], r["concept_id"], None, r["review_state"]) for r in conn.execute("""
+        SELECT l.label, l.concept_id, l.review_state FROM concept_label l JOIN concept c ON c.id = l.concept_id
         WHERE c.scheme = 'term' AND c.review_state NOT IN ('rejected', 'superseded')
           AND l.review_state NOT IN ('rejected', 'superseded')""")]
     # A former name that is also another entity's own name (NARTH) names that entity.
-    rows += [(r["label"], None, r["entity_id"]) for r in conn.execute("""
-        SELECT v.label, v.entity_id FROM entity_variant v JOIN entity e ON e.id = v.entity_id
+    rows += [(r["label"], None, r["entity_id"], r["review_state"]) for r in conn.execute("""
+        SELECT v.label, v.entity_id, v.review_state FROM entity_variant v JOIN entity e ON e.id = v.entity_id
         WHERE e.review_state NOT IN ('rejected', 'superseded')
           AND v.review_state NOT IN ('rejected', 'superseded')
           AND NOT (v.kind = 'former_name' AND EXISTS (
                 SELECT 1 FROM entity_variant o WHERE o.normalized_label = v.normalized_label
                 AND o.entity_id <> v.entity_id AND o.kind <> 'former_name'))""")]
     specs, excluded, seen = [], [], set()
-    for label, concept_id, entity_id in rows:
+    for label, concept_id, entity_id, state in rows:
         normalized = normalize_label(label)
         acronym = is_acronym(label)
         letters = sum(ch.isalnum() for ch in label)
         reason = None
-        if normalized in rules["context"]:
+        if state == "disputed":
+            reason = "held"
+        elif normalized in rules["context"]:
             reason = "context_required"
         elif acronym and letters <= 3 and label.strip() not in rules["allowed"]:
             reason = "short_acronym"
@@ -273,12 +293,13 @@ def build_match_report(conn: sqlite3.Connection, furniture: set | None = None) -
                 "sources": len(v["sources"]), "usages": v["usages"],
                 "furniture_usages": v["furniture"], "languages": dict(v["languages"].most_common(4))}
                for k, v in per_target.items() if k.split(":")[0] in prefixes
-               and (reference is None or (notations.get(k) == "reference") == reference)]
+               and (reference is None or (notations.get(k) in NOT_COUNTED) == reference)]
         return sorted(out, key=lambda r: (-r["sources"], -r["usages"]))
 
-    # Reference terms (identity words, GOV.UK glossary) are matched but do not count for the gate.
+    # Reference terms (identity words, GOV.UK glossary) and boundary approaches are matched but do not count
+    # for the gate: the archive does not class them as change-effort vocabulary.
     gate_concepts = sorted(k for k, v in per_target.items()
-                           if k.startswith("term:") and notations.get(k) != "reference"
+                           if k.startswith("term:") and notations.get(k) not in NOT_COUNTED
                            and len(v["en_sources"]) >= GATE_SOURCES)
     return {
         "usages": len(rows), "usages_in_furniture": len(rows) - len(body),
@@ -302,7 +323,7 @@ def to_markdown(report: dict) -> str:
              f"Concepts with usages: {report['concepts_with_usages']}; entities: {report['entities_with_usages']}.",
              ""]
     if "excluded" in report:
-        lines += [f"Labels matched: {report['labels_matched']}; left for context reading: "
+        lines += [f"Labels matched: {report['labels_matched']}; not matched automatically: "
                   + ", ".join(f"{k} {v}" for k, v in report["excluded"].items()), ""]
     lines += ["## Change-effort vocabulary by number of sources", "",
               "| Concept | Cluster | Sources | Usages | Repeated-block | Languages |", "|---|---|---:|---:|---:|---|"]
@@ -310,9 +331,15 @@ def to_markdown(report: dict) -> str:
         langs = ", ".join(f"{k} {v}" for k, v in row["languages"].items())
         lines.append(f"| {row['label']} | {row['notation'] or ''} | {row['sources']} | {row['usages']} | "
                      f"{row['furniture_usages']} | {langs} |")
-    lines += ["", "## Reference terms (matched, not counted for the gate)", "", "| Term | Sources | Usages |",
-              "|---|---:|---:|"]
-    lines += [f"| {r['label']} | {r['sources']} | {r['usages']} |" for r in report.get("reference_terms", [])]
+    lines += ["", "## Reference and boundary terms (matched, not counted for the gate)", "",
+              "| Term | Kind | Sources | Usages |", "|---|---|---:|---:|"]
+    lines += [f"| {r['label']} | {r['notation']} | {r['sources']} | {r['usages']} |"
+              for r in report.get("reference_terms", [])]
     lines += ["", "## Entities by number of sources", "", "| Entity | Sources | Usages |", "|---|---:|---:|"]
     lines += [f"| {r['label']} | {r['sources']} | {r['usages']} |" for r in report["top_entities"]]
+    held = [e for e in report.get("excluded_labels", []) if e["reason"] == "held"]
+    if held:
+        lines += ["", "## Held wordings (potential, need verification; not matched)", "",
+                  "| Wording | Concept or entity |", "|---|---|"]
+        lines += [f"| {e['label']} | {e['target']} |" for e in sorted(held, key=lambda e: (e["target"], e["label"]))]
     return "\n".join(lines) + "\n"

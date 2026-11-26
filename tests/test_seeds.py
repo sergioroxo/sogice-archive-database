@@ -207,3 +207,127 @@ def test_merge_concepts_is_recorded_and_reversible(tmp_path):
     assert ("term:a", "GICE", "proposed") in labels and ("term:b", "GICE", "superseded") in labels
     assert conn.execute("SELECT review_state FROM concept WHERE id='term:b'").fetchone()[0] == "superseded"
     assert db.verify_decision_chain(conn).ok
+
+
+def test_lexicon_additions_add_concepts_and_wordings(tmp_path, seeds_dir):
+    conn = db.connect(tmp_path / "v.db")
+    db.init_db(conn)
+    (seeds_dir / "lexicon_additions_2026-11-20.json").write_text(json.dumps({"review_state": "confirmed",
+        "concepts": [{"id": "term:gender-exploratory-therapy", "pref_label": "Gender Exploratory Therapy",
+                      "notation": "boundary", "definition": "A named approach.", "definition_source": "model",
+                      "related": ["term:ssa"]}],
+        "variants": [{"label": "conversion treatment", "concept": "term:conversion-therapy", "language": "en"}]}))
+    result = load_all(conn, seeds_dir)
+    assert result["stats"]["variants"] == 1 and result["stats"]["added_concepts"] == 1
+    row = conn.execute("SELECT kind, review_state FROM concept_label WHERE concept_id = 'term:conversion-therapy'"
+                       " AND normalized_label = 'conversion treatment'").fetchone()
+    assert tuple(row) == ("alt", "confirmed")
+    new = conn.execute("SELECT * FROM concept WHERE id = 'term:gender-exploratory-therapy'").fetchone()
+    assert (new["notation"], new["review_state"], new["definition_source"]) == ("boundary", "confirmed", "model")
+    assert conn.execute("SELECT 1 FROM concept_relation WHERE concept_id = 'term:gender-exploratory-therapy'"
+                        " AND relation = 'related' AND target_concept_id = 'term:ssa'").fetchone()
+    again = load_all(conn, seeds_dir)["stats"]
+    assert "variants" not in again and "added_concepts" not in again                # idempotent
+    (seeds_dir / "lexicon_additions_2026-11-21.json").write_text(json.dumps({"variants": [
+        {"label": "x therapy", "concept": "term:no-such-concept"}]}))
+    with pytest.raises(ValueError, match="no concept"):
+        load_all(conn, seeds_dir)                                              # an unknown concept stops the load
+    assert conn.execute("SELECT COUNT(*) FROM concept_label WHERE normalized_label = 'x therapy'").fetchone()[0] == 0
+    conn.close()
+
+
+def test_registry_additions_add_organisations_and_names(tmp_path, seeds_dir):
+    conn = db.connect(tmp_path / "r.db")
+    db.init_db(conn)
+    (seeds_dir / "registry_additions_2026-11-24.json").write_text(json.dumps({"review_state": "confirmed",
+        "entities": [{"kind": "organization", "labels": ["ILGA Portugal"], "country": "PT"}],
+        "variants": [{"entity": "organization:iftcc", "label": "International Foundation for Therapeutic and "
+                      "Counselling Choice", "kind": "misspelling"}]}))
+    stats = load_all(conn, seeds_dir)["stats"]
+    assert stats["registry_added_entities"] == 1 and stats["registry_variants"] == 1
+    assert conn.execute("SELECT country FROM entity WHERE id = 'organization:ilga-portugal'").fetchone()[0] == "PT"
+    assert conn.execute("SELECT kind FROM entity_variant WHERE entity_id = 'organization:iftcc' AND normalized_label"
+                        " LIKE 'international foundation%'").fetchone()[0] == "misspelling"
+    again = load_all(conn, seeds_dir)["stats"]
+    assert "registry_added_entities" not in again and "registry_variants" not in again   # idempotent
+    (seeds_dir / "registry_additions_2026-11-25.json").write_text(json.dumps({"variants": [
+        {"entity": "organization:no-such", "label": "X"}]}))
+    with pytest.raises(ValueError, match="no entity"):
+        load_all(conn, seeds_dir)
+    conn.close()
+
+
+def test_the_real_lexicon_additions_load(tmp_path):
+    conn = db.connect(tmp_path / "rv.db")
+    db.init_db(conn)
+    load_all(conn, SEEDS)
+    for path in SEEDS.glob("lexicon_additions_*.json"):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for item in data.get("variants", []):
+            assert conn.execute("SELECT 1 FROM concept_label WHERE concept_id = ? AND normalized_label = ?",
+                                (item["concept"], normalize_label(item["label"]))).fetchone(), item
+        for item in data.get("concepts", []):
+            assert conn.execute("SELECT notation FROM concept WHERE id = ?", (item["id"],)).fetchone()[0] == item["notation"]
+            assert not conn.execute("SELECT 1 FROM concept_relation WHERE concept_id = ? AND relation <> 'related'"
+                                    " AND target_concept_id IS NOT NULL", (item["id"],)).fetchone()   # never merged
+        for item in data.get("links", []):                                    # the address only, never their label
+            assert conn.execute("SELECT external_label FROM concept_relation WHERE concept_id = ? AND relation = ?"
+                                " AND external_id = ?", (item["concept"], item["relation"], item["uri"])).fetchone()[0] is None
+        for item in data.get("retire_labels", []):
+            assert conn.execute("SELECT review_state FROM concept_label WHERE concept_id = ? AND normalized_label = ?",
+                                (item["concept"], normalize_label(item["label"]))).fetchone()[0] == "superseded"
+        for item in data.get("held", []):                                     # held, unless a later file verified it
+            assert conn.execute("SELECT review_state FROM concept_label WHERE concept_id = ? AND normalized_label = ?",
+                                (item["concept"], normalize_label(item["label"]))).fetchone()[0] in ("disputed", "confirmed")
+    conn.close()
+
+
+def test_held_wordings_are_disputed_labels_until_a_later_file_lists_them_as_variants(tmp_path, seeds_dir):
+    conn = db.connect(tmp_path / "h.db")
+    db.init_db(conn)
+    (seeds_dir / "lexicon_additions_2026-11-20.json").write_text(json.dumps({"review_state": "confirmed", "held": [
+        {"label": "shock therapy", "concept": "term:conversion-therapy", "reason": "ambiguous"},
+        {"label": "conversion therapy", "concept": "term:conversion-therapy", "reason": "already live"}]}))
+
+    def state(label):
+        row = conn.execute("SELECT review_state FROM concept_label WHERE concept_id = 'term:conversion-therapy'"
+                           " AND normalized_label = ?", (label,)).fetchone()
+        return row and row[0]
+
+    assert load_all(conn, seeds_dir)["stats"]["held"] == 1
+    assert state("shock therapy") == "disputed" and state("conversion therapy") != "disputed"   # live stays live
+    assert "held" not in load_all(conn, seeds_dir)["stats"]                                # idempotent
+    (seeds_dir / "lexicon_additions_2026-11-21.json").write_text(json.dumps({"review_state": "confirmed", "variants": [
+        {"label": "shock therapy", "concept": "term:conversion-therapy"}]}))
+    assert load_all(conn, seeds_dir)["stats"]["held_verified"] == 1
+    assert state("shock therapy") == "confirmed"
+    again = load_all(conn, seeds_dir)["stats"]                                             # the earlier file holds
+    assert "held" not in again and "held_verified" not in again and state("shock therapy") == "confirmed"
+    conn.close()
+
+
+def test_links_to_an_outside_vocabulary_and_retired_labels(tmp_path, seeds_dir):
+    conn = db.connect(tmp_path / "l.db")
+    db.init_db(conn)
+    load_all(conn, seeds_dir)
+    with conn:                                                  # a wrong label, as "AMAB" was on AFAB
+        conn.execute("INSERT INTO concept_label(id, concept_id, label, normalized_label, language, kind, created_at)"
+                     " VALUES ('lab_wrong', 'term:ssa', 'USSA', 'ussa', 'en', 'alt', '2026-11-23T00:00:00Z')")
+    uri = "https://homosaurus.org/v5/homoit0000303"
+    (seeds_dir / "lexicon_additions_2026-11-23.json").write_text(json.dumps({"review_state": "confirmed",
+        "links": [{"concept": "term:conversion-therapy", "relation": "exactMatch", "scheme": "homosaurus_v5", "uri": uri}],
+        "retire_labels": [{"concept": "term:ssa", "label": "USSA", "reason": "another concept's label"}]}))
+    stats = load_all(conn, seeds_dir)["stats"]
+    assert stats["links"] == 1 and stats["labels_retired"] == 1
+    row = conn.execute("SELECT relation, external_scheme, external_id, external_label, review_state FROM concept_relation"
+                       " WHERE concept_id = 'term:conversion-therapy' AND external_id = ?", (uri,)).fetchone()
+    assert tuple(row) == ("exactMatch", "homosaurus_v5", uri, None, "confirmed")   # the address, not their label
+    assert conn.execute("SELECT review_state FROM concept_label WHERE id = 'lab_wrong'").fetchone()[0] == "superseded"
+    again = load_all(conn, seeds_dir)["stats"]
+    assert "links" not in again and "labels_retired" not in again                  # idempotent
+    for bad, match in [({"links": [{"concept": "term:ssa", "relation": "sameAs", "scheme": "x", "uri": "u"}]}, "relation"),
+                       ({"retire_labels": [{"concept": "term:ssa", "label": "no such wording"}]}, "not a label")]:
+        (seeds_dir / "lexicon_additions_2026-11-24.json").write_text(json.dumps(bad))
+        with pytest.raises(ValueError, match=match):
+            load_all(conn, seeds_dir)
+    conn.close()

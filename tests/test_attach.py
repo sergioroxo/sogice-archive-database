@@ -117,3 +117,74 @@ def test_cli_indexes_attached_pdf(conn, tmp_path, monkeypatch, capsys):
     assert '"attached:filename": 1' in out and '"indexed": 1' in out
     passage = conn.execute("SELECT * FROM passage").fetchone()
     assert passage["page_start"] == 1 and "Reparative therapy" in passage["text"]
+
+
+def test_cli_takes_a_relative_folder(conn, tmp_path, monkeypatch, capsys):
+    folder = tmp_path / "pdfs"
+    folder.mkdir()
+    write(folder, "https___journals.sagepub.com_doi_10.1177_1363460718797543.pdf",
+          ["Telling a poor man he can become rich. Reparative therapy in context, page one."])
+    monkeypatch.setenv("SOGICE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.chdir(tmp_path)
+    assert main(["attach-pdfs", "pdfs", "--db", str(tmp_path / "archive.db")]) == 0
+    assert '"attached:filename": 1' in capsys.readouterr().out
+    attempt = conn.execute("SELECT requested_url FROM fetch_attempt").fetchone()
+    assert attempt["requested_url"].startswith("file:///")
+
+
+def test_a_file_that_fails_is_recorded_and_the_batch_goes_on(conn, tmp_path, monkeypatch):
+    import archive.attach as attach_module
+    folder = tmp_path / "pdfs"
+    folder.mkdir()
+    write(folder, "https___www.tandfonline.com_doi_full_10.1080_00918369.2014.926763.pdf",
+          ["Experiences of ex-ex-gay individuals: the full article text, page one."])
+    def broken(*args, **kwargs):
+        raise OSError("disk full")
+    monkeypatch.setattr(attach_module, "attach", broken)
+    summary = run_attach(conn, Depot(tmp_path / "data"), folder, log=lambda line: None)
+    assert summary["counts"] == {"failed:filename": 1}
+    assert summary["failed"][0]["note"] == "OSError: disk full"
+    assert conn.execute("SELECT outcome FROM run").fetchone()[0] == "succeeded"
+
+
+def test_a_word_file_is_attached_to_a_named_url_and_indexed(conn, tmp_path, monkeypatch, capsys):
+    from tests.test_extract import make_docx
+    url = "https://www.ohchr.org/sites/default/files/Documents/Issues/SexualOrientation/IESOGI/States/X_final.docx"
+    with conn:
+        conn.execute("INSERT INTO source(id, url, title, created_at) VALUES ('s9', ?, NULL, ?)", (url, NOW))
+        conn.execute("INSERT INTO source_target(id, source_id, route, url, created_at)"
+                     " VALUES ('t9', 's9', 'live_fetch', ?, ?)", (url, NOW))
+    copy = tmp_path / "incoming" / "X_final.docx"
+    copy.parent.mkdir()
+    copy.write_bytes(make_docx(["Answer of the Federal Government to the questionnaire on conversion therapy."]))
+    monkeypatch.setenv("SOGICE_DATA_DIR", str(tmp_path / "data"))
+    db_path = str(tmp_path / "archive.db")
+
+    assert main(["attach-pdfs", str(copy), "--to", url + "?nothing", "--db", db_path]) == 1
+    assert '"status": "unmatched"' in capsys.readouterr().out
+    assert main(["attach-pdfs", str(copy), "--to", url, "--dry-run", "--db", db_path]) == 0
+    assert conn.execute("SELECT COUNT(*) FROM source_version").fetchone()[0] == 0
+    capsys.readouterr()
+
+    assert main(["attach-pdfs", str(copy), "--to", url, "--db", db_path]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert (out["status"], out["source_id"], out["indexed"]) == ("attached", "s9", {"indexed": 1})
+    version = conn.execute("SELECT * FROM source_version").fetchone()
+    assert version["mime_type"].endswith("wordprocessingml.document") and version["path"].endswith(".docx")
+    assert {"matched_by_named_url", "researcher_copy"} <= set(json.loads(version["quality_flags"]))
+    attempt = conn.execute("SELECT * FROM fetch_attempt").fetchone()
+    assert (attempt["route"], attempt["target_id"], attempt["content_type"]) == ("local_file", "t9", version["mime_type"])
+    assert "Federal Government" in conn.execute("SELECT text FROM passage").fetchone()["text"]
+
+    assert main(["attach-pdfs", str(copy), "--to", url, "--db", db_path]) == 0
+    assert '"status": "already"' in capsys.readouterr().out
+
+
+def test_a_file_that_is_neither_pdf_nor_word_is_refused(conn, tmp_path):
+    from archive.attach import attach_named
+    other = tmp_path / "sheet.xlsx"
+    other.write_bytes(b"PK\x03\x04" + b"xl/workbook.xml" + b"\0" * 64)
+    result = attach_named(conn, Depot(tmp_path / "data"), other, TF)
+    assert result["status"] == "failed" and "not a PDF or Word file" in result["note"]
+    assert conn.execute("SELECT COUNT(*) FROM source_version").fetchone()[0] == 0
+    assert conn.execute("SELECT outcome FROM run").fetchone()[0] == "failed"

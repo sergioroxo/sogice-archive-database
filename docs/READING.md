@@ -142,6 +142,46 @@ intermediary that is only the hosting site is not a difference. A record a
 reviewer, the researcher or a rule has ruled on is left as it is, with the
 assessment it had.
 
+## The stance pass (after reading)
+
+D1, decided 19 November 2026: read with read-v4, then set stance in a
+pass of its own (`archive/stance.py`; the trial: `docs/MODELS.md`, "A
+narrow stance pass with Gemma 4 12B").
+
+- **Who:** two models, roles `stance` and `stance_second` in
+  `config/models.yaml`.
+- **What they are asked:** two questions about every statement the readers
+  recorded, section by section as in tagging (`prompts/stance-v1.md`).
+  They never see the readers' stance.
+  - *position*: the speaker's position toward change efforts in this
+    quote: for, against or neither;
+  - *ban*: the speaker's position on a ban or law against change efforts:
+    supports, opposes or none.
+- **The direction software reads from the answers:**
+  - a ban supported is "criticizes", a ban opposed "endorses";
+  - otherwise for is "endorses", against is "criticizes";
+  - neither, or two answers that contradict each other (for and supports;
+    against and opposes), give none.
+- **How each answer is kept:** as an `audit` decision on the statement by
+  the model (run job `stance`). The verdict is `fail` if the answer would
+  turn the stance, `uncertain` if it contradicts itself, `pass` otherwise.
+  The answer changes nothing by itself.
+- **Rule `stance/v1`:**
+  - where both models turn the stance the same way, software sets it. This
+    is an `edit` decision by `rule:stance/v1` with the previous stance;
+    `review undo --run` restores it.
+  - where only one model turns it, or the two point opposite ways against
+    it, the statement goes to the review queue as a stance check. The one
+    exception: if the readers gave no side (not_applicable, unclear,
+    unknown) and only one model gives one, nothing is queued, and the answer
+    stays on record. On dev those were 117 statements, nearly all signature
+    lines and procedural remarks.
+  - a statement a reviewer or the researcher ruled on is never changed.
+- **Which stances can change:** only endorses, criticizes, not_applicable,
+  unclear and unknown. The finer stances (mixed, denies, minimizes,
+  acknowledges) and the neutral reports and describes stay as the readers
+  gave them.
+
 ## Records and undo
 
 Every stored record has a `propose` decision: the model tag, the run, the
@@ -164,6 +204,8 @@ python -m archive read --testset --both                # two readers, then recon
 python -m archive reconcile --testset --split dev      # compare again (reconcile v3), then the relation rules
 python -m archive reconcile --all --report-only        # the difficulties register
 python -m archive speakers src_… --set "Jane Doe=host" --note "the host tells her own story at 12:00"
+python -m archive stance --testset --split dev         # the stance pass: both models, then rule stance/v1
+python -m archive stance --sources-file F --rule-only   # the rule again on stored answers, no model
 python -m archive review prepare                       # the review queue (docs/REVIEW.md)
 python -m archive read --db data/scratch/copy.db --testset --model-role audit --again   # try the 31B on a copy
 python scripts/probe_reader.py --chunk-chars 1600      # compare variants; writes nothing

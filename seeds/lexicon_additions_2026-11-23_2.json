@@ -1,0 +1,311 @@
+{
+ "schema_version": "lexicon-additions-v1",
+ "decided_by": "Sérgio Galvão Roxo (researcher)",
+ "decided_on": "2026-11-23",
+ "review_state": "confirmed",
+ "evidence": "D31 (a) and (b): Homosaurus v5 (release 5.0.0, 30 June 2026; https://homosaurus.org/v5; CC BY-NC-ND 4.0), compared with the lexicon on 23 Nov 2026 (data/reports/homosaurus-2026-11-23.md). Links hold Homosaurus addresses only, never its labels or definitions. A link records that a library vocabulary recognises the term, not what the term means in the archive's sources. Label matches judged wrong (Queer/Queer (Verb), Sex/Sex (Act), Passing) are not linked. Fix: the lexicon entry 'AFAB / AMAB' had become one concept, so 'AMAB' (246 of its 594 exact matches) counted as AFAB; AMAB is now its own concept, linked to AFAB.",
+ "concepts": [
+  {
+   "id": "term:amab",
+   "pref_label": "AMAB",
+   "notation": "reference",
+   "language": "en",
+   "decision": "D31 (b)",
+   "sources": 44,
+   "definition": "Clinical terms. SOGICE actors sometimes misuse to reinforce Sex-Rejection-Frame.",
+   "definition_source": "seed",
+   "note": "the definition is the lexicon's own for the entry 'AFAB / AMAB' (SOGICE_Lexicon_v2.1)",
+   "related": [
+    "term:afab"
+   ]
+  }
+ ],
+ "retire_labels": [
+  {
+   "concept": "term:afab",
+   "label": "AMAB",
+   "decision": "D31 (b)",
+   "reason": "assigned male at birth is not assigned female at birth; the label moves to term:amab"
+  }
+ ],
+ "held": [
+  {
+   "label": "assigned female at birth",
+   "concept": "term:afab",
+   "language": "en",
+   "decision": "D31 (b)",
+   "sources": 97,
+   "reason": "the spelled-out form; potential, to verify"
+  },
+  {
+   "label": "assigned male at birth",
+   "concept": "term:amab",
+   "language": "en",
+   "decision": "D31 (b)",
+   "sources": 77,
+   "reason": "the spelled-out form; potential, to verify"
+  }
+ ],
+ "links": [
+  {
+   "concept": "term:conversion-therapy",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000303"
+  },
+  {
+   "concept": "term:reparative-therapy",
+   "relation": "broadMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000303",
+   "note": "Homosaurus folds reparative therapy into conversion therapy"
+  },
+  {
+   "concept": "term:reorientation-therapy",
+   "relation": "broadMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000303",
+   "note": "Homosaurus folds reorientation therapy into conversion therapy"
+  },
+  {
+   "concept": "term:gender-identity-change-efforts",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0003512",
+   "note": "no shared wording; matched by meaning"
+  },
+  {
+   "concept": "term:aversion-therapy",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000084"
+  },
+  {
+   "concept": "term:electroshock",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000394",
+   "note": "Homosaurus also covers medical electroconvulsive therapy"
+  },
+  {
+   "concept": "term:ex-gay-movement",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000411"
+  },
+  {
+   "concept": "term:gender-dysphoria",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000567"
+  },
+  {
+   "concept": "term:gid",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000572"
+  },
+  {
+   "concept": "term:desistance",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0001836"
+  },
+  {
+   "concept": "term:sexual-preference",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0001300"
+  },
+  {
+   "concept": "term:homophile",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000645",
+   "note": "Homosaurus names the people"
+  },
+  {
+   "concept": "term:invert",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000677",
+   "note": "Homosaurus names the people"
+  },
+  {
+   "concept": "term:invert",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0001296",
+   "note": "the condition, in Homosaurus"
+  },
+  {
+   "concept": "term:mixed-orientation-marriage",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000158"
+  },
+  {
+   "concept": "term:sexual-revolution",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0001303"
+  },
+  {
+   "concept": "term:sodomite",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000227",
+   "note": "Homosaurus names the people"
+  },
+  {
+   "concept": "term:faggot",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000418",
+   "note": "Homosaurus names the people"
+  },
+  {
+   "concept": "term:terf",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0003157"
+  },
+  {
+   "concept": "term:gender-identity",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000571"
+  },
+  {
+   "concept": "term:gender-expression",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000568"
+  },
+  {
+   "concept": "term:sexual-orientation",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0001298"
+  },
+  {
+   "concept": "term:sexual-identity",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0001295"
+  },
+  {
+   "concept": "term:sexual-fluidity",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0003738"
+  },
+  {
+   "concept": "term:transsexualism",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0001468"
+  },
+  {
+   "concept": "term:intersex",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000352"
+  },
+  {
+   "concept": "term:lgbtq",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000807"
+  },
+  {
+   "concept": "term:lesbian",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000556",
+   "note": "Homosaurus names the people"
+  },
+  {
+   "concept": "term:gay",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000506",
+   "note": "Homosaurus names gay men"
+  },
+  {
+   "concept": "term:bisexual",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000170",
+   "note": "Homosaurus names the people"
+  },
+  {
+   "concept": "term:homosexual",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000648",
+   "note": "Homosaurus names the people"
+  },
+  {
+   "concept": "term:heterosexual",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000627",
+   "note": "Homosaurus names the people"
+  },
+  {
+   "concept": "term:transgender",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0001378",
+   "note": "Homosaurus names the people"
+  },
+  {
+   "concept": "term:asexual",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000071",
+   "note": "Homosaurus names the people"
+  },
+  {
+   "concept": "term:cisgender",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000271",
+   "note": "Homosaurus names the people"
+  },
+  {
+   "concept": "term:non-binary",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0001048",
+   "note": "Homosaurus names the people"
+  },
+  {
+   "concept": "term:pansexual",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0001073",
+   "note": "Homosaurus names the people"
+  },
+  {
+   "concept": "term:queer",
+   "relation": "closeMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0001195",
+   "note": "Homosaurus names the people"
+  },
+  {
+   "concept": "term:afab",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000077"
+  },
+  {
+   "concept": "term:amab",
+   "relation": "exactMatch",
+   "scheme": "homosaurus_v5",
+   "uri": "https://homosaurus.org/v5/homoit0000079"
+  }
+ ]
+}

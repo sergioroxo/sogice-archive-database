@@ -52,6 +52,27 @@ roles:
     num_predict: 512
     num_ctx: 8192
     keep_alive: 10m
+  stance:
+    model: gemma4:12b-mlx    # digest 117d0d84cf2a; the stance pass (D1, 19 Nov): position and ban only, per statement
+    description: After reading, answers only the speaker's position toward change efforts and on a ban; software sets the stance where both stance models agree (archive/stance.py, stance-v1)
+    temperature: 0
+    num_predict: 4096
+    num_ctx: 32768
+    keep_alive: 10m
+  stance_second:
+    model: qwen3.8:27b-mlx   # digest 5642e97495e1; second, independent stance answer with the stance settings
+    description: Second stance answer; compared with the first by the rule stance/v1 (archive/stance.py)
+  definitions:
+    model: gemma4:31b-mlx    # digest 637cc0ff1570; the reading pair reads definitions too (D32, Sérgio 24 Nov: without LangExtract)
+    description: Lists the terms a glossary or terminology text defines, each with the text's own words; software locates them (archive/definitions.py, definitions-v1)
+    temperature: 0
+    num_predict: 4096
+    num_ctx: 32768
+    keep_alive: 10m
+    seconds_per_1000_chars: 15  # the pilot took about 4; a source past 3x its budget is stopped, as in reading
+  definitions_second:
+    model: qwen3.8:27b-mlx   # digest 5642e97495e1; second, independent definitions reading with the definitions settings
+    description: Second definitions reading; compared with the first by the rule definitions/v1 (archive/definitions.py)
   audit:
     model: gemma4:31b-mlx    # digest 637cc0ff1570; hard cases and the audit pass
     description: Hard cases and the per-source audit verdict

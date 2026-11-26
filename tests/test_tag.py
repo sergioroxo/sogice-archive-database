@@ -176,7 +176,7 @@ def test_tag_v2_takes_two_stated_roles_and_clusters(conn):
     item = client.calls[0]["schema"]["properties"]["statements"]["properties"]["S1"]
     assert item["properties"]["actors"]["maxItems"] == 2 and "actor" not in item["properties"]
     run = conn.execute("SELECT prompt_version FROM run WHERE role = 'extraction'").fetchone()
-    assert run[0] == "tag-v3"   # the default since the third trial; same lists as tag-v2
+    assert run[0] == "tag-v5"   # the default since D4 (19 Nov); same lists as tag-v2
     concepts = {r[0] for r in conn.execute("SELECT concept_id FROM tag")}
     assert concepts == {"actor_type:leader-or-founder", "actor_type:went-through-change-efforts",
                         "term:ex-gay", "cluster:ssa-rhetoric"}
