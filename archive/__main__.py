@@ -147,8 +147,12 @@ def cmd_ocr(args: argparse.Namespace) -> int:
         print("ocrmypdf, tesseract and pdftotext are needed (brew install ocrmypdf tesseract-lang poppler)")
         return 2
     depot = Depot(paths.data_dir())
-    summary = ocr.run(conn, depot, source_ids=args.source, limit=args.limit, dry_run=args.dry_run,
-                      log=lambda line: print(line, flush=True))
+    log = lambda line: print(line, flush=True)  # noqa: E731
+    if args.redo_poor:
+        summary = ocr.redo_poor(conn, depot, dry_run=args.dry_run, log=log)
+        summary["done"] = [{"version_id": r["new"]} for r in summary["replaced"]]
+    else:
+        summary = ocr.run(conn, depot, source_ids=args.source, limit=args.limit, dry_run=args.dry_run, log=log)
     if summary["done"]:
         indexer = TextIndexer(conn, depot)
         new = {d["version_id"] for d in summary["done"]}
@@ -156,8 +160,9 @@ def cmd_ocr(args: argparse.Namespace) -> int:
     conn.close()
     name = f"ocr-{time.strftime('%Y%m%d-%H%M%S')}{'-dry' if args.dry_run else ''}.json"
     path = queue_import.write_report(summary, paths.reports_dir(), name)
-    print(json.dumps({k: summary.get(k) for k in ("pending", "indexed")} |
-                     {"done": len(summary["done"]), "failed": len(summary["failed"])}, indent=2))
+    print(json.dumps({k: summary.get(k) for k in ("pending", "poor", "indexed") if k in summary} |
+                     {"done": len(summary["done"]), "failed": len(summary["failed"])} |
+                     ({"kept": len(summary["kept"])} if "kept" in summary else {}), indent=2))
     print(f"report: {path}" + ("; run `archive match` to match the new text" if summary["done"] else ""))
     return 0 if not summary["failed"] else 1
 
@@ -907,6 +912,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--source", action="append", help="only this source (repeatable)")
     p.add_argument("--limit", type=int)
     p.add_argument("--dry-run", action="store_true", help="list the scans, change nothing")
+    p.add_argument("--redo-poor", action="store_true",
+                   help="read again, every page re-rendered, the scans whose OCR copy has little or garbled text")
     p.set_defaults(func=cmd_ocr)
 
     p = sub.add_parser("report", help="gate figure, targets by kind, failures by domain")

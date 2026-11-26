@@ -8,8 +8,12 @@ from archive.depot import Depot
 from tests.test_extract import make_pdf
 
 NOW = "2026-11-26T12:00:00Z"
-ENGLISH = "The ministry offered counselling to change the sexual orientation of young people in the region."
-SPANISH = "La Sección 1 de la Carta de Derechos de la Constitución establece que la dignidad del ser humano es inviolable."
+ENGLISH = ("The ministry offered counselling to change the sexual orientation of young people in the region. "
+           "Its leaders called it healing and said that prayer and discipline would free them from same-sex attraction. "
+           "Former members later described the sessions as harmful and asked the government to ban them.")
+SPANISH = ("La Sección 1 de la Carta de Derechos de la Constitución establece que la dignidad del ser humano es "
+           "inviolable. Esta Administración se comprometió con el Pueblo a impulsar la equidad y la igualdad humana. "
+           "Por tanto, se prohíben las terapias de conversión dirigidas a menores de edad en todo el país.")
 
 
 @pytest.fixture
@@ -32,12 +36,13 @@ def setup(tmp_path):
 
 
 def fake_runner(texts, calls, fail=0):
-    """Writes a PDF whose text depends on the language asked for; fails the first ``fail`` calls."""
-    def runner(src, dest, language):
-        calls.append(language)
+    """Writes a PDF whose text depends on the language asked for (key "force" when every page is re-rendered);
+    fails the first ``fail`` calls."""
+    def runner(src, dest, language, force=False):
+        calls.append(language + (" forced" if force else ""))
         if len(calls) <= fail:
             raise ocr.OcrError("ocrmypdf exit 2: broken")
-        dest.write_bytes(make_pdf([texts.get(language, texts["*"])]))
+        dest.write_bytes(make_pdf([texts.get("force" if force else language, texts["*"])]))
     return runner
 
 
@@ -103,3 +108,49 @@ def test_cli_ocrs_and_indexes(setup, tmp_path, monkeypatch, capsys):
     passage = conn.execute("SELECT p.text FROM passage p JOIN source_version v ON v.id = p.version_id"
                            " WHERE v.acquisition_route = 'transcription'").fetchone()
     assert "sexual orientation" in passage["text"]
+
+
+GARBLED = '# * " F+? && " $? ## # # + ) " # " # # # % 6 "" + % # &"+ #! (&#& / 6 # &! (& * & ' * 8
+
+
+def test_a_garbled_first_reading_is_read_again_with_every_page_rendered(setup):
+    conn, depot = setup
+    calls = []
+    summary = ocr.run(conn, depot, runner=fake_runner({"*": GARBLED, "force": ENGLISH}, calls), languages={"eng"},
+                      log=lambda _: None)
+    assert calls == ["eng", "eng forced"] and summary["done"][0]["forced"] is True
+    flags = conn.execute("SELECT quality_flags FROM source_version WHERE acquisition_route = 'transcription'").fetchone()[0]
+    assert json.loads(flags) == ["ocr", "ocr_forced", "ocr_of_vs1"]
+
+
+def test_redo_poor_replaces_a_poor_copy_nothing_refers_to(setup, tmp_path):
+    conn, depot = setup
+    from archive.index_text import TextIndexer, pending_versions
+    ocr.run(conn, depot, runner=fake_runner({"*": GARBLED}, []), languages={"eng"}, log=lambda _: None)
+    for v in pending_versions(conn):
+        TextIndexer(conn, depot).index(v)
+    old = conn.execute("SELECT id FROM source_version WHERE acquisition_route = 'transcription'").fetchone()[0]
+    assert [c["id"] for c in ocr.poor_copies(conn)] == [old]
+    summary = ocr.redo_poor(conn, depot, runner=fake_runner({"*": GARBLED, "force": ENGLISH}, []), languages={"eng"},
+                            log=lambda _: None)
+    assert [r["old"] for r in summary["replaced"]] == [old] and not summary["kept"]
+    assert not conn.execute("SELECT 1 FROM source_version WHERE id = ?", (old,)).fetchone()
+    assert not conn.execute("SELECT 1 FROM passage WHERE version_id = ?", (old,)).fetchone()
+    inputs = json.loads(conn.execute("SELECT inputs FROM run WHERE json_extract(inputs, '$.job') = 'ocr redo poor'").fetchone()[0])
+    assert inputs["replaced"][0]["old"] == old                               # the run says what it replaced
+    assert ocr.poor_copies(conn) == []
+
+
+def test_redo_poor_keeps_a_copy_whose_passages_are_used(setup):
+    conn, depot = setup
+    from archive.index_text import TextIndexer, pending_versions
+    ocr.run(conn, depot, runner=fake_runner({"*": "Too short."}, []), languages={"eng"}, log=lambda _: None)
+    for v in pending_versions(conn):
+        TextIndexer(conn, depot).index(v)
+    passage = conn.execute("SELECT p.id FROM passage p JOIN source_version v ON v.id = p.version_id"
+                           " WHERE v.acquisition_route = 'transcription'").fetchone()[0]
+    with conn:
+        conn.execute("INSERT INTO usage(id, passage_id, char_start, char_end, quote, quote_sha256, found_by, created_at)"
+                     " VALUES ('u1', ?, 0, 3, 'Too', ?, 'exact_match', ?)", (passage, "0" * 64, NOW))
+    summary = ocr.redo_poor(conn, depot, runner=fake_runner({"*": ENGLISH}, []), languages={"eng"}, log=lambda _: None)
+    assert summary["kept"][0]["why"] == "referred to" and not summary["replaced"]
