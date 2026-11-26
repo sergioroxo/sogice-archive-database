@@ -269,7 +269,9 @@ def build_match_report(conn: sqlite3.Connection, furniture: set | None = None) -
                COALESCE(s.merged_into, v.source_id) AS source_id   -- a merged copy counts as its keeper
         FROM usage u JOIN passage p ON p.id = u.passage_id JOIN source_version v ON v.id = p.version_id
         JOIN source s ON s.id = v.source_id
-        WHERE u.found_by = 'exact_match' AND u.review_state NOT IN ('rejected', 'superseded')""").fetchall()
+        WHERE u.found_by = 'exact_match' AND u.review_state NOT IN ('rejected', 'superseded')
+          AND (u.concept_id IS NOT NULL OR u.entity_id IS NOT NULL)   -- credit lines (credits.py) name neither
+        """).fetchall()
     body = [r for r in rows if r["text_sha256"] not in furniture]
     per_target: dict[str, dict] = defaultdict(lambda: {"usages": 0, "sources": set(), "languages": Counter(),
                                                        "en_sources": set(), "furniture": 0})

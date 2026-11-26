@@ -833,6 +833,17 @@ trial are adopted. Open: an own-voice rule for author or publisher
 speaker labels (78 disputes on the test set, 46 of them on dev); the two
 test-set conflicts (fr-p42). (The 23 publisher disagreements of the titles
 pass are settled: the old publisher is kept, `docs/TITLES.md`.)
+**26 Nov: reconcile v4 built and measured, waiting for Sérgio's adoption**
+(branch `claude/week1-method-fixes-557d63`; `docs/REVIEW.md`, "Reconcile v4"):
+the four false alarms of his week-1 sample (spelling, own_voice, and the
+broader relation type for employed_by / affiliated_with and any type /
+other_stated). own_voice is the own-voice rule of step 3: on dev the 46
+own-voice statements (23 disputes) all agree, no dev expectation changed;
+dev disputes 293 → 270 statements, 9 → 2 relations; on the 74 read
+glossaries 1,498 → 614 and 62 → 30 (469 statements once `archive authors`
+has run on them). Hand check: 3 of 35 broader-type agreements rest on words
+that state no role (both readers wrong); one own-voice error found and
+guarded against.
 
 **Needs.** D6 (own-voice rule), D7 (fr-p42). No Mac Studio: rules run on
 stored readings.
@@ -1107,6 +1118,19 @@ packets by three sessions in 8½ minutes each. Projection for English:
    against other stated); find credit lines ("adapted with permission
    from", "developed using the work of") by software across a whole
    source. Not chosen: leaving off-topic statements out of reading.
+   **Both built and measured 26 Nov, waiting for his adoption** (branch
+   `claude/week1-method-fixes-557d63`): reconcile v4 (`docs/REVIEW.md`,
+   "Reconcile v4"; all six week-1 disputes agree, the Mayo pair once its
+   author is recorded; review packets on dev 452 → 422, on the 74 read
+   glossaries 2,389 → 1,475) and the credit-line pass, rule credits/v1
+   (`docs/CREDITS.md`, `archive credits`: a located usage per line, a
+   `cites` relation per name, registry links by exact label or variant
+   only; dev 1 line, the glossaries 5 lines with both week-1 lines, the
+   archive 471 lines in 312 sources; a fresh hand check of 40: 39 credit
+   lines, names right in 34). Found on the way: `archive authors` had not
+   run on the 74 glossaries, so own_voice could not apply there; run it
+   before reconciling. Not built: the third week-1 miss, a note marker
+   ("[3]") pointing at the article a statement came from (a follow-up).
    From week 2 each item links the page, its Wayback copy and the text
    held (Sérgio: "we need to have the links and access to the files").
    From week 2, one item he already ruled on comes back unannounced,
@@ -2093,7 +2117,7 @@ Ordered by what they block. "Rec." is this session's recommendation.
 | D3 | The checker | (a) Gemma 4 12B with check-v2, as proposed; (b) none | **(a), on practices and excerpts only** (its cluster flags were false alarms 10 times in 12) | S5 |
 | D4 | Adopt tag-v4 and the actor rules | After the numbers of S5 step 5 | The actor rules `actors/v2` are measured (S5 step 1: no right type lost, 155 wrong dropped, a 10% smaller held-tag load, agreement unchanged): adopt them alone now. tag-v4 is measured (S5 steps 2–3): 14% fewer packets and 123 tags ruled right now agreed, but 43 ruled right lost and 16 ruled wrong now agreed. The agreed-tag error rate is measured (step 4, blind, 50 each): tag-v3 10%, tag-v4 8%, no real difference. tag-v5 (tag-v4 with tag-v3's term lines, stricter Policy-Resistance and functions) measured 17 Nov: best of the three on practices, terms, dev expectations and queue size, same speed as tag-v4. **Decided 19 Nov (Sérgio left it to the orchestrator): tag-v5 with `actors/v2` frozen, the default of `archive tag`;** sample the agreed-tag error rate on the demo set, not dev again | G1 |
 | D5 | Vocabulary: the actor-type list; where Spiritual Healing, Deliverance and Pastoral Care divide; prayer script against conversion script; ROGD-Frame under two clusters; Recruitment Frame against Pseudo-Diagnostic; is affirming theology that never mentions change efforts a counter-sermon | His rulings, a sentence or two each | Rule on the three practice boundaries first (practices agree 43%); ROGD-Frame under one cluster for tagging, cross-referenced; counter-sermon only when it answers change efforts, as defined | G1 (or freeze as is) |
-| D6 | Own-voice rule in reconcile for author or publisher labels (78 disputes) | (a) build as in S4; (b) leave to review | **(a)**, measured on dev first | Review load |
+| D6 | Own-voice rule in reconcile for author or publisher labels (78 disputes) | (a) build as in S4; (b) leave to review | **(a)**, measured on dev first. **Built 26 Nov as part of reconcile v4** (own_voice; Sérgio's week-1 approval): dev own-voice disputes 46 → 0, no dev expectation changed; waiting for his adoption (S4, S6) | Review load |
 | D7 | Test set conflicts: the fr-p42 nested-quote rule; `fr-p42-no-authorship` against the amendment rule | His ruling on what the right reading is | The expectation follows the plan's test case (never ministry authorship); the amendment rule gets an exception for quoted wording | S16 |
 | D8 | Sanity for March | (a) Sanity now; (b) static catalogue for the demo, Sanity after | **(b)** | S11 |
 | D9 | The weekly sample: day, size, mix | 30–50 | 40, the split both outside reviews proposed (19 Nov): about 20 random records checked blind (pilot-v1 first), 10 blind recall passages (S17), 10 high-stakes (researcher packets, model disagreements, private individuals). **Started 24 Nov (Sérgio: "prepare the weekly sample")**: week 1 is 30 random and 10 high-stakes records from what is read (pilot-v1 is not read yet); recall passages wait for the codebook (S6 step 5) | S6, S17 |
