@@ -35,8 +35,8 @@ def second_reply():
         statements=[statement("P1", "We are closing the ministry", "Chambers, Exodus president", claim=True),
                     statement("P2", "a new generation is looking for change", "Exodus", stance="criticizes"),
                     statement("P2", "Exodus was founded in 1976.", "Exodus", stance="reports")],
-        relations=[{"subject": "Alan Chambers", "type": "affiliated_with", "object": "Exodus", "stated_by": "x",
-                    "unit": "P1", "quote": "Alan Chambers, president of Exodus"}])
+        relations=[{"subject": "Alan Chambers", "type": "funded_by", "object": "Exodus", "stated_by": "x",
+                    "unit": "P1", "quote": "Alan Chambers, president of Exodus"}])   # a real disagreement
 
 
 def read_both(conn):
@@ -100,7 +100,7 @@ def test_reconciling_again_gives_the_same_result(conn):
     second = reconcile.reconcile(conn, [SID], primary_model=ROLE.model)["counts"]
     assert first == second
     current = conn.execute("SELECT COUNT(*) FROM assessment WHERE current = 1").fetchone()[0]
-    assert current == sum(first.values())
+    assert current == sum(n for k, n in first.items() if k.startswith(("usage:", "relation:")))
     assert conn.execute("SELECT COUNT(*) FROM assessment WHERE current = 0").fetchone()[0] == current
 
 
@@ -229,3 +229,146 @@ def test_v3_two_names_of_one_registry_entity_are_one_speaker():
 def test_v3_one_person_spelt_two_ways_is_still_one_alias():
     aliases = reconcile.speaker_aliases(["Mme Laurence Vanceunebrock, rapporteure", "Laurence Vanceunebrock, rapporteure"])
     assert aliases == {"rapporteure": "Mme Laurence Vanceunebrock"}
+
+
+# --------------------------------------------------------------------------- v4 (week-1 false alarms)
+
+@pytest.mark.parametrize("a, b, kept", [
+    ("Julia Serano", "Juliaserano", "Julia Serano"),                       # week 1: the site's run-together name
+    ("Juliaserano", "Julia Serano", "Julia Serano"),
+    ("Forgiven Much Ministries", "forgivenmuchministries.org", "Forgiven Much Ministries"),
+    ("Anna Bel", "Ann Abel", None),                                        # two names that only share letters
+    ("ewm.org", "Eagles' Wings Ministry", None),                           # initials are not a spelling
+    ("Jann", "Ja Nn", None),                                               # too short to tell
+    ("Mike Davidson", "Strong Support", None),
+])
+def test_v4_one_name_spelt_two_ways(a, b, kept):
+    assert reconcile.spelled_alike(a, b) == kept
+
+
+VOICE = reconcile.Voice(authors=["David RICH"], documents=["France 24", "france24.com", "france24"])
+
+
+def reading(speaker, mode="editorial_narration", stance="reports", quoted=""):
+    return {"speaker": speaker, "attribution_mode": mode, "stance": stance, "quoted_party": quoted, "intermediary": ""}
+
+
+def test_v4_own_voice_author_against_publisher():
+    clash, differences, settled = reconcile.compare_readings(reading("France 24"), reading("David RICH", stance="describes"),
+                                                             voice=VOICE)
+    assert not clash and settled == ("own_voice", "David RICH") and "speaker" in differences
+    assert not reconcile.compare_readings(reading("france24.com"), reading("Rich"), voice=VOICE)[0]   # site; surname
+
+
+@pytest.mark.parametrize("a, b, why", [
+    (reading("France 24"), reading("David RICH"), "no author recorded"),
+    (reading("France 24", mode="direct_quote"), reading("David RICH"), "a quote is someone's words"),
+    (reading("France 24"), reading("David RICH", quoted="Ludovic Zahed"), "a quoted party"),
+    (reading("France 24"), reading("Ludovic Mohamed Zahed"), "a person who is not the author"),
+    (reading("France 24", stance="endorses"), reading("David RICH", stance="criticizes"), "opposite stances"),
+    (reading("Le Monde"), reading("David RICH"), "another outlet"),
+    ({**reading("France 24"), "quote": "Dr. David Rich founded Evangelicals Concerned"}, reading("David RICH"),
+     "words about the author: a bio line"),
+])
+def test_v4_own_voice_never_settles_a_real_disagreement(a, b, why):
+    voice = reconcile.Voice(documents=VOICE.documents) if why == "no author recorded" else VOICE
+    clash, _, settled = reconcile.compare_readings(a, b, voice=voice)
+    assert clash and settled is None, why
+
+
+def test_v4_same_person_with_degrees_initials_and_surnames():
+    assert reconcile.same_person("Biff F. Palmer MD", "Biff F. Palmer")
+    assert reconcile.same_person("B. Palmer", "Biff Palmer") and reconcile.same_person("Palmer", "Biff F. Palmer")
+    assert not reconcile.same_person("Deborah J. Clegg", "Biff F. Palmer") and not reconcile.same_person("Ann Palmer", "Bob Palmer")
+    voice = reconcile.Voice(authors=["Biff F. Palmer MD"], documents=["Mayo Clinic Proceedings"])
+    assert voice.names_author("Biff F. Palmer and Deborah J. Clegg") and not voice.names_author("Mayo Clinic Proceedings")
+
+
+def test_v4_broader_relation_types():
+    from archive.relationship_vocabulary import broader_type
+    assert broader_type("employed_by", "affiliated_with") == broader_type("affiliated_with", "employed_by") == "affiliated_with"
+    assert broader_type("authored_by", "other_stated") == broader_type("other_stated", "funded_by") == "other_stated"
+    assert broader_type("co_mentioned", "authored_by") is None           # "no relation stated" is a real difference
+    assert broader_type("links_to", "other_stated") is None
+    assert broader_type("employed_by", "operated_by") is None and broader_type("cites", "cites") is None
+
+
+def v4_replies():
+    first = reply(
+        statements=[statement("P1", "We are closing the ministry today.", "France 24", attribution="editorial_narration"),
+                    statement("P2", "a new generation is looking for change", "Tonymoore"),
+                    statement("P2", "Exodus was founded in 1976.", "France 24", attribution="editorial_narration")],
+        relations=[{"subject": "Alan Chambers", "type": "employed_by", "object": "Exodus", "stated_by": "x",
+                    "unit": "P1", "quote": "Alan Chambers, president of Exodus"},
+                   {"subject": "Tony Moore", "type": "authored_by", "object": "Exodus", "stated_by": "x",
+                    "unit": "P2", "quote": "Board member Tony Moore"}])
+    second = reply(
+        statements=[statement("P1", "We are closing the ministry today.", "David Rich", attribution="editorial_narration"),
+                    statement("P2", "a new generation is looking for change", "Tony Moore"),
+                    statement("P2", "Exodus was founded in 1976.", "Alan Chambers", attribution="editorial_narration")],
+        relations=[{"subject": "Alan Chambers", "type": "affiliated_with", "object": "Exodus", "stated_by": "x",
+                    "unit": "P1", "quote": "Alan Chambers, president of Exodus"},
+                   {"subject": "Tony Moore", "type": "co_mentioned", "object": "Exodus", "stated_by": "x",
+                    "unit": "P2", "quote": "Board member Tony Moore"}])
+    return first, second
+
+
+def primary(conn, quote):
+    return conn.execute("SELECT u.* FROM usage u JOIN run r ON r.id = u.run_id WHERE u.quote LIKE ? AND r.model = ?",
+                        (quote + "%", ROLE.model)).fetchone()
+
+
+def test_v4_agrees_where_week_1_found_false_alarms_and_can_be_undone(conn):
+    from archive import review
+    with conn:
+        conn.execute("UPDATE source SET author = 'David Rich', publisher = 'France 24' WHERE id = ?", (SID,))
+    first, second = v4_replies()
+    read.read_sources(conn, FakeClient([first]), ROLE, [SID])
+    read.read_sources(conn, FakeClient([second]), SECOND, [SID])
+    result = reconcile.reconcile(conn, [SID], primary_model=ROLE.model)
+    counts = result["counts"]
+    assert counts["v4:usage:agree:own_voice"] == 1 and counts["v4:usage:agree:spelling"] == 1
+    assert counts["v4:relation:agree:broader_type"] == 1
+    # the author's name and the name written with spaces are kept, on the primary's record
+    closing, generation = primary(conn, "We are closing"), primary(conn, "a new generation")
+    assert (closing["speaker"], closing["review_state"]) == ("David Rich", "proposed")
+    assert (generation["speaker"], generation["review_state"]) == ("Tony Moore", "proposed")
+    edits = conn.execute("SELECT previous_state, new_state FROM decision WHERE action = 'edit' AND target_id = ?",
+                         (closing["id"],)).fetchall()
+    assert [json.loads(e[0]) for e in edits] == [{"speaker": "France 24"}]
+    assert json.loads(edits[0][1])["rule"] == "own_voice"
+    merged = conn.execute("SELECT new_state FROM decision WHERE action = 'merge' AND json_extract(new_state, '$.merged_into') = ?",
+                          (closing["id"],)).fetchone()[0]
+    assert json.loads(merged)["rule"] == "own_voice"
+    # a person who is not the author against the publisher stays a dispute
+    assert primary(conn, "Exodus was founded")["review_state"] == "disputed"
+    # employed_by against affiliated_with: the agreed record says affiliated_with, the claim both make
+    rels = {r["review_state"]: r for r in conn.execute("SELECT * FROM relation WHERE subject_label = 'Alan Chambers'")}
+    assert set(rels) == {"proposed", "superseded"} and rels["proposed"]["type"] == "affiliated_with"
+    assert rels["proposed"]["id"] in {   # the primary's record, its type edited
+        r[0] for r in conn.execute("SELECT DISTINCT ru.relation_id FROM relation_usage ru JOIN usage u ON u.id = ru.usage_id"
+                                   " JOIN run ON run.id = u.run_id WHERE run.model = ?", (ROLE.model,))}
+    asm = conn.execute("SELECT confidence, differences FROM assessment WHERE current = 1 AND target_id = ?",
+                       (rels["proposed"]["id"],)).fetchone()
+    assert asm[0] == "two_readers_agree" and json.loads(asm[1]) == {"type": ["employed_by", "affiliated_with"]}
+    quotes = {r[0] for r in conn.execute("SELECT quote FROM decision WHERE json_extract(new_state, '$.rule') = 'broader_type'")}
+    assert quotes == {"Alan Chambers, president of Exodus"}                # every rule decision carries its quote
+    # authored_by against co_mentioned ("no relation stated") is a real disagreement
+    assert {r[0] for r in conn.execute("SELECT review_state FROM relation WHERE subject_label = 'Tony Moore'")} == {"disputed"}
+    # reconciling again changes nothing and edits nothing
+    edits_before = conn.execute("SELECT COUNT(*) FROM decision WHERE action = 'edit'").fetchone()[0]
+    again = reconcile.reconcile(conn, [SID], primary_model=ROLE.model)["counts"]
+    assert {k: v for k, v in again.items() if not k.startswith("v4:")} == {k: v for k, v in counts.items() if not k.startswith("v4:")}
+    assert conn.execute("SELECT COUNT(*) FROM decision WHERE action = 'edit'").fetchone()[0] == edits_before
+    assert primary(conn, "We are closing")["speaker"] == "David Rich"
+    # the register says what the rule decided
+    report = reconcile.difficulties(conn)
+    assert {(r["rule"], r["target_table"]) for r in report["agreed_by_rule"]} >= {
+        ("own_voice", "usage"), ("spelling", "usage"), ("broader_type", "relation")}
+    assert "agree by rule (reconcile v4)" in reconcile.difficulties_markdown(report)
+    # undo: every v4 change of the first run is reversed, labels and types included
+    review.undo(conn, result["run_id"], reason="test")
+    assert primary(conn, "We are closing")["speaker"] == "France 24"
+    assert {r[0] for r in conn.execute("SELECT type FROM relation WHERE subject_label = 'Alan Chambers'")} == {
+        "employed_by", "affiliated_with"}
+    assert db.verify_decision_chain(conn).ok

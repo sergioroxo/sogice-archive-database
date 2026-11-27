@@ -29,6 +29,9 @@
                                    # repair missing and poor source titles (page code, then first page)
     python -m archive authors [--source ID …] [--again] [--dry-run]
                                    # source authors from DOI records and page code (no model)
+    python -m archive credits [--sources-file F] [--source ID …] [--testset [--split dev]] [--read] [--dry-run]
+    python -m archive credits --undo RUN_ID --reason "why"
+                                   # credit lines ("adapted with permission from …"), no model (rule credits/v1)
 """
 from __future__ import annotations
 
@@ -629,6 +632,50 @@ def cmd_acronyms(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_credits(args: argparse.Namespace) -> int:
+    """Credit lines a source gives for itself (Sérgio's week-1 sample, 26 Nov): software, rule credits/v1."""
+    from . import credits
+    conn = db.connect(args.db)
+    db.init_db(conn)
+    conn.execute("PRAGMA busy_timeout = 30000")
+    try:
+        if args.undo:
+            if not args.reason:
+                print("--undo needs --reason", file=sys.stderr)
+                return 2
+            print(json.dumps({"undone": credits.undo(conn, args.undo, reason=args.reason)}))
+            return 0
+        try:
+            sources = [read.keeper(conn, s) for s in select_sources(conn, args)]
+        except SelectionError as exc:
+            print(exc, file=sys.stderr)
+            return 2
+        if args.read:   # every source with a succeeded reading
+            sources += [read.keeper(conn, r[0]) for r in conn.execute(
+                "SELECT DISTINCT json_extract(inputs, '$.source_id') FROM run WHERE role = 'reading' AND outcome = 'succeeded'")]
+        sources = list(dict.fromkeys(sources))
+        if not sources:
+            print("nothing to do: give --sources-file, --source, --testset or --read", file=sys.stderr)
+            return 2
+        if args.dry_run:
+            found = []
+            for sid in sources:
+                units, _ = read.source_units(conn, sid)
+                for u in units:
+                    if u["language"] == "en":
+                        found += [{"source_id": sid, "kind": c.kind, "quote": c.quote(u["text"]), "names": c.names}
+                                  for c in credits.find_credits(u["text"])]
+            print(json.dumps({"sources": len(sources), "credit_lines": len(found), "found": found}, ensure_ascii=False,
+                             indent=1))
+            return 0
+        result = credits.run(conn, sources)
+        print(json.dumps({k: result[k] for k in ("run_id", "sources", "counts")}, indent=1))
+        print("report:", credits.write_report(conn, result, paths.reports_dir()))
+    finally:
+        conn.close()
+    return 0
+
+
 def cmd_definitions(args: argparse.Namespace) -> int:
     """Definitions (D32, 24 Nov): the reading pair copies each term a text defines; rule definitions/v1."""
     import dataclasses
@@ -1061,6 +1108,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-hold", action="store_true", help="judge and report; hold or release nothing")
     p.add_argument("--report-only", action="store_true", help="no changes at all: judge and write the report")
     p.set_defaults(func=cmd_acronyms)
+
+    p = sub.add_parser("credits", help="credit lines a source gives for itself ('adapted with permission from …'), "
+                                       "no model (rule credits/v1)")
+    p.add_argument("--db", type=Path, default=paths.database_path())
+    p.add_argument("--source", action="append")
+    p.add_argument("--testset", action="store_true")
+    p.add_argument("--split", choices=["dev", "holdout"])
+    p.add_argument("--file", type=Path, default=paths.REPO_ROOT / "evaluation" / "testset_2026-11-10.json")
+    p.add_argument("--read", action="store_true", help="every source with a succeeded reading")
+    p.add_argument("--dry-run", action="store_true", help="list what would be recorded; change nothing")
+    p.add_argument("--undo", metavar="RUN_ID", help="reject every record a credits run proposed")
+    p.add_argument("--reason", help="with --undo: why")
+    add_selection_arguments(p)
+    p.set_defaults(func=cmd_credits)
 
     p = sub.add_parser("check", help="a third model checks the agreed excerpts and 'uses' tags (yes/no + words)")
     p.add_argument("--db", type=Path, default=paths.database_path())

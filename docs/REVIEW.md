@@ -223,3 +223,102 @@ python -m archive review status
 python -m archive review apply                         # after /review-queue wrote verdicts
 python -m archive review undo --run run_…              # reverse one review run
 ```
+
+## Reconcile v4: the week-1 false alarms (26 November 2026)
+
+Sérgio's week-1 sample held six reader disputes, and all six were false alarms
+(he answered "both" each time). They were of four kinds. On 26 November he
+approved teaching the comparison all four, each measured on dev before it is
+adopted. Rule `reconcile/v4` (`archive/reconcile.py`,
+`relationship_vocabulary.broader_type`) now agrees two readings when:
+
+| Rule | The two readings | The agreed record says | Why |
+|---|---|---|---|
+| spelling | one name written two ways: "Julia Serano" / "Juliaserano" (the site's name), "Forgiven Much Ministries" / "forgivenmuchministries.org". The same letters once case, accents, spaces, punctuation and a web address's ending are set aside (at least six), and one of the two is run together | the name written with spaces | how the source writes the person or body |
+| own_voice | the source's own words, credited by one reader to its recorded author and by the other to its publisher or site ("David RICH" / "France 24"; an article's authors / its journal) | the author | the readers credit an article's own voice to its byline once they are told it (`docs/AUTHORS.md`), and the test set accepts the byline |
+| broader_type | the same two names, employed_by / affiliated_with | affiliated_with | a position in a body is an affiliation with it, so both readers state affiliated_with; employed_by is a stronger claim only one reader makes, and a relation only one reader gives is held until reviewed (10 Nov) |
+| broader_type | the same two names, any type that states a relation / other_stated (authored_by / other_stated) | other_stated | the same reasoning; in week 1 and on the glossaries the authored_by reading pointed the wrong way ("Cleo Manago authored_by Same-Gender Loving": the term was coined by him) |
+
+What stays a dispute: own_voice needs a recorded author (`source.author`, from
+`archive authors`), and never applies when either reader gives the words as a
+quote or a report (direct quote, reported speech, attributed paraphrase), names
+a quoted party, or when the quote names the author (a line about the author,
+such as the publisher's note on who wrote the piece); opposite stances are a
+dispute as before. links_to and co_mentioned say that no relation is stated, so
+against any other type they stay disputes, as does a pair where neither type
+implies the other (employed_by / operated_by, authored_by / uses_term).
+
+How it is recorded: the primary reader's record stays the agreed one (tagging
+and the stance pass read it). When the name or type to keep is the other
+reader's, the primary's record gets an `edit` decision under
+`rule:reconcile/v4` with the old value; the other copy is folded with a `merge`
+decision that names the rule; both carry the quote. `review undo --run`
+restores names, types and states; reconciling again changes nothing. The
+narrower relation type stays in the assessment's differences and in the folded
+copy. The difficulties register has a section for readings agreed by rule.
+
+Also in v4: when one reader gives the same two names more than once, its copy
+with the same type is paired first. v3 paired the first copy with matching
+names, which could set two different relations against each other.
+
+### Measured on a copy (26 November)
+
+A copy of the archive of 26 November (read-v4, both readers). Baseline: the
+copy reconciled with v3, relation rules included (a second v3 run changed
+nothing). Packets as `review prepare` counts them.
+
+| | Dev split, 19 sources: v3 → v4 | The 74 read glossaries (no test-set source): v3 → v4 |
+|---|---:|---:|
+| statement disputes | 293 → 270 | 1,498 → 614 |
+| relation disputes | 9 → 2 | 62 → 30 |
+| relations held (one reader) | 150 → 150 | 829 → 831 |
+| consequential relation packets (priority 1) | 42 → 34 | 124 → 96 |
+| all packets | 452 → 422 | 2,389 → 1,475 |
+
+- **Dev**: the 23 own-voice disputes of the S4 gate (46 statements: France 24
+  40, Christian Concern 6) all agree, kept with the byline; 6 relation disputes
+  agree on affiliated_with, and one more (The Trevor Project: a citation of one
+  report against a signature of another) is gone through pairing by type.
+  Dev expectations: 88 pass, 5 fail, 14 to judge, before and after; no check
+  changed status.
+- **Glossaries**: spelling 884 (Julia Serano 850, Forgiven Much Ministries
+  34); broader_type 29; own_voice none, because none of the 74 had a recorded
+  author: `archive authors` (software) had not been run on them. On a copy where
+  it ran, it found three (the Mayo Clinic Proceedings article, Ambassadors &
+  Bridge Builders International, bridges-across.org), and own_voice settled 145
+  more: statement disputes 614 → 469.
+- **Week 1's six**: all six agree under v4: spelling 2, broader_type 2, and the
+  two Mayo statements once the article's author is recorded.
+- **Pairing by type first** moved 1 pair on dev (above) and 5 relations on the glossaries: 3 pairs that
+  v3 had set against each other because their names shared a word ("The Trevor
+  Project cites Humanistic and Economic Burden…" against "… co_signatory_of The
+  Good Fruit Project") now pair by type; 2 relations are held (one reader)
+  instead of disputed.
+
+**Hand check**, of every ruling or a sample, for a real disagreement the rule
+would settle:
+
+- spelling: two label pairs, 884 statements; each pair is one name. None.
+- own_voice: all 23 dev rulings right (7 are name lines under photographs that
+  both readers recorded as statements; the voice is right). In the first
+  glossary run one ruling was wrong: an author's note at the end of a
+  Whosoever article ("… founded Evangelicals Concerned …"), written about the
+  author, went to the author. The rule now leaves a quote that names the author
+  as a dispute. With authors recorded, 25 of the 145 checked: all the source's
+  own narration.
+- broader_type, 35 rulings (6 dev, 29 glossaries): 30 sound, the words state
+  an affiliation ("… of EAGLE", "a member of the American Association
+  of Christian Counselors", an article's author affiliations); in 8 of these
+  employed_by was the more exact reading (founder, board member), so the agreed
+  edge is less precise but not wrong. 2 loose ("a graduate of Rosemead School of
+  Psychology"; a guest writer for a blog). 3 where the words state no role at
+  all (Mike Davidson and IFTCC, and Mike Davidson and Out Loud, in a webinar's
+  captions; a person quoted from Campus Crusade's magazine): both readers were
+  wrong. A reviewer would probably have rejected both copies; under v4 they
+  stand as agreed affiliated_with. The same already happens when two readers
+  give the same wrong type, which v3 agrees without review.
+
+Copies kept for a later comparison: `data/scratch/week1-fixes/before.db` (v3),
+`after.db` (v4, with a credits run), `after-authors.db` (v4 after the authors
+pass on the 74). The credit-line pass Sérgio approved the same day is in
+`docs/CREDITS.md`.

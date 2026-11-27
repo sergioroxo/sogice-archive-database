@@ -35,6 +35,26 @@ reconciliation are restored first (to the state recorded before it); a
 researcher's or reviewer's decision is never undone. Records of runs no longer compared
 that an earlier reconciliation changed get an 'undo' decision back to the
 state their run implies (superseded run: superseded).
+
+v4 (26 Nov 2026, from Sérgio's week-1 sample, where all six reader disputes were false alarms) teaches
+the comparison four cases (docs/REVIEW.md, "Reconcile v4"):
+
+- **spelling**: one name written two ways ("Julia Serano" / "Juliaserano", "Forgiven Much Ministries" /
+  "forgivenmuchministries.org"): the same letters once case, accents, spaces, punctuation and a web
+  address's ending are set aside, and one of the two is run together. The agreed record takes the name
+  as written with spaces.
+- **own_voice**: the source's own words credited to its author by one reader and to its publisher (or
+  site) by the other ("David RICH" / "France 24"). Only when the source has a recorded author, both
+  readers give the words as the source's own (not a quote or a report of someone) and neither names a
+  quoted party. The agreed record takes the author, as the readers do once they are told the byline.
+- **broader_type**: the same two names with types where one implies the other: employed_by is a form
+  of affiliated_with; any type that states a relation is a form of other_stated
+  (``relationship_vocabulary.broader_type``). The agreed record takes the broader type, the one both
+  readers state; the narrower stays in the differences and in the folded copy.
+
+The primary reader's record stays the agreed one (tagging and the stance pass read it). When the
+label or type to keep is the other reader's, the primary's record gets an 'edit' decision with the
+previous value, so ``review undo --run`` restores it. The folded copy's 'merge' decision names the rule.
 """
 from __future__ import annotations
 
@@ -45,9 +65,12 @@ import unicodedata
 import uuid
 from collections import Counter, defaultdict
 
-from .db import canonical_json, record_decision, utc_now
+from dataclasses import dataclass, field
 
-RULE = "reconcile/v3"
+from .db import canonical_json, record_decision, utc_now
+from .relationship_vocabulary import broader_type
+
+RULE = "reconcile/v4"
 ACTOR_ID = f"rule:{RULE}"
 ACTOR_PREFIX = "rule:reconcile/"   # earlier versions of this rule too
 MIN_OVERLAP = 0.3
@@ -128,6 +151,138 @@ def _quiet_intermediary(a: str | None, b: str | None, site: list[str]) -> bool:
 
 def stances_clash(a: str, b: str) -> bool:
     return {STANCE_POLE.get(a), STANCE_POLE.get(b)} == {"+", "-"}
+
+
+# --------------------------------------------------------------------------- v4: one voice named two ways
+
+_WEB = re.compile(r"^(?:https?://)?(?:www\.)?([^\s/]+?)\.(?:com|org|net|edu|gov|info|biz|co\.uk|org\.uk|ac\.uk|"
+                  r"com\.au|org\.au|org\.nz|co\.nz|nz|ca|uk|au|ie|eu|io|us)/?$", re.IGNORECASE)
+# Words around a person's name that are not the name ("Biff F. Palmer, MD"; "Anthony Venn-Brown OAM").
+_POSTNOMINALS = {"md", "phd", "dr", "prof", "oam", "am", "ao", "obe", "mbe", "cbe", "mba", "ma", "msc", "ms", "lcsw",
+                 "lmft", "lpc", "psyd", "rn", "jr", "sr", "ii", "iii", "rev", "revd"}
+QUOTING_MODES = ("direct_quote", "reported_speech", "paraphrase_attributed")   # someone else's words
+
+
+def _web_name(label: str | None) -> str | None:
+    """'forgivenmuchministries.org' -> 'forgivenmuchministries': a web address standing for a name."""
+    m = _WEB.match((label or "").strip())
+    return m.group(1) if m else None
+
+
+def squeezed(label: str | None) -> str:
+    """The letters and digits of a name, a web address's ending set aside."""
+    return re.sub(r"[\W_]", "", _norm(_web_name(label) or label))
+
+
+def _run_together(label: str | None) -> bool:
+    return bool(_web_name(label)) or len(_norm(label).split()) == 1
+
+
+def spelled_alike(a: str | None, b: str | None) -> str | None:
+    """v4 rule ``spelling``: two labels that are one name written two ways; returns the label to keep.
+
+    The same letters once case, accents, spaces, punctuation and a web address's ending are set aside, at
+    least six of them, and one of the two run together (one word, or a web address), so two names that
+    only share letters ("Anna Bel", "Ann Abel") never match. The label kept is the one written as a name:
+    not a web address, more words; the first on a tie.
+    """
+    x, y = squeezed(a), squeezed(b)
+    if len(x) < 6 or x != y or _norm(a) == _norm(b) or not (_run_together(a) or _run_together(b)):
+        return None
+    score = lambda s: (not _web_name(s), len(_norm(s).split()))
+    return b if score(b) > score(a) else a
+
+
+def _person_words(name: str) -> list[str]:
+    return [w for w in _norm(name).split() if w not in _POSTNOMINALS and w not in _HONORIFIC]
+
+
+def same_person(a: str, b: str) -> bool:
+    """'Biff F. Palmer MD' and 'Biff F. Palmer'; 'Palmer' and 'Biff F. Palmer'; 'B. Palmer' and 'Biff Palmer'."""
+    x, y = _person_words(a), _person_words(b)
+    if not x or not y:
+        return False
+    if x == y:
+        return True
+    if x[-1] != y[-1] or len(x[-1]) < 3:      # the surname
+        return False
+    return len(x) == 1 or len(y) == 1 or x[0][0] == y[0][0]
+
+
+@dataclass
+class Voice:
+    """What names a source's own voice: its recorded authors, and its publisher and site."""
+    authors: list[str] = field(default_factory=list)
+    documents: list[str] = field(default_factory=list)   # publisher, web host, the host's first label
+    registry: dict = field(default_factory=dict)
+
+    def names_author(self, label: str | None) -> bool:
+        from .authors import split_names
+        if not self.authors or not label or self.names_document(label):
+            return False
+        return any(same_person(part, author) for part in split_names(label) for author in self.authors)
+
+    def names_an_author_in(self, quote: str) -> bool:
+        """The quote names one of the authors (their surname as a word): words about the author, such as the
+        publisher's line on who wrote the piece."""
+        words = set(_norm(quote).split())
+        return any((w := _person_words(author)) and len(w[-1]) >= 3 and w[-1] in words for author in self.authors)
+
+    def names_document(self, label: str | None) -> bool:
+        if not label:
+            return False
+        for doc in self.documents:
+            if _norm(label) == _norm(doc) or (len(squeezed(label)) >= 3 and squeezed(label) == squeezed(doc)):
+                return True
+            if self.registry and _entity_of(label, self.registry) and _entity_of(label, self.registry) == _entity_of(doc, self.registry):
+                return True
+        return False
+
+
+def source_voice(conn: sqlite3.Connection, source_id: str, registry: dict | None = None) -> Voice:
+    from .authors import split_names
+    row = conn.execute("SELECT author, publisher, url FROM source WHERE id = ?", (source_id,)).fetchone()
+    if row is None:
+        return Voice(registry=registry or {})
+    host = re.sub(r"^www\.", "", re.sub(r"^https?://([^/]+).*$", r"\1", row["url"] or ""))
+    authors = [n for part in (row["author"] or "").split(";") for n in split_names(part)
+               if not part.strip().startswith("and ")]
+    documents = [x for x in (row["publisher"], host, host.split(".")[0] if host else None) if x]
+    return Voice(authors=authors, documents=documents, registry=registry or {})
+
+
+def own_voice(a: dict, b: dict, voice: Voice | None) -> str | None:
+    """v4 rule ``own_voice``: the source's own words, credited by one reader to its recorded author and by the
+    other to its publisher or site; returns the author's label (the one to keep), or None."""
+    if voice is None or not voice.authors:
+        return None
+    if a.get("attribution_mode") in QUOTING_MODES or b.get("attribution_mode") in QUOTING_MODES:
+        return None
+    if (a.get("quoted_party") or "").strip() or (b.get("quoted_party") or "").strip():
+        return None
+    if voice.names_an_author_in(a.get("quote") or ""):   # words about the author (a bio line): not settled
+        return None
+    for author, publisher in ((a, b), (b, a)):
+        if voice.names_author(author["speaker"]) and voice.names_document(publisher["speaker"]):
+            return author["speaker"]
+    return None
+
+
+WHY = {"spelling": "one name written two ways (the same letters once case, spaces, punctuation and a web "
+                   "address's ending are set aside), kept as written with spaces.",
+       "own_voice": "the source's own words, credited by one reader to its recorded author and by the other to "
+                    "its publisher or site (neither gives them as a quote), kept with the author."}
+
+
+def one_voice(a: dict, b: dict, voice: Voice | None = None) -> tuple[str, str] | None:
+    """v4: two different speaker labels that name one voice: (rule, label to keep), or None."""
+    kept = spelled_alike(a["speaker"], b["speaker"])
+    if kept is not None:
+        return "spelling", kept
+    kept = own_voice(a, b, voice)
+    if kept is not None:
+        return "own_voice", kept
+    return None
 
 
 # --------------------------------------------------------------------------- what to compare
@@ -282,24 +437,42 @@ def pair_statements(first: list[dict], second: list[dict]) -> tuple[list[tuple[d
 
 
 def compare(a: dict, b: dict, *, aliases: dict | None = None, site: list[str] = (),
-            registry: dict | None = None) -> tuple[bool, dict]:
-    """(material disagreement?, differences).
+            registry: dict | None = None, voice: Voice | None = None) -> tuple[bool, dict]:
+    """(material disagreement?, differences). ``compare_readings`` also says which v4 rule, if any, agreed."""
+    clash, differences, _ = compare_readings(a, b, aliases=aliases, site=site, registry=registry, voice=voice)
+    return clash, differences
+
+
+def compare_readings(a: dict, b: dict, *, aliases: dict | None = None, site: list[str] = (),
+                     registry: dict | None = None, voice: Voice | None = None) -> tuple[bool, dict, tuple | None]:
+    """(material disagreement?, differences, (v4 rule, speaker label to keep) or None).
 
     v3: speakers are compared after role-only labels are resolved to the one person the source gives
     that role (``aliases``) and through the entity registry (two names of one entity are one speaker);
     an intermediary difference against the hosting site is not recorded.
+    v4: two labels that are one name spelt two ways, or the author and the publisher of the source's own
+    words (``one_voice``), are one speaker too.
     """
     aliases = aliases or {}
     differences = {}
-    for field in ("speaker", "quoted_party", "intermediary", "attribution_mode", "stance"):
-        if _norm(a.get(field)) != _norm(b.get(field)):
-            if field == "intermediary" and _quiet_intermediary(a.get(field), b.get(field), site):
+    for name in ("speaker", "quoted_party", "intermediary", "attribution_mode", "stance"):
+        if _norm(a.get(name)) != _norm(b.get(name)):
+            if name == "intermediary" and _quiet_intermediary(a.get(name), b.get(name), site):
                 continue
-            differences[field] = [a.get(field), b.get(field)]
+            differences[name] = [a.get(name), b.get(name)]
     x, y = canonical_speaker(a["speaker"], aliases), canonical_speaker(b["speaker"], aliases)
     one_entity = bool(registry) and _entity_of(x, registry) is not None and _entity_of(x, registry) == _entity_of(y, registry)
-    clash = not (same_speaker(x, y) or one_entity) or stances_clash(a["stance"], b["stance"])
-    return clash, differences
+    same = same_speaker(x, y) or one_entity
+    settled = None if same else one_voice(a, b, voice)
+    clash = not (same or settled) or stances_clash(a["stance"], b["stance"])
+    return clash, differences, (None if clash else settled)
+
+
+def _evidence_quote(conn: sqlite3.Connection, relation_id: str) -> str | None:
+    """The quote a relation rests on (its first evidence usage)."""
+    row = conn.execute("""SELECT u.quote FROM relation_usage ru JOIN usage u ON u.id = ru.usage_id
+                          WHERE ru.relation_id = ? ORDER BY u.char_start LIMIT 1""", (relation_id,)).fetchone()
+    return row[0] if row else None
 
 
 def _entity_of(label: str | None, registry: dict) -> str | None:
@@ -345,6 +518,7 @@ def reconcile_source(conn: sqlite3.Connection, source_id: str, *, primary_model:
     aliases = speaker_aliases([u["speaker"] for rows in statements.values() for u in rows])
     site = _document_names(conn, source_id)
     registry = _registry(conn)
+    voice = source_voice(conn, source_id, registry)
 
     def assess(table, record, confidence, *, counterpart=None, differences=None, proposed_by):
         conn.execute(
@@ -355,7 +529,7 @@ def reconcile_source(conn: sqlite3.Connection, source_id: str, *, primary_model:
              canonical_json(differences) if differences else None, now))
         counts[f"{table}:{confidence}"] += 1
 
-    def set_state(table, record, state, action, reason, *, verdict="not_audited", new_state=None):
+    def set_state(table, record, state, action, reason, *, verdict="not_audited", new_state=None, quote=None):
         if settled(conn, table, record["id"]):   # a review or researcher decision stands
             counts["kept_reviewed"] += 1
             return
@@ -363,9 +537,23 @@ def reconcile_source(conn: sqlite3.Connection, source_id: str, *, primary_model:
         if table == "usage":  # a claim stands or falls with its usage
             _set_claims(conn, record["id"], state)
         record_decision(conn, actor_kind="model", actor_id=ACTOR_ID, run_id=run_id, action=action,
-                        target_table=table, target_id=record["id"], reason=reason, quote=record.get("quote"),
+                        target_table=table, target_id=record["id"], reason=reason, quote=quote or record.get("quote"),
                         audit_verdict=verdict, previous_state={"review_state": record["review_state"]},
                         new_state={"review_state": state, **(new_state or {})})
+
+    def edit(table, record, values, reason, rule):
+        """v4: give the kept record the label or type both readers' words support ('edit', undoable)."""
+        if settled(conn, table, record["id"]):
+            return
+        before = {k: record[k] for k in values}
+        conn.execute(f"UPDATE {table} SET {', '.join(f'{k} = ?' for k in values)} WHERE id = ?",
+                     [*values.values(), record["id"]])
+        record_decision(conn, actor_kind="model", actor_id=ACTOR_ID, run_id=run_id, action="edit",
+                        target_table=table, target_id=record["id"], reason=f"[{rule}] {reason}",
+                        quote=record.get("quote") or _evidence_quote(conn, record["id"]), previous_state=before,
+                        new_state={**values, "rule": rule})
+        record.update(values)
+        counts[f"v4:{table}:edit:{rule}"] += 1
 
     if len(runs) == 1:
         only = runs[0]
@@ -381,7 +569,8 @@ def reconcile_source(conn: sqlite3.Connection, source_id: str, *, primary_model:
     pairs, only_first, only_second = pair_statements(statements[first["id"]], statements[second["id"]])
     both = [first["model"], second["model"]]
     for a, b in pairs:
-        clash, differences = compare(a, b, aliases=aliases, site=site, registry=registry)
+        clash, differences, settled_by = compare_readings(a, b, aliases=aliases, site=site, registry=registry,
+                                                          voice=voice)
         if clash:
             for record, other in ((a, b), (b, a)):
                 assess("usage", record, "readers_disagree", counterpart=other, differences=differences,
@@ -393,13 +582,22 @@ def reconcile_source(conn: sqlite3.Connection, source_id: str, *, primary_model:
         else:
             assess("usage", a, "two_readers_agree", counterpart=b, differences=differences, proposed_by=both)
             assess("usage", b, "two_readers_agree", counterpart=a, differences=differences, proposed_by=both)
+            rule, keep = settled_by or (None, None)
+            why = ""
+            if rule:
+                text = (f"The readers name one voice two ways ({a['speaker']!r} / {b['speaker']!r}): {WHY[rule]} "
+                        f"The agreed record says {keep!r}.")
+                why = f"[{rule}] {text} "
+                counts[f"v4:usage:agree:{rule}"] += 1
+                if keep != a["speaker"]:
+                    edit("usage", a, {"speaker": keep}, text, rule)
             record_decision(conn, actor_kind="model", actor_id=ACTOR_ID, run_id=run_id, action="audit",
                             target_table="usage", target_id=a["id"], quote=a["quote"], audit_verdict="pass",
-                            reason=f"Both readers ({', '.join(both)}) recorded this statement with the same "
-                                   f"speaker and no opposite stance.")
-            set_state("usage", b, "superseded", "merge", f"Same statement as {a['id']} from the other reader; "
-                                                        "folded into it so it is counted once.",
-                      verdict="pass", new_state={"merged_into": a["id"]})
+                            reason=why + f"Both readers ({', '.join(both)}) recorded this statement with the same "
+                                         f"speaker and no opposite stance.")
+            set_state("usage", b, "superseded", "merge", why + f"Same statement as {a['id']} from the other "
+                                                               "reader; folded into it so it is counted once.",
+                      verdict="pass", new_state={"merged_into": a["id"], **({"rule": rule} if rule else {})})
     for rows, run in ((only_first, first), (only_second, second)):
         for u in rows:
             assess("usage", u, "one_reader", proposed_by=[run["model"]])
@@ -408,18 +606,40 @@ def reconcile_source(conn: sqlite3.Connection, source_id: str, *, primary_model:
     left, right = relations[first["id"]], relations[second["id"]]
     matched_right = set()
     for x in left:
-        partner = next((y for y in right if y["id"] not in matched_right and same_name(x["subject_label"], y["subject_label"])
-                        and same_name(x["object_label"], y["object_label"])), None)
+        named = [y for y in right if y["id"] not in matched_right and same_name(x["subject_label"], y["subject_label"])
+                 and same_name(x["object_label"], y["object_label"])]
+        # v4: the other reader's copy with the same type first, then one with a broader or narrower type
+        partner = (next((y for y in named if y["type"] == x["type"]), None)
+                   or next((y for y in named if broader_type(x["type"], y["type"])), None)
+                   or (named[0] if named else None))
         if partner is None:
             assess("relation", x, "one_reader", proposed_by=[first["model"]])
             continue
         matched_right.add(partner["id"])
+        wide = broader_type(x["type"], partner["type"])
         if partner["type"] == x["type"]:
             assess("relation", x, "two_readers_agree", counterpart=partner, proposed_by=both)
             assess("relation", partner, "two_readers_agree", counterpart=x, proposed_by=both)
             set_state("relation", partner, "superseded", "merge", f"Same relation as {x['id']} from the other "
                                                                   "reader; folded into it.",
                       verdict="pass", new_state={"merged_into": x["id"]})
+        elif wide:
+            given = [x["type"], partner["type"]]
+            narrow = given[0] if given[1] == wide else given[1]
+            why = (f"The readers give the same two names as {given[0]} and {given[1]}: {narrow} is a form of "
+                   f"{wide}, so both state {wide}, and the agreed record says {wide}; the narrower type stays in "
+                   f"the differences and in the folded copy.")
+            assess("relation", x, "two_readers_agree", counterpart=partner, differences={"type": given},
+                   proposed_by=both)
+            assess("relation", partner, "two_readers_agree", counterpart=x, differences={"type": given},
+                   proposed_by=both)
+            counts["v4:relation:agree:broader_type"] += 1
+            if x["type"] != wide:
+                edit("relation", x, {"type": wide}, why, "broader_type")
+            set_state("relation", partner, "superseded", "merge",
+                      f"[broader_type] {why} Same relation as {x['id']} from the other reader; folded into it.",
+                      verdict="pass", new_state={"merged_into": x["id"], "rule": "broader_type", "types": given},
+                      quote=_evidence_quote(conn, partner["id"]))
         else:
             differences = {"type": [x["type"], partner["type"]]}
             for record, other in ((x, partner), (partner, x)):
@@ -503,12 +723,20 @@ def difficulties(conn: sqlite3.Connection, source_ids: list[str] | None = None, 
            FROM decision d WHERE d.actor_id LIKE 'rule:relations/%' AND d.action IN ('reject', 'edit', 'confirm')
            AND NOT EXISTS (SELECT 1 FROM decision u WHERE u.reverts_decision_id = d.id)
            GROUP BY 1, 2 ORDER BY 1, 2""").fetchall()
+    agreed_rows = conn.execute(   # v4: readings the comparison found to say one thing, by rule
+        """SELECT json_extract(d.new_state, '$.rule') AS rule, d.target_table, d.action,
+                  COUNT(DISTINCT d.target_id) n, MIN(d.reason) example
+           FROM decision d WHERE d.actor_id LIKE ? AND d.action IN ('merge', 'edit')
+           AND json_extract(d.new_state, '$.rule') IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM decision u WHERE u.reverts_decision_id = d.id)
+           GROUP BY 1, 2, 3 ORDER BY 1, 2, 3""", (ACTOR_PREFIX + "%",)).fetchall()
     held = sum(1 for r in rows if r["target_table"] == "relation" and r["confidence"] in ("one_reader", "single_reading")
                and conn.execute("SELECT review_state FROM relation WHERE id = ?", (r["target_id"],)).fetchone()[0] == "proposed")
     return {"confidence": {f"{t}:{c}": n for (t, c), n in sorted(confidence.items())},
             "corrections": [dict(r) for r in corrections],
             "reviews": [dict(r) for r in reviews],
             "rules": [dict(r) for r in rule_rows],
+            "agreed_by_rule": [dict(r) for r in agreed_rows],
             "held_relations": held,
             "disagreements_by_field": dict(fields.most_common()),
             "examples": {k: v for k, v in by_field.items()},
@@ -553,6 +781,15 @@ def difficulties_markdown(report: dict) -> str:
                   "| Rule | Action | Relations | Example |", "|---|---|---:|---|"]
         lines += [f"| {r['rule']} | {r['action']} | {r['n']} | {r['example'][:110].replace('|', '/')} |"
                   for r in report["rules"]]
+    if report.get("agreed_by_rule"):
+        lines += ["", "## Readings found to agree by rule (reconcile v4)", "",
+                  "Two readings that differ only in how a voice is written (spelling), in naming the source's",
+                  "author or its publisher for its own words (own_voice), or in a narrower against a broader",
+                  "relation type (broader_type). The copy is folded (merge); where the kept record took the other",
+                  "reader's label or the broader type, an edit records the old value:", "",
+                  "| Rule | Records | Action | Count | Example |", "|---|---|---|---:|---|"]
+        lines += [f"| {r['rule']} | {r['target_table']} | {r['action']} | {r['n']} | "
+                  f"{(r['example'] or '')[:110].replace('|', '/')} |" for r in report["agreed_by_rule"]]
     lines += ["", "## Review", "",
               f"Relations held from publication (one reader only, not yet reviewed): {report.get('held_relations', 0)}", ""]
     if report.get("reviews"):

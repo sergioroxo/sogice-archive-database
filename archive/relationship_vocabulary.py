@@ -62,6 +62,30 @@ CONSEQUENTIAL_TYPES = frozenset({
     "co_signatory_of", "trains",
 })
 
+# Types where one implies the other (reconcile v4, 26 Nov 2026, from Sérgio's week-1 sample). When the
+# two readers give the same two names these types, both state the broader one, and the agreed record
+# says that: the claim both make, never the stronger claim only one makes (a relation only one reader
+# gives is held until reviewed, decided 10 Nov 2026).
+# - A stated role in a body (employed_by) is a form of affiliation with it.
+# - Every type that states a relation is a form of other_stated, the catch-all. links_to and co_mentioned
+#   say that no relation is stated, so against any other type they are a real disagreement.
+# Nothing here changes what the readers are asked (VOCABULARY_INSTRUCTION, read-v4).
+NARROWER_THAN = {"employed_by": "affiliated_with"}
+STATES_NO_RELATION = frozenset({"links_to", "co_mentioned"})
+
+
+def broader_type(a: str, b: str) -> str | None:
+    """The broader of two different relation types when one implies the other, else None."""
+    if a == b:
+        return None
+    for narrow, wide in ((a, b), (b, a)):
+        if NARROWER_THAN.get(narrow) == wide:
+            return wide
+        if wide == "other_stated" and narrow in RELATIONSHIP_TYPES and narrow not in STATES_NO_RELATION:
+            return wide
+    return None
+
+
 VOCABULARY_INSTRUCTION = (
     "Network edges only: subject and object must each be a NAMED person, organization, "
     "publication (book, article, study, journal), law, event or programme, and set "
