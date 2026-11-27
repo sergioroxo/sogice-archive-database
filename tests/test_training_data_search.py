@@ -149,3 +149,25 @@ def test_load_items_takes_terms_and_curated_organisations(tmp_path):
     labels = [(i.kind, i.label) for i in tds.load_items(conn)]
     assert ("term", "Reparative Therapy") in labels and ("organization", "ENT_SEED") in labels
     assert all(label not in ("Ref", "Bound", "ENT_READER") for _, label in labels)
+
+
+def test_cache_keeps_documents_with_unicode_line_separators(tmp_path):
+    """A document text holding U+2028 or U+0085 is written raw to the cache and must load as one row."""
+    cache = tmp_path / "cache.jsonl"
+    text = "first line second line\x85third"
+    rows = [{"key": "count {\"query\": \"a\"}", "response": {"text": text}},
+            {"key": "count {\"query\": \"b\"}", "response": {"failed": "x"}}]
+    cache.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    api = tds.Api("https://api.example.org", "x", cache)
+    assert api.cache == {rows[0]["key"]: {"text": text}}
+
+
+def test_write_counts_with_a_concept_that_has_no_specific_label(tmp_path):
+    items = [item("Living Waters", owner="lw"), item("SSA", owner="ssa")]
+    results = {("lw", "Living Waters"): {"total": 5, "best_form": "Living Waters"},
+               ("ssa", "SSA"): {"total": 900, "best_form": "SSA"}}
+    samples = {"lw\tLiving Waters": [{"snippet": "a", "context": True}],
+               "ssa\tSSA": [{"snippet": "b", "context": False}]}
+    text = tds.write_counts(tmp_path, items, results, 10 ** 9, samples).read_text(encoding="utf-8")
+    assert "| term | Owner | C1 | 900 | 900.000 | 0 |" in text
+    assert "| Living Waters | en | Owner | C1 | 5 | `Living Waters` | 1 | 1.00 | yes |" in text

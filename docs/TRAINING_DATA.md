@@ -77,10 +77,26 @@ label's sampled documents with a word naming sexual orientation or gender
 identity near the match, in any of the archive's languages, the label
 itself left out. One request per label found (397, slurs left out).
 
-**Status, 27 Nov evening.** Ai2's service stopped answering (HTTP 503 on
-every route) at about 18:48, after 20 labels were sampled. The sample and
-the review sheet run as soon as it answers again; the shares and the
-sheet's figures will be added here.
+**Sample and sheet, 27-28 Nov (partial).** Ai2's service stopped answering
+(HTTP 503 on every route) at about 18:48 on 27 Nov, came back at about
+20:24, and went down again before the sample ended (00:15). Of the 397
+labels to sample, 330 were sampled (5,613 documents) and 67 failed. The
+failures include some of the most frequent labels ("conversion therapy",
+"ex-gay", "gender confusion", "gay cure") and acronyms (EX, CT, GATE), so
+these figures will change. The failed labels are retried, and the sheet
+rewritten, when the service answers again.
+
+- **Shares.** 313 labels have a share: 128 are specific (89 term labels
+  of 58 concepts, 39 names of 22 organisations). Below half, for example:
+  "aversion therapy" 0.15, SOCE 0.10, "born that way" 0.20. The service
+  returns only about 60 tokens around a match, so a share is
+  conservative; some translated forms fall below half on so short a
+  window ("thérapies de conversion" 0.25). The prevalence script below
+  reads 400 characters around the match in whole documents.
+- **Review sheet** (`data/reports/training-data/olmo-3-0625-32b-instruct/review-sheet.md`):
+  1,100 pages with an address. 810 are on 657 sites the archive does not
+  know; 277 are new pages on 124 sites it knows; 13 it already holds.
+  Another 581 documents have no address.
 
 ## How much of each corpus is SOGICE material
 

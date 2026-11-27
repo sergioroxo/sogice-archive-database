@@ -145,7 +145,11 @@ class Api:
         self.style = style
         self.cache: dict[str, dict] = {}
         if cache.exists():
-            for line in cache.read_text(encoding="utf-8").splitlines():
+            # split on newlines only: splitlines() also splits on U+2028, U+0085 and the like, which
+            # documents contain and the cache keeps as they are (ensure_ascii=False)
+            for line in cache.read_text(encoding="utf-8").split("\n"):
+                if not line:
+                    continue
                 row = json.loads(line)
                 if "failed" not in row["response"]:   # a failure is tried again on the next run
                     self.cache[row["key"]] = row["response"]
@@ -376,7 +380,7 @@ def write_counts(out: Path, items: list[Item], results: dict, total_tokens: int 
     for item in items:
         owners.setdefault(item.owner, item)
     for owner, item in sorted(owners.items(), key=lambda kv: (-specific_totals.get(kv[0], 0), -totals.get(kv[0], 0))):
-        spec = f"{specific_totals[owner]:,}" if samples is not None else ""
+        spec = f"{specific_totals.get(owner, 0):,}" if samples is not None else ""
         lines.append(f"| {item.kind} | {item.owner_label} | {item.notation} | {totals[owner]:,} | "
                      f"{per_b(totals[owner])} | {spec} |")
     lines += ["", "## By label", "",
