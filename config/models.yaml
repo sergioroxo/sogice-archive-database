@@ -124,7 +124,7 @@ roles:
     model: claude-opus-5-5   # Claude Code agents' answers replayed (scripts/claude_reader.py); a helper, never a reader of record
     description: Trial only, for comparison with the open-model readers
   trial_olmo31_32b:
-    model: olmo-3.1:32b-instruct  # manifest a16b6a5be6cf; Ai2, Apache 2.0, training data released; GGUF Q4_K_M (no MLX build), 19.5 GB; pulled 27 Nov (D35)
+    model: olmo-3.1:32b-instruct  # manifest a16b6a5be6cf; Ai2, Apache 2.0, training data released; GGUF Q4_K_M (no MLX build), 19.5 GB; failed 12 of 58 (docs/MODELS.md); pulled and removed 27 Nov (D35)
     description: Trial only
     seconds_per_1000_chars: 60  # it writes about 21 tokens a second here (the readers 46 and 70): with 15 a short source is stopped half read
   embedding:

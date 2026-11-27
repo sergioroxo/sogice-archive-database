@@ -701,10 +701,11 @@ it fails 12 checks against 5 and 2, paired with Qwen 7 against the current
 pair's 2, at four times the machine time. Its open training data is still
 useful in another way: the next section. The four long dev sources (about
 594,000 characters, roughly 6 to 8 more hours at its speed) were not read;
-the short-source result already decides. The model stays on the Mac
-Studio (19.5 GB) until Sérgio decides to keep or delete it; its trial role
-stays in `config/models.yaml` so the settings behind these figures are on
-record. Whether OLMo replaces a reader is Sérgio's decision.
+the short-source result already decides. Whether OLMo replaces a reader is
+Sérgio's decision. He had the model and the six scoring copies removed
+from the Mac Studio the same day (27 Nov; the readings stay in
+`data/scratch/olmo-trial/olmo-dev.db`); its trial role stays in
+`config/models.yaml` so the settings behind these figures are on record.
 
 ## OLMo's training data searched for the lexicon (26-27 November)
 
