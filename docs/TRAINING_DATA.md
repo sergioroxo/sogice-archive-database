@@ -1,0 +1,159 @@
+# Open training data and SOGICE material
+
+Sérgio's questions (D35, 26-27 Nov 2026): does the data open models are
+trained on hold SOGICE material, what could the archive add from it, and
+how much of each corpus can be taken to be about SOGICE? Nothing here is
+evidence: a page found in training data is a lead, and the archive fetches
+and preserves its own copy before anything is quoted. Every result, and
+every snippet of training data, stays under `data/reports/training-data/`
+and is never committed. Only public vocabulary is sent to the search
+services: the lexicon's term labels (not `reference` or `boundary`) and the
+names of the curated organisations. Never a person's name, never source
+text.
+
+## Searching it yourself
+
+All exact-phrase search, case-sensitive, no meaning search:
+
+- **infini-gram** (huggingface.co/spaces/liujch1998/infini-gram): pick a
+  corpus (OLMo 3's data, OLMo 2's, DCLM, Dolma, RedPajama, the Pile, C4),
+  count a phrase or read random documents that contain it (up to 10,000
+  tokens each, with the page's address). The OLMo 3 corpora allow one
+  phrase at a time.
+- **infini-gram mini** (infini-gram-mini.io): seven Common Crawl crawls of
+  2025 (about 2.4 to 3 billion documents each), DCLM and the Pile; the raw
+  web, not one model's training data.
+- **OLMoTrace** (playground.allenai.org): shows which phrases of an OLMo
+  answer occur verbatim in its training data, with those documents.
+
+Counts are occurrences, not documents, and differ by corpus and tokenizer
+("Restored Hope Network": 2,835 in OLMo 2's data, 651 in OLMo 3's).
+
+## OLMo 3's training data: counts and a review sheet
+
+
+Sérgio asked (D35) whether OLMo's training data holds SOGICE material and
+whether it could show what the archive lacks. The data is released but far
+too large to download (OLMo 3 32B: 4.66 trillion tokens), so
+`scripts/training_data_search.py` asks Ai2's infini-gram API, the service
+behind OLMoTrace (`training_data` in `config/models.yaml`). Only public
+vocabulary is sent: the lexicon's term labels (not `reference` or
+`boundary`) and the names of the curated organisations. Results stay under
+`data/reports/training-data/` and are never committed. Method agreed with
+Sérgio on 26 Nov: counts, then up to 20 random documents per specific
+label (no slurs), then a review sheet comparing each page's address with
+the archive's sources; ticked pages go to the source queue, and the
+archive fetches its own copy.
+
+**Counts** (exact, case-sensitive, each label in several case and spacing
+forms; about 3,800 requests):
+
+| | Labels | Found at least once |
+|---|---:|---:|
+| Term labels (258 concepts, 18 languages) | 538 | 343 (185 concepts) |
+| English term labels | 303 | 248 |
+| Other languages | 235 | 95 (Spanish 14 of 15, French 17 of 29; Hungarian 2 of 19, Greek 2 of 17) |
+| Organisation names (61 organisations) | 103 | 96 (58 organisations) |
+
+The data is mostly English web text, so non-English labels are often
+absent. Some core terms: "conversion therapy" about 289,000 occurrences,
+"ex-gay" 72,000, "reparative therapy" 56,000, "rapid onset gender
+dysphoria" 9,800, "sexual orientation change efforts" 8,300,
+"unwanted same-sex attraction" 2,700, "reintegrative therapy" 450.
+Three organisations never occur. Acronyms and everyday words swell some
+totals (SSA 16.6 million, mostly other meanings such as the US Social
+Security Administration; GATE, HUG), hence the next step.
+
+**Which labels are specific.** The API can count a label near other words
+(`count_cnf`), and the plan was to use that: the share of a label's
+occurrences within 100 tokens of "gay", "homosexual", "homosexuality" or
+"transgender". It does not work for this. Those words occur millions of
+times, the server then searches a subsample and extrapolates, and rare
+labels came out at 0 ("sexual orientation change efforts", "unwanted
+same-sex attraction", Restored Hope Network, IFTCC); with a larger
+subsample the first came out at 61,057, seven times its own count. The
+share is now measured on the document sample itself: the part of a
+label's sampled documents with a word naming sexual orientation or gender
+identity near the match, in any of the archive's languages, the label
+itself left out. One request per label found (397, slurs left out).
+
+**Status, 27 Nov evening.** Ai2's service stopped answering (HTTP 503 on
+every route) at about 18:48, after 20 labels were sampled. The sample and
+the review sheet run as soon as it answers again; the shares and the
+sheet's figures will be added here.
+
+## How much of each corpus is SOGICE material
+
+`scripts/training_data_prevalence.py` (Sérgio, 27 Nov) estimates, for each
+open corpus on the infini-gram API (`training_data` in
+`config/models.yaml`), how many documents are SOGICE material:
+
+1. Each label is counted in its case forms.
+2. For each label found (no slurs), 10 random documents containing it,
+   whole up to 10,000 tokens: one request per label.
+3. A label is specific when at least half of its sampled occurrences have
+   a word naming sexual orientation or gender identity within 400
+   characters (any of the archive's languages, the label itself left out).
+4. A sampled document is SOGICE-related when one of its specific labels
+   has such a word nearby. A document counts once however many specific
+   labels it holds: each occurrence weighs 1/M, M being the specific-label
+   occurrences in its document. A bootstrap gives a 95% range.
+
+It is a **lower bound**: SOGICE material that uses none of the lexicon's
+labels is not seen, nor are forms the lexicon lacks; it grows with the
+lexicon. Labels that are not specific (SSA, everyday words) are left out.
+The API returns a match apart from its neighbours and drops the space
+between them; the script puts it back. Common Crawl (infini-gram mini)
+takes 24 s per document there, so it gets counts only, as a reference for
+the raw web.
+
+Each sampled document is also kept once with its weak labels (the specific
+labels it holds, related or not) in `documents.jsonl`: a pool to annotate
+if a classifier is trained (next section).
+
+**Results:** the run of 27-28 Nov covers C4, the Pile, RedPajama, Dolma
+1.7, DCLM, OLMo 2's mix and one Common Crawl crawl (counts only); OLMo 3's
+index was down. Figures will be added here.
+
+## Toward a classifier
+
+Sérgio, 27 Nov: this work should later help find and label SOGICE content,
+including text that uses none of the lexicon's terms. What the archive
+already has, and what that implies:
+
+- **Labels.** The two readers and the two taggers already label text with
+  an instruction-tuned model (zero-shot, with definitions and examples):
+  every decision is recorded and can be undone. The review rulings and
+  Sérgio's weekly sample are the checked labels. A smaller model trained
+  on them is the fine-tuning idea already noted: narrow first (stance),
+  the readers kept independent.
+- **A document-level "is this SOGICE material?" classifier** needs
+  positives and negatives that the lexicon did not choose, or it only
+  relearns the lexicon. Positives: the archive's sources (curated, many
+  found by other means). Negatives: random documents of a corpus, and the
+  sample's unrelated documents (hard negatives such as aversion therapy for
+  alcohol). The weak labels in `documents.jsonl` are a pool to check, not
+  ground truth.
+- **A fast baseline first:** word 1- to 3-grams with TF-IDF and a logistic
+  regression (scikit-learn). It is interpretable: the n-grams it weighs
+  most that the lexicon lacks are candidate terms for Sérgio, never added
+  automatically. Then a multilingual encoder (XLM-R or mDeBERTa-v3; the
+  archive is not only English) fine-tuned on the Mac Studio.
+- **For prevalence:** run on random documents of a corpus, a classifier
+  measures what the lexicon misses, turning the lower bound into an
+  estimate with a known error.
+
+## Commands
+
+```bash
+.venv/bin/python scripts/training_data_search.py counts          # OLMo 3 (Ai2's service): counts
+.venv/bin/python scripts/training_data_search.py sample          # random documents per label found
+.venv/bin/python scripts/training_data_search.py sheet           # shares, counts.md, review-sheet.md
+.venv/bin/python scripts/training_data_search.py ticked SHEET.md > F && python -m archive queue-add --file F --origin olmo3-training-data
+.venv/bin/python scripts/training_data_prevalence.py run pile c4  # the estimate for named corpora
+.venv/bin/python scripts/training_data_prevalence.py run --all    # every corpus in the config
+.venv/bin/python scripts/training_data_prevalence.py report       # prevalence.md again
+```
+
+Requests are cached, so a step run again sends only what failed. A
+corpus whose service does not answer is skipped and can be run later.

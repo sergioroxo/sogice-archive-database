@@ -707,54 +707,13 @@ from the Mac Studio the same day (27 Nov; the readings stay in
 `data/scratch/olmo-trial/olmo-dev.db`); its trial role stays in
 `config/models.yaml` so the settings behind these figures are on record.
 
-## OLMo's training data searched for the lexicon (26-27 November)
+Not tried (Sérgio, 27 Nov: not needed now): OLMo 3.1 32B Think, the
+reasoning version (gpt-oss showed that a reader that must reason first
+spends its budget reasoning, and OLMo already writes 21 tokens a second),
+and `inkling-2-mini` from the Ollama library.
 
-Sérgio asked (D35) whether OLMo's training data holds SOGICE material and
-whether it could show what the archive lacks. The data is released but far
-too large to download (OLMo 3 32B: 4.66 trillion tokens), so
-`scripts/training_data_search.py` asks Ai2's infini-gram API, the service
-behind OLMoTrace (`training_data` in `config/models.yaml`). Only public
-vocabulary is sent: the lexicon's term labels (not `reference` or
-`boundary`) and the names of the curated organisations. Results stay under
-`data/reports/training-data/` and are never committed. Method agreed with
-Sérgio on 26 Nov: counts, then up to 20 random documents per specific
-label (no slurs), then a review sheet comparing each page's address with
-the archive's sources; ticked pages go to the source queue, and the
-archive fetches its own copy.
+## OLMo's training data (26-27 November)
 
-**Counts** (exact, case-sensitive, each label in several case and spacing
-forms; about 3,800 requests):
-
-| | Labels | Found at least once |
-|---|---:|---:|
-| Term labels (258 concepts, 18 languages) | 538 | 343 (185 concepts) |
-| English term labels | 303 | 248 |
-| Other languages | 235 | 95 (Spanish 14 of 15, French 17 of 29; Hungarian 2 of 19, Greek 2 of 17) |
-| Organisation names (61 organisations) | 103 | 96 (58 organisations) |
-
-The data is mostly English web text, so non-English labels are often
-absent. Some core terms: "conversion therapy" about 289,000 occurrences,
-"ex-gay" 72,000, "reparative therapy" 56,000, "rapid onset gender
-dysphoria" 9,800, "sexual orientation change efforts" 8,300,
-"unwanted same-sex attraction" 2,700, "reintegrative therapy" 450.
-Three organisations never occur. Acronyms and everyday words swell some
-totals (SSA 16.6 million, mostly other meanings such as the US Social
-Security Administration; GATE, HUG), hence the next step.
-
-**Which labels are specific.** The API can count a label near other words
-(`count_cnf`), and the plan was to use that: the share of a label's
-occurrences within 100 tokens of "gay", "homosexual", "homosexuality" or
-"transgender". It does not work for this. Those words occur millions of
-times, the server then searches a subsample and extrapolates, and rare
-labels came out at 0 ("sexual orientation change efforts", "unwanted
-same-sex attraction", Restored Hope Network, IFTCC); with a larger
-subsample the first came out at 61,057, seven times its own count. The
-share is now measured on the document sample itself: the part of a
-label's sampled documents with a word naming sexual orientation or gender
-identity near the match, in any of the archive's languages, the label
-itself left out. One request per label found (397, slurs left out).
-
-**Status, 27 Nov evening.** Ai2's service stopped answering (HTTP 503 on
-every route) at about 18:48, after 20 labels were sampled. The sample and
-the review sheet run as soon as it answers again; the shares and the
-sheet's figures will be added here.
+OLMo's training data, and other open corpora, searched for the lexicon's
+terms, and an estimate of how much of each is SOGICE material:
+`docs/TRAINING_DATA.md`.

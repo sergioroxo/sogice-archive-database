@@ -134,10 +134,15 @@ def load_items(conn: sqlite3.Connection) -> list[Item]:
 
 
 class Api:
-    """The infini-gram API with a cache, a pause between requests and one retry."""
+    """The infini-gram API with a cache, a pause between requests and one retry.
 
-    def __init__(self, service: str, index: str, cache: Path, dry_run: bool = False):
+    Two request styles: Ai2's (``ai2``: POST {service}/{index}/{route}, the service behind OLMoTrace) and
+    the original infini-gram's (``infini-gram``, also infini-gram mini: POST {service}/ with the index and
+    the query type in the body; an ``error`` key in the reply is a failure)."""
+
+    def __init__(self, service: str, index: str, cache: Path, dry_run: bool = False, style: str = "ai2"):
         self.service, self.index, self.cache_path, self.dry_run = service.rstrip("/"), index, cache, dry_run
+        self.style = style
         self.cache: dict[str, dict] = {}
         if cache.exists():
             for line in cache.read_text(encoding="utf-8").splitlines():
@@ -159,13 +164,21 @@ class Api:
             wait = self._last + PAUSE - time.monotonic()
             if wait > 0:
                 time.sleep(wait)
-            request = urllib.request.Request(f"{self.service}/{self.index}/{route}",
-                                             data=json.dumps(body).encode("utf-8"), method="POST",
+            if self.style == "ai2":
+                url, data = f"{self.service}/{self.index}/{route}", body
+            else:
+                url, data = self.service + "/", {"index": self.index, "query_type": route, **body}
+            request = urllib.request.Request(url, data=json.dumps(data).encode("utf-8"), method="POST",
                                              headers={"Content-Type": "application/json",
                                                       "User-Agent": USER_AGENT})
             try:
                 with urllib.request.urlopen(request, timeout=300) as reply:
                     response = json.loads(reply.read().decode("utf-8"))
+                if isinstance(response, dict) and "error" in response:
+                    response = {"failed": f"error: {response['error']}"[:500]}
+                    if attempt == 1:
+                        time.sleep(5)
+                    continue
                 break
             except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
                 response = {"failed": f"{type(exc).__name__}: {exc}"}
