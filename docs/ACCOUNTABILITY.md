@@ -31,6 +31,7 @@ hard. This page explains how.
 | `confirmed` by rule | a software rule read a stated role or an amendment's author from the words of the source (`archive/rules.py`) | "Stated role" / "Stated authorship" (with the line it rests on) |
 | `researcher_verified` (evidence state) | Sérgio checked it | "Checked by the researcher" |
 | credit line (`rule:credits/v1`) | software found the source crediting itself to someone ("Adapted with permission from …"), a fixed phrase list; the name is cut from the line (`docs/CREDITS.md`) | "The source credits …" (with the line) |
+| note (`rule:notes/v1`) | software followed a note marker after a reader's statement ("…isn't.[3]") to the note it points at, only where the source's note list checks out; the work is named as the note writes it (`docs/CREDITS.md`) | "The source cites …, in its note to this statement" (with the note) |
 
 Agreement is not proof. The test set showed both models making the *same*
 mistakes in the same places (see below), so two readers agreeing raises

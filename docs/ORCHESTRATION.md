@@ -1129,8 +1129,15 @@ packets by three sessions in 8½ minutes each. Projection for English:
    archive 471 lines in 312 sources; a fresh hand check of 40: 39 credit
    lines, names right in 34). Found on the way: `archive authors` had not
    run on the 74 glossaries, so own_voice could not apply there; run it
-   before reconciling. Not built: the third week-1 miss, a note marker
-   ("[3]") pointing at the article a statement came from (a follow-up).
+   before reconciling. The third week-1 miss, a note marker ("[3]")
+   pointing at the article a statement came from: **built and measured
+   27 Nov, waiting for his adoption** (branch `claude/stoic-bose-62a03f`,
+   on top of the branch above): rule notes/v1 (`docs/CREDITS.md`, "Note
+   markers"; `archive notes`: a located usage per note, a `cites` relation
+   to the work it names, the statements named in its decisions; only where
+   the source's note list checks out). Dev nothing to record; the 74
+   glossaries 382 notes in 5 sources for 417 statements, the week-1 "[3]"
+   among them; hand checks 95 of 95 notes right.
    From week 2 each item links the page, its Wayback copy and the text
    held (Sérgio: "we need to have the links and access to the files").
    From week 2, one item he already ruled on comes back unannounced,
