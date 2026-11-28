@@ -14,6 +14,7 @@ run.
 
 Contents:
 
+0. Now: priorities (updated as steps land)
 1. How to use this document
 2. System map
 3. Review (16 November)
@@ -24,6 +25,59 @@ Contents:
 8. Risks
 
 ---
+
+## Now: priorities (28 November 2026)
+
+Kept by the orchestrating session; update it whenever a step lands, so
+nothing waits unseen. Sérgio asked on 28 Nov for the priorities to be set
+from the whole picture. The critical path: **G2** (4 Dec: demo set and
+pilot read, tagged, checked) → **G3** (18 Dec: demo set reviewed, first
+error rates) → **G5** (15 Jan: release v0) → the demo (31 Mar).
+
+**1. Running: the Mac Studio, no action unless a step fails.** The pilot-v1
+reading until about 09:00 on 29 Nov. Then wave 1, one job under the lock
+(`data/scratch/wave1/run.sh`, log `data/reports/wave1-2026-11-28.log`):
+`authors` → `reconcile --all` (v4) → the demo set read (about 30 Nov
+midday) → `credits --read` → `notes --read` → `match` → stance, tagging
+and the check for the demo set (about 2 Dec), then for the pilot (about
+3 Dec). Check with `python -m archive read --status` and the log's
+`rc=` lines.
+
+**2. Next, in this order.**
+
+| # | When | Who | What | Why now |
+|---|---|---|---|---|
+| a | demo set read (~30 Nov) | Claude session | The difficulties report and 30 random statements of wave 1 (S3 step 4) | A reading failure found before tagging costs hours, not days |
+| b | now | Sérgio | Review `docs/CODEBOOK.md` (about 1–2 h) | It blocks the pilot's recall audit (S17 step 3), the reason the pilot is read |
+| c | demo set tagged (~2 Dec) | Claude sessions | Review the demo set's whole queue (`review prepare`, `/review-queue`; about 35 session hours), the agreed-tag sample (50 per kind, D4), a weekly-sample stratum for credit and note records | G3 |
+| d | by G3 | Sérgio | The error limit per kind for the demo (proposed 10%: a kind above it is not shown) | The demo's quality rule |
+| e | weekly | Sérgio | The weekly sample (30–50 decisions), from the demo set first | Accountability |
+| f | now | Sérgio's yes, then a Claude session | Push this branch and open a pull request to `main` | About two weeks of work exist only on a local branch |
+
+**3. Short decisions waiting for Sérgio.**
+
+- Acronym sheet 2: 4 open items and part E
+  (`data/review/researcher/acronyms-02-2026-11-26.md`).
+- OLMo 3.1 32B: not a candidate to replace a reader (fails 12 of 58
+  checks alone, 4 times slower); close the reader trial (D35 a). Its
+  training-data review sheet (1,100 pages, 810 on sites the archive does
+  not know): queue any for preservation?
+- The 175 new URLs from the country spreadsheet
+  (`data/scratch/xlsx/new-urls.txt`): preserve them (a download)?
+- Privacy (D33): one podcast guest's name, already on `main`, and two
+  test-set keys that carry first names.
+- The Ollama server: keep 0.40.12 through the demo set and the pilot, so
+  the two sets are read alike; restart and decide the app's updates before
+  the bulk run.
+- tag-v6 (counter-sermons as ruled on 28 Nov): decide after the demo
+  review shows how many the taggers miss.
+
+**4. Parked, written down so it is not lost.** Non-English glossaries
+(62) and Portuguese and Spanish reading, after English; the UNHCR and IOM
+multilingual glossaries (to fetch); the unpreserved Oogachaga, .odt and
+.xlsx sources; 3 OCR copies still poor; functions from the lexicon (D23);
+embeddings (S9); Sanity after the demo (D8); the bulk review queue (D20)
+after the demo; fine-tuning on review rulings, later and narrow.
 
 ## 1. How to use this document
 
