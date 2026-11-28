@@ -127,3 +127,31 @@ def test_infini_gram_style_sends_index_and_query_type_and_an_error_fails(tmp_pat
     reply = api.post("count", {"query": "x"})
     assert "failed" in reply and len(sent) == 2
     assert sent[0] == ("https://api.example.org/", {"index": "v4_x", "query_type": "count", "query": "x"})
+
+
+def test_change_effort_items_take_every_label_of_a_matching_concept():
+    items = [item("Conversion Therapy", "ct"), item("Konversionstherapie", "ct"), item("Stonewall", "sw"),
+             item("Sexual Preference", "sp"), tds.Item("organization", "ex", "Exodus", "Exodus International", "", "organization")]
+    assert [i.label for i in tdp.change_effort_items(items)] == ["Conversion Therapy", "Konversionstherapie"]
+    assert tdp.CHANGE_EFFORT.search("pray the gay away") and tdp.CHANGE_EFFORT.search("SOCE")
+    assert not tdp.CHANGE_EFFORT.search("socket") and not tdp.CHANGE_EFFORT.search("Gender Dysphoria")
+
+
+def test_report_shows_an_unavailable_corpus_and_one_without_addresses(tmp_path):
+    from archive import db
+    conn = db.connect(tmp_path / "a.db")
+    db.init_db(conn)
+    conn.close()
+    for name, row in {
+            "down": {"corpus": "down", "label": "Down", "tokens": 5, "unavailable": "HTTPError: HTTP Error 500"},
+            "pile": {"corpus": "pile", "label": "Pile", "tokens": 10, "documents": 1000, "labels_found": 3,
+                     "labels": 4, "specific_labels": 2, "related_documents": 10.0, "range": [5.0, 15.0],
+                     "related_urls": [], "by_owner": {"Stonewall": 8.0, "Ex-Gay": 2.0},
+                     "change_efforts": {"specific_labels": 1, "related_documents": 2.0, "range": [1.0, 3.0],
+                                        "by_owner": {"Ex-Gay": 2.0}}}}.items():
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "estimate.json").write_text(json.dumps(row), encoding="utf-8")
+    text = tdp.report(tmp_path, tmp_path / "a.db").read_text(encoding="utf-8")
+    assert "| Down | 5 | ? | unavailable: HTTPError: HTTP Error 500 |" in text
+    assert "| Pile | 10 | 1,000 | 3 of 4 | 2 | 10 (5-15) | 10,000 | 2 (1-3) | 2,000 | no addresses |" in text
+    assert "- **Pile**: Ex-Gay 2" in text
