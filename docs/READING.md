@@ -208,6 +208,9 @@ python -m archive stance --testset --split dev         # the stance pass: both m
 python -m archive stance --sources-file F --rule-only   # the rule again on stored answers, no model
 python -m archive review prepare                       # the review queue (docs/REVIEW.md)
 python -m archive read --db data/scratch/copy.db --testset --model-role audit --again   # try the 31B on a copy
+python -m archive reconcile --db data/scratch/copy.db --testset --roles trial_x reading_second   # pair a trial reader (copies only)
+python scripts/solo_copy.py --db data/scratch/copy.db --model M --prompt read-v4 --rules --out data/scratch/solo.db   # one reader alone
+python scripts/solo_copy.py --db data/scratch/copy.db --model M --with M2 --prompt read-v4 --rules --out data/scratch/pair.db   # a pair, others hidden
 python scripts/probe_reader.py --chunk-chars 1600      # compare variants; writes nothing
 ```
 

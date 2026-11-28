@@ -23,6 +23,74 @@ review:
   model: claude-opus-5-5
   prompt: review-v3
 
+# Training data searched for the lexicon's terms (scripts/training_data_search.py, D35). Ai2's infini-gram
+# API, the service behind OLMoTrace; nothing is downloaded. The OLMo 3 index covers the pre- and
+# mid-training data of OLMo 3 32B (4,655,983,505,586 tokens on 26 Nov 2026), which OLMo 3.1 32B shares.
+training_data:
+  olmo31_32b:
+    service: https://infinigram-api.allen.ai
+    index: olmo-3-0625-32b-instruct
+    style: ai2
+    forms: spaced             # a BPE tokenizer: a word after a space is another token
+  # Open training corpora on the original infini-gram API, for the prevalence estimate
+  # (scripts/training_data_prevalence.py). Document counts from the API's documentation, 27 Nov 2026.
+  olmo3_32b_think:
+    service: https://api.infini-gram.io
+    index: v4_olmo-3-32b-think_olmo2   # OLMo 3 32B Think: pre-, mid- and post-training, 6.1T tokens
+    style: infini-gram
+    forms: spaced
+    label: OLMo 3 32B Think
+  olmo2_mix:
+    service: https://api.infini-gram.io
+    index: v4_olmo-mix-1124_llama
+    style: infini-gram
+    forms: plain              # Llama-2 tokenizer: a query starts at a word
+    documents: 3081440534
+    label: OLMo 2 pretraining mix (olmo-mix-1124)
+  dclm:
+    service: https://api.infini-gram.io
+    index: v4_dclm-baseline_llama
+    style: infini-gram
+    forms: plain
+    documents: 2948096911
+    label: DCLM-baseline
+  dolma17:
+    service: https://api.infini-gram.io
+    index: v4_dolma-v1_7_llama
+    style: infini-gram
+    forms: plain
+    documents: 3403336408
+    label: Dolma 1.7 (OLMo 1.7)
+  redpajama:
+    service: https://api.infini-gram.io
+    index: v4_rpj_llama_s4
+    style: infini-gram
+    forms: plain
+    documents: 931361530
+    label: RedPajama
+  pile:
+    service: https://api.infini-gram.io
+    index: v4_piletrain_llama
+    style: infini-gram
+    forms: plain
+    documents: 210607728
+    label: The Pile (train)
+  c4:
+    service: https://api.infini-gram.io
+    index: v4_c4train_llama
+    style: infini-gram
+    forms: plain
+    documents: 364868892
+    label: C4 (train)
+  cc_2025_30:
+    service: https://api.infini-gram-mini.io
+    index: v2_cc-2025-30      # infini-gram mini; byte strings, not tokens
+    style: infini-gram
+    forms: plain
+    documents: 2422580507
+    sample: false             # 24 s per document: counts only, a reference for the raw web
+    label: Common Crawl, July 2025 (not training data)
+
 roles:
   reading:
     model: gemma4:31b-mlx    # digest 637cc0ff1570; chosen by Sérgio 10 Nov (12B failed 15 test expectations, 31B 3)
@@ -115,6 +183,10 @@ roles:
   trial_claude:
     model: claude-opus-5-5   # Claude Code agents' answers replayed (scripts/claude_reader.py); a helper, never a reader of record
     description: Trial only, for comparison with the open-model readers
+  trial_olmo31_32b:
+    model: olmo-3.1:32b-instruct  # manifest a16b6a5be6cf; Ai2, Apache 2.0, training data released; GGUF Q4_K_M (no MLX build), 19.5 GB; failed 12 of 58 (docs/MODELS.md); pulled and removed 27 Nov (D35)
+    description: Trial only
+    seconds_per_1000_chars: 60  # it writes about 21 tokens a second here (the readers 46 and 70): with 15 a short source is stopped half read
   embedding:
     model: embeddinggemma-2:740m  # digest 969600645b52
     description: Search and attachment suggestions only, never evidence

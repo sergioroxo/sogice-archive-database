@@ -791,6 +791,10 @@ def cmd_definitions(args: argparse.Namespace) -> int:
 def cmd_reconcile(args: argparse.Namespace) -> int:
     from . import reconcile
     from .config import load_models_config
+    if tuple(args.roles) != ("reading", "reading_second") and not args.report_only \
+            and Path(args.db).resolve() == paths.database_path().resolve():
+        print("other reading roles only on a copy of the database (--db data/scratch/…)", file=sys.stderr)
+        return 2
     conn = db.connect(args.db)
     db.init_db(conn)
     conn.execute("PRAGMA busy_timeout = 30000")
@@ -806,7 +810,7 @@ def cmd_reconcile(args: argparse.Namespace) -> int:
     sources = sorted({keeper(conn, s) for s in sources})
     if sources and not args.report_only:
         cfg = load_models_config()
-        primary, second = cfg.model_for("reading"), cfg.model_for("reading_second")
+        primary, second = cfg.model_for(args.roles[0]), cfg.model_for(args.roles[1])
         print(json.dumps(reconcile.reconcile(conn, sources, primary_model=primary, models=[primary, second]), indent=1))
         if not args.no_rules:   # the software rules on relations (archive/rules.py)
             from . import rules
@@ -1090,6 +1094,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--all", action="store_true", help="every source with a reading")
     p.add_argument("--report-only", action="store_true", help="write the difficulties report, change nothing")
     p.add_argument("--no-rules", action="store_true", help="compare the readings only; skip the relation rules")
+    p.add_argument("--roles", nargs=2, metavar=("FIRST", "SECOND"), default=["reading", "reading_second"],
+                   help="the two reading roles to compare, the first as primary; other roles only on a copy "
+                        "(a reader trial: --roles trial_… reading_second --db data/scratch/…)")
     p.set_defaults(func=cmd_reconcile)
 
     p = sub.add_parser("tag", help="two taggers label the readers' statements and mark excerpts; then compare")

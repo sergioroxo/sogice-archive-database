@@ -640,3 +640,80 @@ flips, so quick). Machine time for the English corpus: about 58 h for the
 (`docs/ORCHESTRATION.md`, S3) and 425 h for tagging. The registry note is not worth
 adding. The coded statements it misses are in an automatic transcript
 of a podcast, where the speaker's side is already plain from the text.
+
+## OLMo 3.1 32B as a reader (27 November)
+
+D35 (a): OLMo 3.1 32B Instruct is Ai2's open model (Apache 2.0, with its
+training data, code and papers released). It was tried as a reader the way
+the other readers were: prompt read-v4, the reading settings, the 14
+sources of the 13 short dev entries (110,195 characters), in a copy of the
+database (`data/scratch/olmo-trial/`), model jobs through
+`scripts/ms_job.sh`. Ollama has only a GGUF build (Q4_K_M, 19.5 GB; the
+readers run MLX builds). Every run recorded the server version (0.40.12).
+Its trial role allows 60 s per 1,000 characters: at the readers' 15, a
+short source was stopped half read.
+
+Each reading was scored alone and in pairs, all built the same way from
+the same copy (`scripts/solo_copy.py --rules`, with `--with` for a pair:
+the two are reconciled, every other reader hidden, then the relation
+rules). Stance pass not run; the same for every copy. 67 expectations on
+these entries, 9 of them judged (not judged here), so 58 automatic.
+
+| Reading | Automatic (58) failed | Quotes located | Speaker named (located statements) | s per 1,000 chars | Tokens per s | English corpus (192.5 M chars) |
+|---|---:|---:|---:|---:|---:|---:|
+| 31B alone | 5 | 99.7% | 99.2% | 12.0 | 53 | ≈ 640 h |
+| Qwen 3.8 27B alone | 2 | 99.8% | 99.2% | 11.5 | 77 | ≈ 615 h |
+| OLMo 3.1 32B alone | 12 | 89.0% | 86.3% | 48.4 | 21 | ≈ 2,590 h |
+| 31B + Qwen (the readers of record) | 2 | | | | | |
+| OLMo + Qwen | 7 | | | | | |
+| 31B + OLMo | 5 | | | | | |
+
+Corpus hours at the short-page rate, as in the 10 November table; long
+sources cost less per character, so all three are high, but the ratio
+holds: OLMo needs about four times either reader's time.
+
+What goes wrong with OLMo:
+
+- **It copies carelessly.** 109 of its 990 quotes could not be found in
+  the text (each reader: 2). Of the 109, 58 differ from the text only in
+  punctuation, 6 join two passages, 42 leave out or change words, and 3
+  are reworded. Nothing located is wrong (software stores the source's own
+  slice), but the statements behind the 109 are lost.
+- **It leaves the speaker open or decorates it.** 14% of its located
+  statements have no speaker ("unknown", "implied by context"), against
+  1% for each reader: Favier's words (France 24) and the Church in the
+  Cliff narration among them; a board member's words go to Exodus. Named
+  speakers carry roles in the name ("…, interviewee", "Stop The Ban
+  (publisher)").
+- **Testimony captions go to the website** (two on Stop the Ban), as
+  with the 12B and the Qwen 3.6 MoE on 10 November. The
+  campaign site's helpline notice goes to Justin, and Justin's account of
+  the exorcism is missed.
+- **Stances:** Benson's mixed position becomes criticism; Sterling, who
+  opposes the ban, is marked as criticising; Brookman's defence of
+  continued ministry goes to the outlet (Eternity) or is a paraphrase.
+
+It finds more relations (179 against 60 and 119), which the rules then
+sort; they were not judged.
+
+**What it means.** OLMo is not a candidate to replace either reader: alone
+it fails 12 checks against 5 and 2, paired with Qwen 7 against the current
+pair's 2, at four times the machine time. Its open training data is still
+useful in another way: the next section. The four long dev sources (about
+594,000 characters, roughly 6 to 8 more hours at its speed) were not read;
+the short-source result already decides. Whether OLMo replaces a reader is
+Sérgio's decision. He had the model and the six scoring copies removed
+from the Mac Studio the same day (27 Nov; the readings stay in
+`data/scratch/olmo-trial/olmo-dev.db`); its trial role stays in
+`config/models.yaml` so the settings behind these figures are on record.
+
+Not tried (Sérgio, 27 Nov: not needed now): OLMo 3.1 32B Think, the
+reasoning version (gpt-oss showed that a reader that must reason first
+spends its budget reasoning, and OLMo already writes 21 tokens a second),
+and `inkling-2-mini` from the Ollama library.
+
+## OLMo's training data (26-27 November)
+
+OLMo's training data, and other open corpora, searched for the lexicon's
+terms, and an estimate of how much of each is SOGICE material:
+`docs/TRAINING_DATA.md`.

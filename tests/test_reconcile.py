@@ -372,3 +372,27 @@ def test_v4_agrees_where_week_1_found_false_alarms_and_can_be_undone(conn):
     assert {r[0] for r in conn.execute("SELECT type FROM relation WHERE subject_label = 'Alan Chambers'")} == {
         "employed_by", "affiliated_with"}
     assert db.verify_decision_chain(conn).ok
+
+
+def test_cli_roles_pair_a_trial_reader_on_a_copy_only(conn, tmp_path, monkeypatch):
+    from archive import config, paths
+    from archive.__main__ import main
+    trial = dataclasses.replace(ROLE, name="trial_x", model="trial-model:3b")
+    read.read_sources(conn, FakeClient([first_reply()]), ROLE, [SID])
+    read.read_sources(conn, FakeClient([second_reply()]), SECOND, [SID])
+    read.read_sources(conn, FakeClient([first_reply()]), trial, [SID])
+    conn.commit()
+    cfg = tmp_path / "models.yaml"
+    cfg.write_text("ollama:\n  base_url: http://localhost:9999/\nroles:\n"
+                   f"  reading:\n    model: {ROLE.model}\n  reading_second:\n    model: {SECOND.model}\n"
+                   f"  trial_x:\n    model: {trial.model}\n  audit:\n    model: b:2\n"
+                   "  embedding:\n    model: c\n    dimensions: 256\n", encoding="utf-8")
+    monkeypatch.setenv(config.ENV_VAR, str(cfg))
+    monkeypatch.setenv("SOGICE_DATA_DIR", str(tmp_path))
+    real = paths.database_path()
+    real.write_bytes(b"")
+    assert main(["reconcile", "--db", str(real), "--source", SID, "--roles", "trial_x", "reading_second"]) == 2
+    copy = str(tmp_path / "a.db")
+    assert main(["reconcile", "--db", copy, "--source", SID, "--roles", "trial_x", "reading_second", "--no-rules"]) == 0
+    readers = {r["model"] for r in json.loads(assessment(conn, "We are closing", trial.model)["readers"])}
+    assert readers == {trial.model, SECOND.model}
