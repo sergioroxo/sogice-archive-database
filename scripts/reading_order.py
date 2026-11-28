@@ -56,6 +56,7 @@ def match_counts(conn: sqlite3.Connection) -> Counter:
     """Exact matches per passage (seed vocabulary and entity labels found by software)."""
     return Counter({row[0]: row[1] for row in conn.execute(
         "SELECT passage_id, COUNT(*) FROM usage WHERE found_by = 'exact_match' AND passage_id IS NOT NULL"
+        " AND (run_id IS NULL OR run_id NOT IN (SELECT id FROM run WHERE json_extract(inputs, '$.job') IN ('credits', 'notes')))"  # not credit lines or notes
         " AND review_state NOT IN ('rejected', 'superseded') GROUP BY passage_id")})
 
 

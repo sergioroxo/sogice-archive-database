@@ -30,6 +30,8 @@ hard. This page explains how.
 | `confirmed` (review state) | a reviewer (Claude, `/review-queue`) ruled on a disputed or held record, on a quote from the source | "Reviewed" (with the reviewer's reason) |
 | `confirmed` by rule | a software rule read a stated role or an amendment's author from the words of the source (`archive/rules.py`) | "Stated role" / "Stated authorship" (with the line it rests on) |
 | `researcher_verified` (evidence state) | Sérgio checked it | "Checked by the researcher" |
+| credit line (`rule:credits/v1`) | software found the source crediting itself to someone ("Adapted with permission from …"), a fixed phrase list; the name is cut from the line (`docs/CREDITS.md`) | "The source credits …" (with the line) |
+| note (`rule:notes/v1`) | software followed a note marker after a reader's statement ("…isn't.[3]") to the note it points at, only where the source's note list checks out; the work is named as the note writes it (`docs/CREDITS.md`) | "The source cites …, in its note to this statement" (with the note) |
 
 Agreement is not proof. The test set showed both models making the *same*
 mistakes in the same places (see below), so two readers agreeing raises
@@ -193,6 +195,22 @@ Sérgio samples 30–50 AI decisions a week, including the reviewer's rulings,
 and has the final say on method changes. He works the packets the reviewer
 sends him, and the hard cases above are where his sample looks first. A researcher's decision is never undone by a
 later automatic step.
+
+From Sérgio's first weekly sample (24–26 November; `docs/REVIEW.md`, "Reconcile v4"):
+
+29. **A false alarm has a cost too.** All six disputes in his first sample
+    were the two readers saying one thing two ways: a name run together from
+    the site's address, a byline against its journal, a narrower relation
+    type against a broader one. On the 74 read glossaries such false alarms
+    were more than half of the statement disputes, each a review packet.
+    Teaching them to the comparison (reconcile v4) settles them by a recorded
+    rule, and costs something: in 3 of 35 relation agreements on the broader
+    type both readers were wrong, and that now stands where a reviewer would
+    have looked.
+30. **A step that never ran is a gap the rules cannot see.** The authors pass
+    had not been run on the glossaries, so the readers were never told the
+    byline and the own-voice rule had nothing to compare with. Checking that
+    every earlier step ran is part of checking a result.
 
 From Claude as a test reader (11 November):
 
