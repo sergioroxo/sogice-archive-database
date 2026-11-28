@@ -95,6 +95,13 @@ The model quotes; software locates. Models never compute offsets.
   but the tagging prompt says less until a tag-v6. ROGD-type claims are
   Anti-Trans/ROGD only. Recruitment Frame is direct address only. The 19
   actor types are frozen.
+- 28 Nov 2026: Sérgio's week-1 fixes adopted (he left the course of action
+  to the orchestrating session). Reconcile v4 settles four kinds of false
+  dispute: one name spelled two ways; the source's own words given to its
+  author or to its publisher; employed_by against affiliated_with; a type
+  against other_stated. Software also records credit lines (rule
+  `credits/v1`) and note markers (`notes/v1`), each as a located usage with
+  a `cites` relation. See `docs/REVIEW.md` and `docs/CREDITS.md`.
 - Releases: GitHub (code, static site); Zenodo or DataverseNO (dataset + DOI).
 - Target: working exhibition demo by 31 March 2027.
 

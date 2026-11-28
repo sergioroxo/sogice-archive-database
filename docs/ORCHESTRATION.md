@@ -767,10 +767,16 @@ languages, depending on the prompt).
    5.9 million characters, about 58.5 MS h. The 9 holdout sources are
    left out, so the holdout stays unseen for the next release's run
    (the whole demo set is reviewed by sessions that also tune).
-   `data/reports/demo-set.txt` is written. Its reading (`read --both`,
-   read-v4) was queued at 01:47 on 28 Nov through `ms_job.sh`, to start
-   when the pilot-v1 reading frees the lock (log
-   `data/reports/demo-set-read-2026-11-28.log`).
+   `data/reports/demo-set.txt` is written. **Wave 1 queued 28 Nov, 01:52**,
+   as one job through `ms_job.sh` that starts when the pilot-v1 reading
+   frees the lock (`data/scratch/wave1/run.sh`, log
+   `data/reports/wave1-2026-11-28.log`): `archive authors`, `archive
+   reconcile --all` (reconcile v4 on every reading, the pilot's included),
+   `read --both` of the demo set (its batches compared with v4),
+   `archive credits --read` and `archive notes --read`, then the rest of
+   G2: the stance pass, tagging and the check, the demo set first, then
+   pilot-v1. Expected: the demo set read by about 30 Nov midday, both
+   sets tagged and checked by about 3 Dec.
 4. Claude session: read the difficulties report and 30 random statements
    of wave 1. Any change of prompt or rule goes through section 6.
 5. Gate G1 (section 5): prompts frozen.
@@ -1150,8 +1156,9 @@ packets by three sessions in 8½ minutes each. Projection for English:
    against other stated); find credit lines ("adapted with permission
    from", "developed using the work of") by software across a whole
    source. Not chosen: leaving off-topic statements out of reading.
-   **Both built and measured 26 Nov, waiting for his adoption** (branch
-   `claude/week1-method-fixes-557d63`): reconcile v4 (`docs/REVIEW.md`,
+   **Both built and measured 26 Nov; adopted 28 Nov** (Sérgio left the
+   course of action to the orchestrating session; branch
+   `claude/week1-method-fixes-557d63`, merged): reconcile v4 (`docs/REVIEW.md`,
    "Reconcile v4"; all six week-1 disputes agree, the Mayo pair once its
    author is recorded; review packets on dev 452 → 422, on the 74 read
    glossaries 2,389 → 1,475) and the credit-line pass, rule credits/v1
@@ -1163,7 +1170,7 @@ packets by three sessions in 8½ minutes each. Projection for English:
    run on the 74 glossaries, so own_voice could not apply there; run it
    before reconciling. The third week-1 miss, a note marker ("[3]")
    pointing at the article a statement came from: **built and measured
-   27 Nov, waiting for his adoption** (branch `claude/stoic-bose-62a03f`,
+   27 Nov, adopted 28 Nov** (branch `claude/stoic-bose-62a03f`, merged,
    on top of the branch above): rule notes/v1 (`docs/CREDITS.md`, "Note
    markers"; `archive notes`: a located usage per note, a `cites` relation
    to the work it names, the statements named in its decisions; only where

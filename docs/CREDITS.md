@@ -1,8 +1,9 @@
 # Credit lines (rule credits/v1) and note markers (rule notes/v1)
 
 Built 26 November 2026, from Sérgio's week-1 sample. Code: `archive/credits.py`.
-Command: `python -m archive credits`. Adoption on the live archive is his call
-(`docs/ORCHESTRATION.md`, S6).
+Command: `python -m archive credits`. Adopted 28 Nov 2026 with reconcile v4 and
+the note markers (`docs/ORCHESTRATION.md`, S6); first run on every read source
+in wave 1.
 
 ## Why
 
@@ -59,7 +60,7 @@ Software only, no model, English first. Every passage of a source is searched
    trial they touched none. Credit records have no reader assessment, so they
    are not held and do not enter the review queue. The weekly sample
    (`scripts/weekly_sample.py`) does not draw them yet; adding a stratum for
-   them is a small change once Sérgio adopts the pass.
+   them is a small change, due now that the pass is adopted (28 Nov).
 
 The names are cut from what follows the phrase: from its first capitalised word
 or web address to the end of the sentence, split at commas, semicolons and
@@ -116,8 +117,8 @@ the whole text (the quote says which).
 ## Note markers (rule notes/v1)
 
 Built 27 November 2026, for the third week-1 miss. Code: `archive/notes.py`.
-Command: `python -m archive notes`. Not adopted: adoption on the live archive
-is Sérgio's call (`docs/ORCHESTRATION.md`, S6).
+Command: `python -m archive notes`. Adopted 28 Nov 2026 (`docs/ORCHESTRATION.md`,
+S6); first run on every read source in wave 1.
 
 ### Why
 
