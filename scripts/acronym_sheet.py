@@ -57,10 +57,20 @@ def _record_name(labels: dict, target: str) -> str:
     return next((n for n in names if not is_acronym(n)), names[0])
 
 
+_KEY_NAME = re.compile(r"acronyms-sheet-(\d+)\.json")
+
+
+def sheet_keys(folder: Path) -> list[Path]:
+    """The sheets' keys (acronyms-sheet-NN.json) in sheet order; Claude's rulings kept beside them
+    (acronyms-sheet-NN-claude.json) are not keys."""
+    keys = [p for p in (folder / "keys").glob("acronyms-sheet-*.json") if _KEY_NAME.fullmatch(p.name)]
+    return sorted(keys, key=lambda p: int(_KEY_NAME.fullmatch(p.name).group(1)))
+
+
 def earlier(folder: Path) -> dict:
     """memory key -> {sheet, date, answer, sources}: every item answered on an earlier sheet."""
     out = {}
-    for key_path in sorted((folder / "keys").glob("acronyms-sheet-*.json")):
+    for key_path in sheet_keys(folder):
         key = json.loads(key_path.read_text(encoding="utf-8"))
         sheet = folder / "researcher" / key["file"]
         if not sheet.exists():
@@ -447,8 +457,8 @@ def main(argv=None) -> int:
     try:
         if args.apply:
             return apply(conn, args.folder, args.apply, args.seeds)
-        keys = sorted((args.folder / "keys").glob("acronyms-sheet-*.json"))
-        sheet = len(keys) + 1
+        keys = sheet_keys(args.folder)
+        sheet = (int(_KEY_NAME.fullmatch(keys[-1].name).group(1)) if keys else 0) + 1
         for path in keys:   # a sheet answered but not applied would be drawn again: say so
             key = json.loads(path.read_text(encoding="utf-8"))
             if not key.get("applied") and (args.folder / "researcher" / key["file"]).exists():

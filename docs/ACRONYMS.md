@@ -173,8 +173,12 @@ The rulings are in `data/review/keys/acronyms-sheet-02-claude.json`. Part E, und
 - the German Medical Association.
 
 Found while drawing it:
-- **The draw stopped on Claude's rulings file.** The script's key glob (`acronyms-sheet-*.json`) also picks up `acronyms-sheet-01-claude.json`, which has no `file`. Sheet 2 was drawn from a copy of the folder without that file. Sheet 3 needs the glob fixed first.
-- **"&" and full stops in a label never match.** The pattern drops "&", and it allows no full stop between words. So "Christian Counseling & Educational Foundation" matches nothing, and neither does "U.S. Department of Health and Human Services". HHS is matched only as "United States …" (7 uses), though 71 sources write "U.S.".
+- **The draw stopped on Claude's rulings file.** The script's key glob (`acronyms-sheet-*.json`) also picks up `acronyms-sheet-01-claude.json`, which has no `file`. Sheet 2 was drawn from a copy of the folder without that file. **Fixed 27 Nov:** only `acronyms-sheet-NN.json` counts as a key, so sheet 3 can be drawn from `data/review` itself.
+- **"&" and full stops in a label never matched.** The pattern dropped "&", and it allowed no full stop between words. So "Christian Counseling & Educational Foundation" matched nothing, and neither did "U.S. Department of Health and Human Services". HHS was matched only as "United States …" (7 uses), though 71 sources write "U.S.". The "4 sources" for HHS under sheet 1 came from this. **Fixed 27 Nov:** where a label has "&" or a full stop between words, the text may have it too or leave it out, as with commas; nowhere else. "&" does not stand for "and": CCEF's name with "and" is a label of its own. A read-only dry run (the next `archive match` makes these):
+  - HHS: 115 more usages, 122 in all, in 70 sources (4 before);
+  - CCEF: 8 more, 61 in all, in 30 sources (26 before);
+  - names written as web addresses now match: Onderweg.nu (2 → 29 usages), AdamogEva.dk (0 → 7), Notthesamelove.com (1 → 2);
+  - P.A.T.H: 7 more, in the same 37 sources.
 - **One glossary counts as many sources.** Eight D items take most of their sources from one glossary: the Immigration and Refugee Board of Canada's SOGIESC list for interpreters, in about 20 language versions (WSW and SGL on sheet 1 were the same). Each version counts as a source, both on the sheet and in the rule that brings back declined items.
 
 ## Not done yet

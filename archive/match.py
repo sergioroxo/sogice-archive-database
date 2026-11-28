@@ -9,7 +9,9 @@ offsets, the passage language and the source date. Speaker and stance stay
 What counts as a match
 * the label's words in order, any case, separated by spaces, line or page
   breaks, hyphens or dashes ('ex-gay' = 'ex gay'); an apostrophe may stand
-  between word parts ("you're"); letters must be the same (no accent folding);
+  between word parts ("you're"); a comma, '&' or full stop only where the
+  label has one ('U.S. Department …', 'Counseling & Educational'), and it may
+  be left out; letters must be the same (no accent folding);
 * acronyms keep their capitals ('SSA', not 'ssa');
 * not inside a web address ('…/healing-homosexuality.html' is a link, not a use);
 * not inside a longer word, and not inside a longer match: when 'SSA' sits in
@@ -48,6 +50,7 @@ GATE_SOURCES = 3
 NOT_COUNTED = ("reference", "boundary")   # notations outside the change-effort vocabulary
 _SEPARATOR = r"(?:[\s\u00ad\-\u2010-\u2015_/]+|['\u2019])"
 _FOLD = {**{ord(c): "-" for c in "‐‑‒–—―−"}, **{ord(c): "'" for c in "‘’`´"}}
+_MARKS = {",": r"\s*,\s*", "&": r"\s*&\s*", ".": r"\.\s*"}   # allowed in the text only where the label has them
 
 
 @dataclass(frozen=True)
@@ -77,8 +80,10 @@ def tokens(label: str, case_sensitive: bool) -> list[str]:
 
 def label_pattern(spec: LabelSpec) -> re.Pattern:
     """Words as the label has them; between them a space, hyphen or the like. Where the label itself has a
-    comma or an apostrophe ("métodos, programas y terapias", "prattiċi ta' konverżjoni"), the text may have
-    it too, or not; nowhere else."""
+    comma, an ampersand, a full stop or an apostrophe between words ("métodos, programas y terapias",
+    "Christian Counseling & Educational Foundation", "U.S. Department", "Dr. …", "prattiċi ta' konverżjoni"),
+    the text may have it too, or not; nowhere else. "&" is not "and": a name written with "and" is its own
+    label."""
     text = unicodedata.normalize("NFKC", spec.label).translate(_FOLD)
     if not spec.case_sensitive:
         text = text.lower()
@@ -86,8 +91,9 @@ def label_pattern(spec: LabelSpec) -> re.Pattern:
     words, gaps = pieces[1::2], pieces[2:-1:2]
     parts = [re.escape(words[0])] if words else []
     for gap, word in zip(gaps, words[1:]):
-        if "," in gap:
-            parts.append(r"(?:\s*,\s*|" + _SEPARATOR + ")")
+        marks = "".join(_MARKS[ch] for ch in gap if ch in _MARKS)
+        if marks:                                        # the label's own marks, in its order
+            parts.append(r"(?:" + marks + "|" + _SEPARATOR + ")")
         elif "'" in gap and gap != "'":                  # "ta' konverżjoni"; "you're" stays one word
             parts.append(r"(?:['\u2019]\s*|" + _SEPARATOR + ")")
         else:
@@ -135,7 +141,8 @@ def eligible_labels(conn: sqlite3.Connection, rules: dict) -> tuple[list[LabelSp
             excluded.append({"label": label, "target": concept_id or entity_id, "reason": reason})
             continue
         spec = LabelSpec(label.strip(), concept_id, entity_id, acronym)
-        key = (tuple(tokens(spec.label, acronym)), acronym, spec.target)
+        pattern = label_pattern(spec)                   # "Dr. X" and "Dr X" differ: both are kept
+        key = (pattern.pattern, pattern.flags, spec.target)
         if key not in seen:
             seen.add(key)
             specs.append(spec)

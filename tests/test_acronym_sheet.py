@@ -96,6 +96,29 @@ def test_a_wrong_answer_stops_the_apply(conn, tmp_path):
     assert sheet.main(args + ["--apply", "1"]) == 2 and not list(seeds.iterdir())
 
 
+def test_claudes_rulings_file_beside_the_keys_is_not_a_sheet(conn, tmp_path):
+    for n in (1, 2, 3):
+        _source(conn, f"src_adf{n}", "The Alliance Defending Freedom (ADF) argued.")
+    acronyms.find_pairs(conn, log=lambda m: None)
+    acronyms.check(conn)
+    conn.commit()
+    folder, seeds = tmp_path / "review", tmp_path / "seeds"
+    seeds.mkdir()
+    args = ["--db", str(tmp_path / "a.db"), "--folder", str(folder), "--seeds", str(seeds)]
+    assert sheet.main(args) == 0
+    key = json.loads((folder / "keys" / "acronyms-sheet-01.json").read_text())
+    _answer(folder / "researcher" / key["file"], {key["items"][0]["n"]: "organisation"})
+    # Claude's rulings, kept beside the key as on 26 Nov: no "file", and not a sheet
+    (folder / "keys" / "acronyms-sheet-01-claude.json").write_text(json.dumps(
+        {"by": "Claude (test)", "on": "2026-11-26", "rulings": [{"n": 1, "answer": "organisation"}]}))
+    assert [p.name for p in sheet.sheet_keys(folder)] == ["acronyms-sheet-01.json"]
+    assert sheet.earlier(folder)                                # sheet 1's answer is still remembered
+    assert sheet.main(args) == 0                                # no KeyError: 'file'
+    assert (folder / "keys" / "acronyms-sheet-02.json").exists()
+    assert not (folder / "keys" / "acronyms-sheet-03.json").exists()   # numbered 2, not 3
+    assert json.loads((folder / "keys" / "acronyms-sheet-02.json").read_text())["sheet"] == 2
+
+
 def test_claude_pre_answers_the_sure_items_and_apply_records_which_answers_were_its(conn, tmp_path):
     for n in (1, 2):
         _source(conn, f"src_pt{n}", "A Associação ILGA Portugal disse.", [("ILGA", "org:ilga")])
