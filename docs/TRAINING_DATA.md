@@ -77,26 +77,28 @@ label's sampled documents with a word naming sexual orientation or gender
 identity near the match, in any of the archive's languages, the label
 itself left out. One request per label found (397, slurs left out).
 
-**Sample and sheet, 27-28 Nov (partial).** Ai2's service stopped answering
-(HTTP 503 on every route) at about 18:48 on 27 Nov, came back at about
-20:24, and went down again before the sample ended (00:15). Of the 397
-labels to sample, 330 were sampled (5,613 documents) and 67 failed. The
-failures include some of the most frequent labels ("conversion therapy",
-"ex-gay", "gender confusion", "gay cure") and acronyms (EX, CT, GATE), so
-these figures will change. The failed labels are retried, and the sheet
-rewritten, when the service answers again.
+**Sample and sheet, 27-28 Nov (partial).** Ai2's service has gone up and
+down since about 18:48 on 27 Nov (HTTP 503 on every route). Of the 397
+labels to sample, 355 are sampled (6,005 documents) and 42 still fail.
+The failures include "conversion therapy", "ex-gay", "gay cure", "shock
+therapy" and "casting out demons", and acronyms (EX, CT, GATE), so these
+figures will change. A job retries the failed labels whenever the service
+answers and then rewrites the sheet.
 
-- **Shares.** 313 labels have a share: 128 are specific (89 term labels
-  of 58 concepts, 39 names of 22 organisations). Below half, for example:
-  "aversion therapy" 0.15, SOCE 0.10, "born that way" 0.20. The service
-  returns only about 60 tokens around a match, so a share is
-  conservative; some translated forms fall below half on so short a
-  window ("thérapies de conversion" 0.25). The prevalence script below
-  reads 400 characters around the match in whole documents.
+- **Shares.** 333 labels have a share: 135 are specific (95 term labels
+  of 59 concepts, 40 names of 23 organisations). A label that names
+  orientation itself ("ex-gay", "gay cure") counts as specific without a
+  sample. Below half, for example: "aversion therapy" 0.15, SOCE 0.10,
+  "gender confusion" 0.30, "conversion treatment" 0.15 (but "conversion
+  therapies" 0.75). The service returns only about 60 tokens around a
+  match, so a share is conservative; some translated forms fall below
+  half on so short a window ("thérapies de conversion" 0.25). The
+  prevalence script below reads 400 characters around the match in whole
+  documents.
 - **Review sheet** (`data/reports/training-data/olmo-3-0625-32b-instruct/review-sheet.md`):
-  1,100 pages with an address. 810 are on 657 sites the archive does not
-  know; 277 are new pages on 124 sites it knows; 13 it already holds.
-  Another 581 documents have no address.
+  1,161 pages with an address. 859 are on 696 sites the archive does not
+  know; 289 are new pages on 127 sites it knows; 13 it already holds.
+  Another 642 documents have no address.
 
 ## How much of each corpus is SOGICE material
 
