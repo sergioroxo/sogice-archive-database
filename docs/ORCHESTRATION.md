@@ -1718,6 +1718,12 @@ November approved planning this before the bulk run.
 - Step 2 is drafted: `docs/CODEBOOK.md`, for Sérgio to review.
 - Intervals are built: `archive/stats.py`, used by
   `scripts/tagging_report.py`.
+- Step 4 began 28 Nov at 01:03 (G1 passed): `read --both --prompt
+  read-v4` on all 398 pilot-v1 sources through `scripts/ms_job.sh`,
+  English first, then Portuguese, Spanish and French (about 32 MS h).
+  The ids are in `data/scratch/pilot-v1/sources.txt`; the log is
+  `data/reports/pilot-v1-read-2026-11-28.log`. The stance pass, tagging
+  and the check follow.
 - Step 3 (audit packets and the audit report) waits until the codebook
   is reviewed, so that the answer format is his.
 
@@ -1957,6 +1963,14 @@ The critical path: **D1 and D4 → G1 → bulk run → G6**, and beside it
 **S14 (release selection) → S8, S10 → S13**, and beside both **S15**.
 The Mac Studio lane and the building lane do not wait for each other.
 S15 waits for other people: start it first.
+
+**28 November: G1 passed** (Sérgio). The open D5 items (the actor-type
+list, prayer script against conversion script, ROGD-Frame, Recruitment
+Frame against Pseudo-Diagnostic, the counter-sermon) are frozen as they
+are, beside the faith-practice boundaries he ruled on 26 Nov; a later
+ruling is a new tagging pass on stored readings. The same day the Mac
+Studio began G2's reading: pilot-v1 with both readers (S17 step 4), and a
+session began the demo-set shortlist for him (D2).
 
 ### Lanes that run in parallel
 
