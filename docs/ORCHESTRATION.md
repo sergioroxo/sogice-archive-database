@@ -68,7 +68,19 @@ and the check for the demo set (about 2 Dec), then for the pilot (about
   test-set keys that carry first names.
 - The Ollama server: keep 0.40.12 through the demo set and the pilot, so
   the two sets are read alike; restart and decide the app's updates before
-  the bulk run.
+  the bulk run. Two things to settle at that restart (seen 28 Nov):
+  - **Memory.** While a long section is read, the reader's memory climbs
+    past the Mac's 64 GB (102 GB in Activity Monitor, most of it
+    compressed). In one sample Gemma went from 35 to 45 GB in two minutes
+    with 0.1 GB left free, then fell back. Reading slows, and one request
+    failed (HTTP 500 at 08:37; the retry worked). See whether the restarted
+    server can cap its memory without changing the readings, and test it on
+    dev before the bulk run.
+  - **Two servers.** The jobs use a 0.40.12 server started on 17 Nov at
+    127.0.0.1 (request log `/private/tmp/ollama.log`). The app updated
+    itself to 0.40.19 at 00:56 on 28 Nov and runs its own idle server on
+    all interfaces. If the 0.40.12 server stops, jobs reach the newer one,
+    which each run records but which reads with another version.
 - tag-v6 (counter-sermons as ruled on 28 Nov): decide after the demo
   review shows how many the taggers miss.
 
