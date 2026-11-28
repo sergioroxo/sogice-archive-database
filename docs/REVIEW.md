@@ -40,7 +40,10 @@ reader"; they are not in the queue. Sérgio's weekly sample covers them.
    excerpts and new terms. A tag packet shows the statement, the label with
    its definition, what the mode means for that kind of tag, and the words
    the tagger gave; an excerpt packet shows the excerpt as marked, with the
-   definitions of all excerpt kinds.
+   definitions of all excerpt kinds. Since 28 Nov these are Sérgio's D5
+   rulings (`archive/check.py`): a prayer is a prayer script whoever is to
+   say it, and any affirming theology is a counter-sermon. Rule by them,
+   though the frozen tagging prompt still words both more narrowly.
    Which record and model is A or B is in `data/review/keys/`; the reviewer
    never opens it.
 2. In Claude Code, `/review-queue 40` takes the next 40 packets. For each,

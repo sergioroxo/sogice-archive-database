@@ -1,0 +1,121 @@
+{
+  "note": "Lists the taggers use beyond the Lexicon and ontology seeds (docs/TAGGING.md). The lists of tag_lists_2026-11-12.json (drafted by Claude on 12 Nov 2026 from Sérgio's decisions), with the 19 actor types frozen as they are (D5, 28 Nov), and two notes from Sérgio's D5 rulings shown above their lists: when a practice is shown (26 Nov) and which cluster a claim against trans identity takes (28 Nov). Practice definitions and three function definitions are his edits in lexicon_additions_2026-11-26_practices.json and lexicon_additions_2026-11-28_d5.json; the function definitions here are the same wording, used only where a definition is missing. Clusters are read from SOGICE_Ontology_v3.0.md (Part I) when seeded.",
+  "scheme_notes": {
+    "practice": "Tag a practice where the statement shows what is done. A kind or setting named without that ('religious therapies', 'pastoral help', 'church counselling offices', 'a ministry') is not a practice: the term tags record it. A line or heading of a list or worksheet ('2. Child abuse') is not tagged on its own: tag the statement that shows the method, and keep a script whole as an excerpt.",
+    "cluster": "A clinical or statistical claim used against trans identity or gender-affirming care (ROGD, social contagion, desistance figures, the Blanchard typology) is Anti-Trans/ROGD, not Pseudo-Science. Pseudo-Science is for such claims about sexual orientation or about change efforts in general."
+  },
+  "actor_types": [
+    {
+      "label": "leader or founder",
+      "kind": "person",
+      "definition": "Leads, directs, chairs, founded or sits on the board of an organisation, ministry or campaign."
+    },
+    {
+      "label": "therapist or counsellor",
+      "kind": "person",
+      "definition": "Psychotherapist, psychologist, counsellor, coach or other practitioner offering talking therapy or guidance."
+    },
+    {
+      "label": "pastor or clergy",
+      "kind": "person",
+      "definition": "Holds a religious office: pastor, priest, minister, elder, imam, rabbi."
+    },
+    {
+      "label": "went through change efforts",
+      "kind": "person",
+      "definition": "Says, or is said, to have gone through change efforts, including people who call themselves ex-gay or ex-trans, whether they now speak for or against them."
+    },
+    {
+      "label": "researcher",
+      "kind": "person",
+      "definition": "Academic, scientist, theologian or ethicist writing as a scholar, or the author of a study."
+    },
+    {
+      "label": "medical professional",
+      "kind": "person",
+      "definition": "Doctor, psychiatrist, nurse or other health professional."
+    },
+    {
+      "label": "politician or legislator",
+      "kind": "person",
+      "definition": "Member of a parliament, minister, rapporteur or elected official."
+    },
+    {
+      "label": "journalist",
+      "kind": "person",
+      "definition": "Reporter, editor, interviewer or presenter for a news outlet or programme."
+    },
+    {
+      "label": "activist or campaigner",
+      "kind": "person",
+      "definition": "Campaigns for or against change efforts or a ban, without a leading role in an organisation."
+    },
+    {
+      "label": "family member",
+      "kind": "person",
+      "definition": "Parent, spouse or relative speaking as such."
+    },
+    {
+      "label": "ministry",
+      "kind": "organisation",
+      "definition": "Religious ministry, outreach or support group offering help with sexuality or gender."
+    },
+    {
+      "label": "therapy practice",
+      "kind": "organisation",
+      "definition": "Clinic, practice or company offering therapy, counselling or coaching."
+    },
+    {
+      "label": "church or religious body",
+      "kind": "organisation",
+      "definition": "Church, denomination, parish, mosque, religious order or federation."
+    },
+    {
+      "label": "advocacy group",
+      "kind": "organisation",
+      "definition": "Campaign, charity or non-governmental organisation working for a cause."
+    },
+    {
+      "label": "professional body",
+      "kind": "organisation",
+      "definition": "Association or regulator of a profession (counsellors, psychologists, doctors)."
+    },
+    {
+      "label": "academic body",
+      "kind": "organisation",
+      "definition": "University, research institute or journal."
+    },
+    {
+      "label": "media outlet",
+      "kind": "organisation",
+      "definition": "Newspaper, broadcaster, magazine, news site or channel."
+    },
+    {
+      "label": "government or parliament",
+      "kind": "organisation",
+      "definition": "Government, ministry, parliament, committee, court or public agency."
+    },
+    {
+      "label": "political party",
+      "kind": "organisation",
+      "definition": "Political party or its group in a parliament."
+    }
+  ],
+  "function_definitions": {
+    "Slur": "A word used to insult LGBTQ+ people as a group or a person.",
+    "Euphemism": "A softer word that hides what a practice is or does, or what someone's orientation or identity is ('journey', 'wholeness', 'unwanted attraction', 'exploration', 'struggling with same-sex attraction').",
+    "Conspiracy": "Words that cast LGBTQ+ people, rights or institutions as a hidden, coordinated plot.",
+    "Pseudo-Diagnostic": "A made-up or discredited diagnosis or cause, clinical or spiritual, presented as fact ('father wound', 'gender confusion disorder', a demonic 'stronghold'), including a list of its signs or causes.",
+    "Identity-Policing": "Words that tell people how they may or may not name or express themselves (\"don't call yourself gay\").",
+    "Moral-Purity Frame": "Words that cast sexuality or gender in terms of purity, sin, holiness or cleanness.",
+    "Political Slogan": "A catchphrase used in a campaign (\"protect our children\", \"let us pray\").",
+    "Recruitment Frame": "Words that speak to the reader or listener as someone who needs change ('Are you struggling with same-sex attraction?', 'If you want freedom from…'). Words about other people are not this: 'struggling' said of others is Euphemism, and a list of signs or causes is Pseudo-Diagnostic.",
+    "Pastoral Rhetoric": "Caring, spiritual language that presents change efforts as love or help (\"walk alongside\", \"freedom in Christ\").",
+    "Promotional Recruitment": "A call to join, enrol, book, donate or get in touch with a programme or ministry.",
+    "Testimonial Marketing": "A personal story of change used to promote a programme, ministry or therapy.",
+    "Disinformation Narrative": "Not offered to the taggers: calling a narrative false is a ruling on truth, which the archive does not make (claims are attributed, never ruled true or false)."
+  },
+  "not_offered": [
+    "Disinformation Narrative"
+  ]
+}

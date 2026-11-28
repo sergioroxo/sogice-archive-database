@@ -151,6 +151,32 @@ Three-letter acronyms (ADF, AFA, HHS, LDS, LGB, MSM, SRS, CBT, CAH, ICD, SGL, WS
 
 Found on the way: the registry lists "Alliance for Therapeutic Choice and Scientific Integrity" as NARTH's *former* name. It is the name NARTH took later. **Decided 26 Nov (Sérgio): two linked organisations.** The name is retired from NARTH (`seeds/registry_additions_2026-11-26_narth.json`, `retire_variants`; the row stays, marked superseded), the Alliance keeps its own record, and the link rests on a located statement: Robert Bittner's brief to the Senate of Canada says NARTH "rebranded to the Alliance for Therapeutic Choice and Scientific Integrity" (relation `succeeded_by`, confirmed in his name). Matching was already sending the Alliance's name to the Alliance's own record.
 
+## Sheet 2 (26 November 2026)
+
+`data/review/researcher/acronyms-02-2026-11-26.md`, 60 items:
+- **A (25):** NCLR, WPATH, IFTCC and GIDS misspellings; Spanish and Italian wordings of LGBTI and GLBT; "same-gender-attracted" for SGA.
+- **B (0):** the Norwegian SSA, answered other, has not spread.
+- **C (15):** NARTH Institute, ILGA Asia, ILGA Mundo, and IFTCC's products and bodies.
+- **D (20):** for example STD, the Metropolitan Community Churches, EMDR, PAHO, NAMBLA, EHRC, ECHR and TGD.
+
+107 more wait for later sheets.
+
+Pre-answered by Claude on 26 November: 56 rulings filled in (40 high, 16 medium) and 4 left open (low). The four ask about:
+- a pejorative rewording of GID;
+- AMS, the Spanish for SSA, which part D cannot add to `term:ssa`;
+- ECHR, a treaty, which the sheet cannot record as a law;
+- gay-straight alliances, which are not identity or clinical words.
+
+The rulings are in `data/review/keys/acronyms-sheet-02-claude.json`. Part E, under the sheet, asks about three registry names with suggested answers; `--apply` does not read it:
+- "Department of Health and Human Services" without "U.S.";
+- the Magnus Hirschfeld Foundation;
+- the German Medical Association.
+
+Found while drawing it:
+- **The draw stopped on Claude's rulings file.** The script's key glob (`acronyms-sheet-*.json`) also picks up `acronyms-sheet-01-claude.json`, which has no `file`. Sheet 2 was drawn from a copy of the folder without that file. Sheet 3 needs the glob fixed first.
+- **"&" and full stops in a label never match.** The pattern drops "&", and it allows no full stop between words. So "Christian Counseling & Educational Foundation" matches nothing, and neither does "U.S. Department of Health and Human Services". HHS is matched only as "United States …" (7 uses), though 71 sources write "U.S.".
+- **One glossary counts as many sources.** Eight D items take most of their sources from one glossary: the Immigration and Refugee Board of Canada's SOGIESC list for interpreters, in about 20 language versions (WSW and SGL on sheet 1 were the same). Each version counts as a source, both on the sheet and in the rule that brings back declined items.
+
 ## Not done yet
 
 - **Other ways of spelling out:** "SSA stands for …", "SSA, or same-sex attraction" and "SSA – same-sex attraction" are not found yet. Nor is a full form that runs straight on into the next words in a glossary.

@@ -28,7 +28,8 @@ Load order: registry, tactics/practices/functions, lexicon, GOV.UK, glossary
    labels, which the matcher skips (``archive/match.py``) and nothing publishes, until a later file lists
    the wording under ``variants``. ``links`` maps concepts to an outside vocabulary's addresses (exactMatch,
    closeMatch, broadMatch, narrowMatch, relatedMatch; Homosaurus, D31); ``retire_labels`` marks a wrong label
-   superseded (the row stays).
+   superseded (the row stays); ``redefine`` (concept, definition, reason) replaces a definition, recorded as
+   the researcher's edit with the old wording (D5).
 7. ``registry_additions_<date>.json``  what the researcher added to the Entity Registry after v1.1 (D34,
    ``docs/ACRONYMS.md``): new organisations and new names of known ones (``load_registry_additions``).
 
@@ -54,6 +55,7 @@ from pathlib import Path
 from .db import canonical_json, record_decision, utc_now
 from .urls import short_hash
 
+RESEARCHER = "sergio"   # the actor of a researcher's decision, as in archive/researcher.py
 SEEDS = Path(__file__).resolve().parent.parent / "seeds"
 LANGUAGE_NAMES = {
     "english": "en", "norwegian": "no", "italian": "it", "french": "fr", "german": "de",
@@ -664,6 +666,24 @@ class SeedLoader:
                     "UPDATE concept_label SET review_state = 'superseded' WHERE concept_id = ? AND normalized_label = ?"
                     " AND review_state <> 'superseded'", (concept_id, normalized)).rowcount:
                 self.stats["labels_retired"] += 1
+        # Redefined: a definition the researcher rewrote (D5, 26 Nov 2026: where the practices divide). Recorded
+        # as the researcher's edit with the old wording, so it can be undone; loading the file again changes nothing.
+        for item in data.get("redefine", []):
+            concept_id = known(item["concept"], "redefine")
+            if not item.get("reason"):
+                raise ValueError(f"redefine {concept_id}: give the reason")
+            definition = " ".join(item["definition"].split())
+            old = self.conn.execute("SELECT definition, definition_source FROM concept WHERE id = ?",
+                                    (concept_id,)).fetchone()
+            if old[0] == definition:
+                continue
+            self.conn.execute("UPDATE concept SET definition = ?, definition_source = 'researcher' WHERE id = ?",
+                              (definition, concept_id))
+            record_decision(self.conn, actor_kind="researcher", actor_id=RESEARCHER, run_id=self.run_id,
+                            action="edit", target_table="concept", target_id=concept_id, reason=item["reason"],
+                            previous_state={"definition": old[0], "definition_source": old[1]},
+                            new_state={"definition": definition, "definition_source": "researcher"})
+            self.stats["definitions_changed"] += 1
 
     def load_registry_additions(self, data: dict) -> None:
         """``registry_additions_<date>.json``, what the researcher added to the Entity Registry after v1.1 (D34):

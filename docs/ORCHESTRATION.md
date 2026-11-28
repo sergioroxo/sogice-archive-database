@@ -546,7 +546,12 @@ lists: 19 actor types and the function definitions in
 `seeds/tag_lists_2026-11-12.json`, the 7 clusters from
 `seeds/SOGICE_Ontology_v3.0.md`; added by the first tagging run. Waiting
 for Sérgio: the actor-type list, the function definitions (drafted by
-Claude), the vocabulary boundaries the reviewers found unclear.
+Claude), the vocabulary boundaries the reviewers found unclear. **26
+Nov:** the faith-practice boundaries decided (D5): four definitions in
+`seeds/lexicon_additions_2026-11-26_practices.json` (key `redefine`,
+recorded as his edits) and a note above the practice list in
+`seeds/tag_lists_2026-11-26.json`, now `LISTS_SEED`; loaded into the
+archive. **28 Nov:** the rest of D5 decided: three function definitions (`seeds/lexicon_additions_2026-11-28_d5.json`), a note above the cluster list, rule `tags/v3` for the two script kinds, the excerpt definitions in `archive/check.py`, the actor types frozen. The tag lists are frozen for the bulk run.
 
 **Lexicon gaps (20 Nov).** Exact matching finds only wordings the
 lexicon holds; `scripts/lexicon_gaps.py` (no model, read-only, about a
@@ -1941,7 +1946,7 @@ section 7 (D20). None is assumed here.
 | Gate | What must be true | Target |
 |---|---|---|
 | G0 | Backup restores; job lock; trial copies sorted (S0) | 20 Nov |
-| G1 | Prompts frozen: D1 decided; tag-v4 and the actor rules measured and D4 decided; tag lists reviewed (D5) or frozen as they are; corpus selection built (S3 step 1); holdout run by a non-tuner (only its four entries of 12 November are unseen) | 27 Nov |
+| G1 | Prompts frozen: D1 decided; tag-v4 and the actor rules measured and D4 decided; tag lists reviewed (D5, decided 26 and 28 Nov) or frozen as they are; corpus selection built (S3 step 1); holdout run by a non-tuner (only its four entries of 12 November are unseen; done 21 Nov with the pipeline frozen on 19 Nov, `docs/TESTSET.md`; the D5 list changes of 26 and 28 Nov came after it) | 27 Nov |
 | G2 | Demo set read, tagged, checked; pilot-v1 drawn and read (S17, about 75 MS h) | 4 Dec |
 | G3 | Demo set reviewed; first weekly samples; error rates per kind; first pilot-v1 recall and precision (S17, week 2) | 18 Dec |
 | G4 | WebXR spike runs on the Quest with test-set data (S13 step 2) | 18 Dec |
@@ -2092,7 +2097,7 @@ Ordered by what they block. "Rec." is this session's recommendation.
 | D2 | Order of the bulk run and the demo set | (a) as queued; (b) demo set of about 300 sources first, then by match density | **(b)**; he picks from a software shortlist. 23 Nov (Sérgio): the glossaries and terminology sources go first of all, ahead of the demo set (`scripts/glossary_sources.py`; S2, S3) | G2 |
 | D3 | The checker | (a) Gemma 4 12B with check-v2, as proposed; (b) none | **(a), on practices and excerpts only** (its cluster flags were false alarms 10 times in 12) | S5 |
 | D4 | Adopt tag-v4 and the actor rules | After the numbers of S5 step 5 | The actor rules `actors/v2` are measured (S5 step 1: no right type lost, 155 wrong dropped, a 10% smaller held-tag load, agreement unchanged): adopt them alone now. tag-v4 is measured (S5 steps 2–3): 14% fewer packets and 123 tags ruled right now agreed, but 43 ruled right lost and 16 ruled wrong now agreed. The agreed-tag error rate is measured (step 4, blind, 50 each): tag-v3 10%, tag-v4 8%, no real difference. tag-v5 (tag-v4 with tag-v3's term lines, stricter Policy-Resistance and functions) measured 17 Nov: best of the three on practices, terms, dev expectations and queue size, same speed as tag-v4. **Decided 19 Nov (Sérgio left it to the orchestrator): tag-v5 with `actors/v2` frozen, the default of `archive tag`;** sample the agreed-tag error rate on the demo set, not dev again | G1 |
-| D5 | Vocabulary: the actor-type list; where Spiritual Healing, Deliverance and Pastoral Care divide; prayer script against conversion script; ROGD-Frame under two clusters; Recruitment Frame against Pseudo-Diagnostic; is affirming theology that never mentions change efforts a counter-sermon | His rulings, a sentence or two each | Rule on the three practice boundaries first (practices agree 43%); ROGD-Frame under one cluster for tagging, cross-referenced; counter-sermon only when it answers change efforts, as defined | G1 (or freeze as is) |
+| D5 | Vocabulary: the actor-type list; where Spiritual Healing, Deliverance and Pastoral Care divide; prayer script against conversion script; ROGD-Frame under two clusters; Recruitment Frame against Pseudo-Diagnostic; is affirming theology that never mentions change efforts a counter-sermon | **Decided 26 and 28 Nov** (`docs/TAGGING.md`, D5): practices divide by what is done, Exorcism by the source's word, a setting named without what is done is not a practice; a prayer is a prayer script (rule `tags/v3`); all affirming theology is a counter-sermon (applied in review; the tagging prompt says less until a tag-v6); ROGD-type claims are Anti-Trans/ROGD only; Recruitment Frame only for direct address; the 19 actor types frozen | – | G1 |
 | D6 | Own-voice rule in reconcile for author or publisher labels (78 disputes) | (a) build as in S4; (b) leave to review | **(a)**, measured on dev first | Review load |
 | D7 | Test set conflicts: the fr-p42 nested-quote rule; `fr-p42-no-authorship` against the amendment rule | His ruling on what the right reading is | The expectation follows the plan's test case (never ministry authorship); the amendment rule gets an exception for quoted wording | S16 |
 | D8 | Sanity for March | (a) Sanity now; (b) static catalogue for the demo, Sanity after | **(b)** | S11 |

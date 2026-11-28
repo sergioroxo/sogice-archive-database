@@ -155,6 +155,12 @@ def test_lists_are_seeded_once_and_follow_the_prompt(conn):
     assert "function: Euphemism" in vocab.tags and "activist or campaigner" in vocab.actors
     assert "Does it rename or reframe homosexuality" in vocab.text and "A softer word" in vocab.text
     assert vocab.sha256 != old.sha256
+    # D5 (26 Nov): one note under the practices' title, for all of them; the lists themselves are those of 12 Nov
+    practices = vocab.text.split("Practices:\n", 1)[1]
+    assert practices.startswith("Tag a practice where the statement shows what is done.")
+    assert "Tag a practice" not in vocab.text.split("Practices:", 1)[0]
+    clusters = vocab.text.split("Clusters (the kind of argument a statement makes or describes):\n", 1)[1]
+    assert clusters.startswith("A clinical or statistical claim used against trans identity")   # D5, 28 Nov
     # tag-v3 changes the wording, not the lists: actor types once per speaker, scare quotes, practices, clusters
     assert tag.vocabulary(conn, "tag-v3").sha256 == tag.vocabulary(conn, "tag-v2").sha256
     v3 = read.load_prompt("tag-v3").text
@@ -310,6 +316,31 @@ def test_compare_agrees_disputes_and_holds(conn):
     current = conn.execute("SELECT COUNT(*) FROM assessment WHERE current = 1 AND target_table = 'tag'").fetchone()[0]
     assert current == 10
     assert db.verify_decision_chain(conn).ok
+
+
+def test_a_text_kept_as_a_prayer_script_and_a_conversion_script_is_one_prayer_script(conn):   # tags/v3, D5
+    tag.tag_sources(conn, FakeClient([first_reply()]), FIRST, [SID], primary_model="reader-a", prompt=V1)
+    tag.tag_sources(conn, FakeClient([second_reply()]), SECOND, [SID], primary_model="reader-a", prompt=V1)
+    with conn:
+        conn.execute("UPDATE asset SET kind = CASE (SELECT model FROM run WHERE id = asset.run_id)"
+                     " WHEN 'tagger-a' THEN 'conversion_script' ELSE 'prayer_script' END WHERE kind = 'testimony'")
+    counts = tag.compare(conn, [SID], primary_model="tagger-a", second_model="tagger-b")["counts"]
+    assert counts["asset:two_readers_agree"] == 4 and "asset:one_reader" not in counts
+
+    def assets():
+        return dict(conn.execute("SELECT r.model || ':' || a.kind, a.review_state FROM asset a JOIN run r"
+                                 " ON r.id = a.run_id WHERE a.kind <> 'new_term'").fetchall())
+    assert assets() == {"tagger-a:conversion_script": "superseded", "tagger-b:prayer_script": "proposed"}
+    audit = conn.execute("SELECT d.actor_id, d.reason FROM decision d JOIN asset a ON a.id = d.target_id"
+                         " WHERE d.action = 'audit' AND a.kind = 'prayer_script'").fetchone()
+    assert audit["actor_id"] == tag.ACTOR_ID == "rule:tags/v3" and "a prayer is a prayer script" in audit["reason"]
+    differences = conn.execute("SELECT differences FROM assessment WHERE current = 1 AND target_table = 'asset'"
+                               " AND differences IS NOT NULL").fetchone()[0]
+    assert json.loads(differences)["kind"] == ["conversion_script", "prayer_script"]
+    with conn:                                     # other kinds still pair only with their own kind
+        conn.execute("UPDATE asset SET kind = 'course_structure' WHERE kind = 'conversion_script'")
+    counts = tag.compare(conn, [SID], primary_model="tagger-a", second_model="tagger-b")["counts"]
+    assert counts["asset:one_reader"] == 2 and counts["asset:two_readers_agree"] == 2   # only the new term
 
 
 def test_version_slice_needs_the_whole_span(conn):

@@ -236,6 +236,30 @@ def test_lexicon_additions_add_concepts_and_wordings(tmp_path, seeds_dir):
     conn.close()
 
 
+def test_a_researcher_redefinition_keeps_the_old_wording_in_its_decision(tmp_path, seeds_dir):
+    conn = db.connect(tmp_path / "d.db")
+    db.init_db(conn)
+    load_all(conn, seeds_dir)
+    assert conn.execute("SELECT definition FROM concept WHERE id = 'practice:deliverance'").fetchone()[0] == "Prayer."
+    (seeds_dir / "lexicon_additions_2026-11-26.json").write_text(json.dumps({"review_state": "confirmed", "redefine": [
+        {"concept": "practice:deliverance", "definition": "Casting out  spirits,\n under any name but exorcism.",
+         "reason": "D5: divide by what is done"}]}))
+    assert load_all(conn, seeds_dir)["stats"]["definitions_changed"] == 1
+    row = conn.execute("SELECT definition, definition_source FROM concept WHERE id = 'practice:deliverance'").fetchone()
+    assert tuple(row) == ("Casting out spirits, under any name but exorcism.", "researcher")
+    edit = conn.execute("SELECT * FROM decision WHERE target_id = 'practice:deliverance'").fetchone()
+    assert (edit["actor_kind"], edit["actor_id"], edit["action"]) == ("researcher", "sergio", "edit") and edit["run_id"]
+    assert json.loads(edit["previous_state"]) == {"definition": "Prayer.", "definition_source": "seed"}
+    assert "definitions_changed" not in load_all(conn, seeds_dir)["stats"]               # loading again changes nothing
+    assert conn.execute("SELECT COUNT(*) FROM decision WHERE target_id = 'practice:deliverance'").fetchone()[0] == 1
+    assert db.verify_decision_chain(conn).ok
+    (seeds_dir / "lexicon_additions_2026-11-27.json").write_text(json.dumps({"redefine": [
+        {"concept": "practice:deliverance", "definition": "Other."}]}))
+    with pytest.raises(ValueError, match="give the reason"):
+        load_all(conn, seeds_dir)
+    conn.close()
+
+
 def test_registry_additions_add_organisations_and_names(tmp_path, seeds_dir):
     conn = db.connect(tmp_path / "r.db")
     db.init_db(conn)
@@ -298,6 +322,8 @@ def test_the_real_lexicon_additions_load(tmp_path):
         for item in data.get("retire_labels", []):
             assert conn.execute("SELECT review_state FROM concept_label WHERE concept_id = ? AND normalized_label = ?",
                                 (item["concept"], normalize_label(item["label"]))).fetchone()[0] == "superseded"
+        for item in data.get("redefine", []):                                 # the last file's wording stands
+            assert conn.execute("SELECT definition_source FROM concept WHERE id = ?", (item["concept"],)).fetchone()[0] == "researcher"
         for item in data.get("held", []):                                     # held, unless a later file verified it
             assert conn.execute("SELECT review_state FROM concept_label WHERE concept_id = ? AND normalized_label = ?",
                                 (item["concept"], normalize_label(item["label"]))).fetchone()[0] in ("disputed", "confirmed")

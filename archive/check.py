@@ -51,14 +51,18 @@ TRIAL_SCHEMES = ("cluster", "practice", "tactic")
 MAX_WORDS_CHARS = 400
 CONTEXT_CHARS = 1500
 CONTEXT_PROMPTS = {"check-v2", "check-v3"}   # these prompts also show the source title and the passage around a statement
-EXCERPT_DEFINITIONS = {   # as in prompts/tag-v3.md
+# As in prompts/tag-v3.md, but for Sérgio's D5 rulings of 28 Nov 2026 (docs/TAGGING.md), which the checker and the
+# review packets apply and the frozen tagging prompt does not yet say: a prayer is a prayer script whoever is to say
+# it, and any affirming theology is a counter-sermon, not only theology that answers change efforts.
+EXCERPT_DEFINITIONS = {
     "testimony": "a first-person account of going through, giving or leaving change efforts",
-    "prayer_script": "the words of a prayer said for or over someone to change them",
-    "conversion_script": "the words to be said, prayed, vowed or signed in a session, group or programme: "
-                         "scripts, dialogue, vows, a covenant (template wording counts)",
+    "prayer_script": "the words of a prayer to change someone, said for or over them or by the person themselves",
+    "conversion_script": "the words to be said, vowed or signed in a session, group or programme, other than a "
+                         "prayer: scripts, dialogue, vows, a covenant (template wording counts)",
     "course_structure": "the outline of a programme or meeting, without the words to be said: its modules, "
                         "steps, sessions, schedule, or the parts of a group meeting",
-    "counter_sermon": "affirming theology that answers change efforts",
+    "counter_sermon": "affirming theology: a sermon or theological passage that affirms LGBTQ+ people, whether or "
+                      "not it answers change efforts",
 }
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["answer", "words", "reason"],
           "properties": {"answer": {"type": "string", "enum": ["yes", "no"]},

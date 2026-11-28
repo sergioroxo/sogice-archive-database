@@ -82,6 +82,19 @@ The model quotes; software locates. Models never compute offsets.
   Norwegian "skadelig seksuell atferd (SSA)"; bare ILGA beside
   ILGA-Europe). Holds lift when the lexicon learns the wording. See
   `docs/ACRONYMS.md`.
+- 26 Nov 2026: the faith-practice boundaries (D5, in part). Divide by what
+  is done: spirits cast out or renounced is Deliverance; prayer asking God
+  to heal or change someone, their own prayer included, is Spiritual
+  Healing; counsel, accountability or discipline is Pastoral Care.
+  Exorcism goes by the source's own word. A setting named without what is
+  done there is not a practice. The definitions are Sérgio's recorded edits
+  in a dated seed (`redefine`). See `docs/TAGGING.md`.
+- 28 Nov 2026: the rest of D5; the tag lists are frozen. A prayer is a
+  prayer script whoever says it (rule `tags/v3` pairs the two script
+  kinds). All affirming theology is a counter-sermon: review applies this,
+  but the tagging prompt says less until a tag-v6. ROGD-type claims are
+  Anti-Trans/ROGD only. Recruitment Frame is direct address only. The 19
+  actor types are frozen.
 - Releases: GitHub (code, static site); Zenodo or DataverseNO (dataset + DOI).
 - Target: working exhibition demo by 31 March 2027.
 

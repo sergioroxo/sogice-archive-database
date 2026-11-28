@@ -1,0 +1,24 @@
+{
+  "schema_version": "lexicon-additions-v1",
+  "decided_by": "Sérgio Galvão Roxo (researcher)",
+  "decided_on": "2026-11-28",
+  "review_state": "confirmed",
+  "evidence": "D5, the rest of the tag lists, ruled in chat on 2026-11-27/28. In the tag-v5 dev trial (data/scratch/tag-dev5.db) Recruitment Frame was given 10 times (8 by one tagger) and almost never agreed: to a deliverance worksheet's 'signs of strongholds' ('Desire to be the opposite'), which the other tagger called Pseudo-Diagnostic, and to 'struggling' said of other people, which the other called Euphemism. Sérgio chose: Recruitment Frame only for words that address the reader or listener as someone who needs change; a list of signs or causes, clinical or spiritual, is Pseudo-Diagnostic; 'struggling' said of others is Euphemism. The other rulings of the day (scripts, counter-sermons, ROGD-Frame, the actor types) are in docs/TAGGING.md, D5. Definitions drafted by Claude from his answers; the old wording, where there was one, is kept in each decision.",
+  "redefine": [
+    {
+      "concept": "function:recruitment-frame",
+      "definition": "Words that speak to the reader or listener as someone who needs change ('Are you struggling with same-sex attraction?', 'If you want freedom from…'). Words about other people are not this: 'struggling' said of others is Euphemism, and a list of signs or causes is Pseudo-Diagnostic.",
+      "reason": "D5 (Sérgio, 2026-11-28): Recruitment Frame only for direct address."
+    },
+    {
+      "concept": "function:pseudo-diagnostic",
+      "definition": "A made-up or discredited diagnosis or cause, clinical or spiritual, presented as fact ('father wound', 'gender confusion disorder', a demonic 'stronghold'), including a list of its signs or causes.",
+      "reason": "D5 (Sérgio, 2026-11-28): a list of signs or causes, clinical or spiritual, is Pseudo-Diagnostic, not Recruitment Frame."
+    },
+    {
+      "concept": "function:euphemism",
+      "definition": "A softer word that hides what a practice is or does, or what someone's orientation or identity is ('journey', 'wholeness', 'unwanted attraction', 'exploration', 'struggling with same-sex attraction').",
+      "reason": "D5 (Sérgio, 2026-11-28): 'struggling' said of other people is Euphemism, not Recruitment Frame."
+    }
+  ]
+}
