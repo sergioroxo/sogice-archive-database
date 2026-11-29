@@ -77,28 +77,31 @@ label's sampled documents with a word naming sexual orientation or gender
 identity near the match, in any of the archive's languages, the label
 itself left out. One request per label found (397, slurs left out).
 
-**Sample and sheet, 27-28 Nov (partial).** Ai2's service has gone up and
-down since about 18:48 on 27 Nov (HTTP 503 on every route). Of the 397
-labels to sample, 355 are sampled (6,005 documents) and 42 still fail.
-The failures include "conversion therapy", "ex-gay", "gay cure", "shock
-therapy" and "casting out demons", and acronyms (EX, CT, GATE), so these
-figures will change. A job retries the failed labels whenever the service
-answers and then rewrites the sheet.
+**Sample and sheet, 27-29 Nov.** Ai2's service went up and down from
+about 18:48 on 27 Nov (HTTP 503 on every route); a job retried the failed
+labels whenever it answered, until 29 Nov at 15:18. Of the 397 labels to
+sample, 388 are sampled: 356 returned 6,548 documents, and 32 returned
+none (the service finds no span for them; most are acronyms: SSA, TERF,
+GID, ROGD, CT, IFTCC, PFOX, ILGA), so these have no share and no pages on
+the sheet, though their counts stand. Nine still fail: "gay cure",
+"casting out demons", "Change-Allowing Therapy", "Congruence Therapy",
+"Butch Flight", "Cancel Culture", "Co-dependency", EX and GATE.
 
-- **Shares.** 333 labels have a share: 135 are specific (95 term labels
-  of 59 concepts, 40 names of 23 organisations). A label that names
+- **Shares.** 357 labels have a share: 142 are specific (98 term labels
+  of 60 concepts, 44 names of 25 organisations). A label that names
   orientation itself ("ex-gay", "gay cure") counts as specific without a
-  sample. Below half, for example: "aversion therapy" 0.15, SOCE 0.10,
-  "gender confusion" 0.30, "conversion treatment" 0.15 (but "conversion
-  therapies" 0.75). The service returns only about 60 tokens around a
-  match, so a share is conservative; some translated forms fall below
-  half on so short a window ("thérapies de conversion" 0.25). The
+  sample. "Conversion Therapy" and "Reparative Therapy" have 0.70. Below
+  half, for example: "aversion therapy" 0.15, SOCE 0.10, "gender
+  confusion" 0.30, "conversion treatment" 0.15, "shock therapy" 0.05 (but
+  "conversion therapies" 0.75). The service returns only about 60 tokens
+  around a match, so a share is conservative; some translated forms fall
+  below half on so short a window ("thérapies de conversion" 0.25). The
   prevalence script below reads 400 characters around the match in whole
   documents.
 - **Review sheet** (`data/reports/training-data/olmo-3-0625-32b-instruct/review-sheet.md`):
-  1,161 pages with an address. 859 are on 696 sites the archive does not
-  know; 289 are new pages on 127 sites it knows; 13 it already holds.
-  Another 642 documents have no address.
+  1,254 pages with an address. 922 are on 748 sites the archive does not
+  know; 319 are new pages on 137 sites it knows; 13 (on 11 sites) it
+  already holds. Another 706 documents have no address.
 
 ## How much of each corpus is SOGICE material
 
