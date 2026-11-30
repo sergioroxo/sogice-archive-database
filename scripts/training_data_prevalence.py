@@ -29,6 +29,12 @@ bound, and grows with the lexicon), occurrences in forms other than the case for
 capitals, inflections not in the lexicon), and the rest of a document longer than 10,000 tokens.
 Labels that are not specific (SSA, everyday words) are left out of the estimate altogether.
 
+Two measures. *The field*: every specific label, so organisations on every side (Stonewall, ILGA) and
+words of the wider debate (gender dysphoria, sexual preference) count: documents in the field the
+archive covers. *Change efforts*: only the concepts with a label naming a change effort, a ban on one,
+or someone who left homosexuality (``CHANGE_EFFORT``, a rule on the labels that Sérgio can amend);
+organisations are left out of it, because a name does not say which side an organisation is on.
+
 Output under ``data/reports/training-data/prevalence/``: per corpus the sampled documents
 (``<corpus>/samples.json``, the texts: never committed), each document once with its weak labels
 (``<corpus>/documents.jsonl``: a pool to annotate if a classifier is trained later) and the estimate
@@ -56,6 +62,21 @@ DISPLAY_TOKENS = 10_000
 WINDOW_CHARS = 400
 BOOTSTRAP = 1000
 SEED = 20261127
+
+# A concept counts toward "change efforts" when one of its term labels matches (any language the lexicon
+# holds). A rule on the labels, so it is open to inspection; Sérgio can amend it.
+CHANGE_EFFORT = re.compile(
+    r"conver(sion|ted)|reparativ|reorient|reintegrat|ex-?gay|ex-?trans|ex-?homosex|ex-?lesb|change efforts?"
+    r"|sogice|\bsoce\b|\bgice\b|gay cures?|cure (for )?homosex|pray(ing)? (the|away)|heal(ing|ed)? (from |of )?homosex"
+    r"|deliverance from homosex|unwanted (same|homo)|overcom(e|ing|er)|leaving homosex|out of homosex"
+    r"|aversi(on|ve) therap|terapi[ae] (di |de |da )?(conver|repar)|thérapies? de conver|konverter|umpol",
+    re.IGNORECASE)
+
+
+def change_effort_items(items: list[tds.Item]) -> list[tds.Item]:
+    """Every label of each term concept that has a label naming a change effort (organisations left out)."""
+    owners = {i.owner for i in items if i.kind == "term" and CHANGE_EFFORT.search(i.label)}
+    return [i for i in items if i.kind == "term" and i.owner in owners]
 
 
 def corpora() -> dict[str, dict]:
@@ -255,6 +276,13 @@ def run_corpus(name: str, cfg: dict, items: list[tds.Item], out: Path, log) -> d
         log(f"{name}: unavailable ({first['failed']}); run it again later")
         return {"corpus": name, "unavailable": first["failed"]}
     total_tokens = first.get("count")
+    probe = api.post("count", {"query": " the" if spaced else "the"})
+    if "failed" in probe:   # the index answers the empty query but no real one (OLMo 3 Think, 28 Nov: HTTP 500)
+        log(f"{name}: unavailable (a one-word query: {probe['failed']}); run it again later")
+        result = {"corpus": name, "label": cfg.get("label"), "index": cfg["index"], "tokens": total_tokens,
+                  "documents": cfg.get("documents"), "unavailable": probe["failed"]}
+        (folder / "estimate.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+        return result
     counts = count_labels(api, items, spaced, log)
     found = [i for i in items if counts[tds.sample_key(i)]["total"] > 0]
     result = {"corpus": name, "label": cfg.get("label"), "index": cfg["index"], "tokens": total_tokens,
@@ -272,6 +300,8 @@ def run_corpus(name: str, cfg: dict, items: list[tds.Item], out: Path, log) -> d
         result["sample_failures"] = sum(1 for docs in samples.values() if any(d.get("failed") for d in docs))
         notes: dict = {}
         result.update(estimate(items, counts, samples, annotations=notes))
+        narrow = estimate(change_effort_items(items), counts, samples)
+        result["change_efforts"] = {k: narrow[k] for k in ("specific_labels", "related_documents", "range", "by_owner")}
         write_documents(folder / "documents.jsonl", name, samples, notes)
         result["occurrences_by_label"] = {k: v["total"] for k, v in counts.items() if v["total"]}
     result["requests_sent"] = api.sent
@@ -289,25 +319,45 @@ def report(out: Path, db: Path) -> Path:
     fmt = lambda n: f"{n:,.0f}"  # noqa: E731
     lines = ["# SOGICE material in open training corpora (estimate)", "",
              "Documents using at least one of the lexicon's specific labels near a word naming sexual",
-             "orientation or gender identity: a lower bound (method: scripts/training_data_prevalence.py).", "",
-             "| Corpus | Tokens | Documents | Labels found | Specific | SOGICE documents (95% range) | Per million documents | Sampled pages held / known site / new site |",
-             "|---|---:|---:|---:|---:|---|---:|---|"]
+             "orientation or gender identity: a lower bound (method: scripts/training_data_prevalence.py).",
+             "*The field* counts every specific label, organisations on every side and words of the wider",
+             "debate included; *change efforts* only the concepts with a label naming a change effort, a ban",
+             "on one, or someone who left homosexuality (no organisations).", "",
+             "| Corpus | Tokens | Documents | Labels found | Specific | The field (95% range) | Per million | "
+             "Change efforts (95% range) | Per million | Sampled pages held / known site / new site |",
+             "|---|---:|---:|---:|---:|---|---:|---|---:|---|"]
+
+    def estimate_cells(e: dict, docs) -> tuple[str, str]:
+        low, high = e["range"]
+        return (f"{fmt(e['related_documents'])} ({fmt(low)}-{fmt(high)})",
+                f"{e['related_documents'] / docs * 1e6:,.0f}" if docs else "")
+
     for r in rows:
         docs = r.get("documents")
+        name, tokens = r.get("label") or r["corpus"], fmt(r.get("tokens") or 0)
+        if "unavailable" in r:
+            lines.append(f"| {name} | {tokens} | {fmt(docs) if docs else '?'} | unavailable: "
+                         f"{r['unavailable'][:60]} | | | | | | |")
+            continue
         if "related_documents" in r:
-            low, high = r["range"]
-            est = f"{fmt(r['related_documents'])} ({fmt(low)}-{fmt(high)})"
-            per_m = f"{r['related_documents'] / docs * 1e6:,.0f}" if docs else ""
+            field, field_m = estimate_cells(r, docs)
+            narrow, narrow_m = estimate_cells(r["change_efforts"], docs) if r.get("change_efforts") else ("", "")
             status = [tds.classify(u, keys, hosts) for u in r.get("related_urls", [])]
-            held = f"{status.count('held')} / {status.count('known site')} / {status.count('new site')}"
+            held = (f"{status.count('held')} / {status.count('known site')} / {status.count('new site')}"
+                    if status else "no addresses")
         else:
-            est, per_m, held = "counts only", "", ""
-        lines.append(f"| {r.get('label') or r['corpus']} | {fmt(r['tokens'] or 0)} | {fmt(docs) if docs else '?'} | "
-                     f"{r['labels_found']} of {r['labels']} | {r.get('specific_labels', '')} | {est} | {per_m} | {held} |")
+            field, field_m, narrow, narrow_m, held = "counts only", "", "", "", ""
+        lines.append(f"| {name} | {tokens} | {fmt(docs) if docs else '?'} | {r['labels_found']} of {r['labels']} | "
+                     f"{r.get('specific_labels', '')} | {field} | {field_m} | {narrow} | {narrow_m} | {held} |")
     lines += ["", "## Concepts and organisations with the most SOGICE documents, per corpus", ""]
     for r in rows:
         if r.get("by_owner"):
             top = list(r["by_owner"].items())[:12]
+            lines.append(f"- **{r.get('label') or r['corpus']}**: " + "; ".join(f"{k} {fmt(v)}" for k, v in top))
+    lines += ["", "## Change efforts: the concepts with the most documents, per corpus", ""]
+    for r in rows:
+        if (r.get("change_efforts") or {}).get("by_owner"):
+            top = list(r["change_efforts"]["by_owner"].items())[:10]
             lines.append(f"- **{r.get('label') or r['corpus']}**: " + "; ".join(f"{k} {fmt(v)}" for k, v in top))
     path = out / "prevalence.md"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")

@@ -77,26 +77,31 @@ label's sampled documents with a word naming sexual orientation or gender
 identity near the match, in any of the archive's languages, the label
 itself left out. One request per label found (397, slurs left out).
 
-**Sample and sheet, 27-28 Nov (partial).** Ai2's service stopped answering
-(HTTP 503 on every route) at about 18:48 on 27 Nov, came back at about
-20:24, and went down again before the sample ended (00:15). Of the 397
-labels to sample, 330 were sampled (5,613 documents) and 67 failed. The
-failures include some of the most frequent labels ("conversion therapy",
-"ex-gay", "gender confusion", "gay cure") and acronyms (EX, CT, GATE), so
-these figures will change. The failed labels are retried, and the sheet
-rewritten, when the service answers again.
+**Sample and sheet, 27-29 Nov.** Ai2's service went up and down from
+about 18:48 on 27 Nov (HTTP 503 on every route); a job retried the failed
+labels whenever it answered, until 29 Nov at 15:18. Of the 397 labels to
+sample, 388 are sampled: 356 returned 6,548 documents, and 32 returned
+none (the service finds no span for them; most are acronyms: SSA, TERF,
+GID, ROGD, CT, IFTCC, PFOX, ILGA), so these have no share and no pages on
+the sheet, though their counts stand. Nine still fail: "gay cure",
+"casting out demons", "Change-Allowing Therapy", "Congruence Therapy",
+"Butch Flight", "Cancel Culture", "Co-dependency", EX and GATE.
 
-- **Shares.** 313 labels have a share: 128 are specific (89 term labels
-  of 58 concepts, 39 names of 22 organisations). Below half, for example:
-  "aversion therapy" 0.15, SOCE 0.10, "born that way" 0.20. The service
-  returns only about 60 tokens around a match, so a share is
-  conservative; some translated forms fall below half on so short a
-  window ("thérapies de conversion" 0.25). The prevalence script below
-  reads 400 characters around the match in whole documents.
+- **Shares.** 357 labels have a share: 142 are specific (98 term labels
+  of 60 concepts, 44 names of 25 organisations). A label that names
+  orientation itself ("ex-gay", "gay cure") counts as specific without a
+  sample. "Conversion Therapy" and "Reparative Therapy" have 0.70. Below
+  half, for example: "aversion therapy" 0.15, SOCE 0.10, "gender
+  confusion" 0.30, "conversion treatment" 0.15, "shock therapy" 0.05 (but
+  "conversion therapies" 0.75). The service returns only about 60 tokens
+  around a match, so a share is conservative; some translated forms fall
+  below half on so short a window ("thérapies de conversion" 0.25). The
+  prevalence script below reads 400 characters around the match in whole
+  documents.
 - **Review sheet** (`data/reports/training-data/olmo-3-0625-32b-instruct/review-sheet.md`):
-  1,100 pages with an address. 810 are on 657 sites the archive does not
-  know; 277 are new pages on 124 sites it knows; 13 it already holds.
-  Another 581 documents have no address.
+  1,254 pages with an address. 922 are on 748 sites the archive does not
+  know; 319 are new pages on 137 sites it knows; 13 (on 11 sites) it
+  already holds. Another 706 documents have no address.
 
 ## How much of each corpus is SOGICE material
 
@@ -127,9 +132,61 @@ Each sampled document is also kept once with its weak labels (the specific
 labels it holds, related or not) in `documents.jsonl`: a pool to annotate
 if a classifier is trained (next section).
 
-**Results:** the run of 27-28 Nov covers C4, the Pile, RedPajama, Dolma
-1.7, DCLM, OLMo 2's mix and one Common Crawl crawl (counts only); OLMo 3's
-index was down. Figures will be added here.
+**Two measures** (28 Nov). The first run showed that the lexicon's
+specific labels cover the whole field the archive works in: "Stonewall",
+"sexual preference", "gender dysphoria", TERF and ILGA led several
+corpora, and a page naming Stonewall near "gay" is not about change
+efforts. So each estimate is given twice:
+
+- **The field:** every specific label, including organisations on every
+  side and words of the wider debate.
+- **Change efforts:** only the 27 concepts with a label naming a change
+  effort, a ban on one, or someone who left homosexuality (conversion
+  therapy, reparative therapy, ex-gay, SOCE, "pray the gay away", the
+  bans…). Organisations are left out, because a name does not say which
+  side an organisation is on. The rule is a list of words in the script
+  (`CHANGE_EFFORT`), for Sérgio to amend. Documents from every side
+  count: news of a ban as much as a ministry's page.
+
+**Results (run of 27-28 Nov).** SOGICE documents, estimated, with the 95%
+range:
+
+| Corpus | Documents | The field | Per million | Change efforts | Per million |
+|---|---:|---:|---:|---:|---:|
+| C4 (train) | 365 million | 15,700 (12,500-19,000) | 43 | 7,000 (4,600-9,900) | 19 |
+| The Pile (train) | 211 million | 91,600 (75,000-109,000) | 435 | 19,400 (10,400-29,700) | 92 |
+| RedPajama | 931 million | 824,000 (593,000-1,110,000) | 885 | 112,000 (80,000-150,000) | 120 |
+| Dolma 1.7 (OLMo 1.7) | 3.40 billion | 1,440,000 (1,060,000-1,830,000) | 424 | 156,000 (86,000-230,000) | 46 |
+| DCLM-baseline | 2.95 billion | 1,920,000 (1,570,000-2,250,000) | 651 | 359,000 (247,000-466,000) | 122 |
+| OLMo 2 pretraining mix | 3.08 billion | 2,510,000 (1,740,000-3,390,000) | 815 | 254,000 (192,000-322,000) | 82 |
+
+- **Scale.** Change-effort material is a sliver of each corpus: about 20
+  to 120 documents in a million (0.002-0.012%). In absolute numbers that
+  is still large: hundreds of thousands of documents in the corpora
+  recent open models learn from. The field is 2 to 10 times larger.
+- **What carries it.** "Conversion therapy" is the largest change-effort
+  concept everywhere, then "ex-gay" and "reparative therapy"; "pray the
+  gay away", "unwanted same-sex attraction", "ex-gay therapy", "gay cure"
+  and SOCE follow in the thousands.
+- **C4** is far lower than the rest (19 per million): it drops every page
+  holding a word from a list of "bad words", which Dodge et al. (2021)
+  found removes text by and about LGBTQ+ people out of proportion.
+- **New to the archive.** Of the sampled field pages with an address,
+  most are on sites the archive does not know (C4 361 of 496, DCLM 878
+  of 1,146, Dolma 822 of 1,145, OLMo 2's mix 916 of 1,205); 3 to 20 per
+  corpus are already held. The Pile and RedPajama carry no addresses.
+- **Not measured.** OLMo 3 32B Think's index answers only the empty
+  query (HTTP 500 on every other, 28 Nov), so it is shown as
+  unavailable; OLMo 3's own data is covered by the counts and the sample
+  above. The July 2025 Common Crawl is counts only: 541 of the 641 labels
+  occur, "conversion therapy" (this capitalisation and its case forms)
+  about 78,000 times.
+- **Failures.** About 20 count requests per corpus failed (HTTP 403 on
+  some long non-English labels); those labels are missing from the
+  estimate.
+
+The full table, the leading concepts per corpus and the run logs are in
+`data/reports/training-data/prevalence/` (never committed).
 
 ## Toward a classifier
 

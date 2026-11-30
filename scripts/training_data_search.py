@@ -512,7 +512,8 @@ def main(argv: list[str] | None = None) -> int:
     keys, hosts = archive_addresses(conn)
     log(f"report: {write_counts(out, items, results, total, samples)}")
     log(f"review sheet: {write_sheet(out, items, samples, keys, hosts)}; "
-        f"{sum(specific(i, samples.get(sample_key(i), [])) for i in items)} specific labels")
+        f"{sum(specific(i, samples[sample_key(i)]) for i in items if sample_key(i) in samples)} specific labels "
+        f"of {len(samples)} sampled")   # a label never found is not counted, even one naming orientation
     return 0
 
 
