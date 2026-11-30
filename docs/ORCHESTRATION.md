@@ -35,37 +35,59 @@ pilot read, tagged, checked) → **G3** (18 Dec: demo set reviewed, first
 error rates) → **G5** (15 Jan: release v0) → the demo (31 Mar).
 
 **1. Running: the Mac Studio, no action unless a step fails.** The pilot-v1
-reading until about 09:00 on 29 Nov. Then wave 1, one job under the lock
-(`data/scratch/wave1/run.sh`, log `data/reports/wave1-2026-11-28.log`):
-`authors` → `reconcile --all` (v4) → the demo set read (about 30 Nov
-midday) → `credits --read` → `notes --read` → `match` → stance, tagging
-and the check for the demo set (about 2 Dec), then for the pilot (about
-3 Dec). Check with `python -m archive read --status` and the log's
-`rc=` lines.
+reading ended at 18:07 on 29 Nov, about 9 hours later than planned: 787
+readings, 5 failed at the token cap, 4 skipped. Wave 1 started then, one
+job under the lock (`data/scratch/wave1/run.sh`, log
+`data/reports/wave1-2026-11-28.log`). `authors` and `reconcile --all` (v4)
+ran without error. The demo set read is at batch 8 of about 12 on 30 Nov
+15:00, at about 2.8 hours a batch, so it ends early on 1 Dec. Then come
+`credits --read`, `notes --read` and `match`, then stance, tagging and the
+check for the demo set (about 3 Dec) and for the pilot (about 4 Dec). G2
+on 4 Dec is tight and may slip a day. Check with
+`python -m archive read --status` and the log's `rc=` lines.
 
 **2. Next, in this order.**
 
 | # | When | Who | What | Why now |
 |---|---|---|---|---|
 | a | demo set read (~30 Nov) | Claude session | The difficulties report and 30 random statements of wave 1 (S3 step 4) | A reading failure found before tagging costs hours, not days |
-| b | now | Sérgio | Review `docs/CODEBOOK.md` (about 1–2 h) | It blocks the pilot's recall audit (S17 step 3), the reason the pilot is read |
+| b | pilot-v1 tagged (~4 Dec) | Claude session, then Sérgio | The recall audit: draw 20 passages for blind marking (codebook adopted 30 Nov) | The reason the pilot is read (S17 step 3) |
 | c | demo set tagged (~2 Dec) | Claude sessions | Review the demo set's whole queue (`review prepare`, `/review-queue`; about 35 session hours), the agreed-tag sample (50 per kind, D4), a weekly-sample stratum for credit and note records | G3 |
-| d | by G3 | Sérgio | The error limit per kind for the demo (proposed 10%: a kind above it is not shown) | The demo's quality rule |
-| e | weekly | Sérgio | The weekly sample (30–50 decisions), from the demo set first | Accountability |
-| f | now | Sérgio's yes, then a Claude session | Push this branch and open a pull request to `main` | About two weeks of work exist only on a local branch |
+| d | by G3 | Claude session | Apply the error limit: 10% per kind on the measured rate, interval beside it (decided 30 Nov) | The demo's quality rule |
+| e | weekly | Sérgio | The weekly sample, 40 records: week 2 from the demo set (~3 Dec), week 3 from pilot-v1, then alternate (decided 30 Nov) | Accountability |
 
-**3. Short decisions waiting for Sérgio.**
+**3. Sérgio's answers of 30 Nov.** He answered in a Claude doc
+("SurvivingSOGICE: decisions to confirm"), away from the Mac Studio. The
+doc numbered its items C, D and T; those are not the plan's D numbers.
 
-- Acronym sheet 2: 4 open items and part E
-  (`data/review/researcher/acronyms-02-2026-11-26.md`).
-- OLMo 3.1 32B: not a candidate to replace a reader (fails 12 of 58
-  checks alone, 4 times slower); close the reader trial (D35 a). Its
-  training-data review sheet (1,100 pages, 810 on sites the archive does
-  not know): queue any for preservation?
-- The 175 new URLs from the country spreadsheet
-  (`data/scratch/xlsx/new-urls.txt`): preserve them (a download)?
-- Privacy (D33): one podcast guest's name, already on `main`, and two
-  test-set keys that carry first names.
+| Item | His answer (30 Nov) | What follows |
+|---|---|---|
+| Codebook (`docs/CODEBOOK.md`) | Adopted as drafted: anything said about sexuality or gender identity counts; headings and listings are the publisher's statements; opposing a ban is *for*, supporting one *against*; exploratory approaches to gender identity get a note, not a ruling; 20 passages first, then decide on 40 | The recall audit (S17 step 3) starts when pilot-v1 is tagged: a session draws 20 passages, and he marks them blind |
+| OLMo reader trial (D35 a) | Close it | Closed; the reading pair stays as it is |
+| OLMo training-data figures | Merge them (6028f5a, 38ed5a7, c9f95cb) | Merged 30 Nov |
+| Pull request #3 | Merge it into `main` | Merged 30 Nov |
+| 175 URLs from the country spreadsheet | Queue and preserve them | Queued 30 Nov (origin `ohchr-iesogi-spreadsheet-2026-11-26`); preserve log `data/reports/preserve-ohchr-spreadsheet-2026-11-30.log` |
+| Privacy (D33) a | Keep the full name of the ex-gay man in the Christian Concern test entry: public testimony | No change |
+| Privacy (D33) b | No renaming of the two test-set keys: "it's public data" | No change |
+| Error limit per kind (G3) | 10% on the measured rate, with its 95% interval shown beside it | Applied at G3 |
+| Weekly sample (D9) | Week 2 from the demo set once it is tagged (about 3 Dec), week 3 from pilot-v1, then alternate; 40 records | Week 2 is drawn when the demo set's check ends |
+| Acronym sheet 2 | #47 AMS: its wordings go under `term:ssa` in a new lexicon seed. #54 ECHR: a publication. #55 GSA: a term reference. E2 and E3 as suggested (see below) | The sheet waits: `--apply` counts every answer on it as his, and he wants to see the 56 pre-answers first |
+| Training-data search (D35) | Method changed. Search people with a public role too, and no name list needs his approval ("just send the names"). A name hit counts only when the person's organisation or a change-effort term is near it; hits stay leads, never attached automatically; names many people share are flagged. Every vocabulary is searchable (tag lists, the candidate terms, acronyms), through the specificity test. For corpora without addresses (the Pile), keep the snippets and everything known about each document, so agents can try to find the page later | Passed to the OLMo trial session. Name lists and results stay under `data/` (D33) |
+
+Still open after 30 Nov:
+- **Acronym #12:** he answered "Change" with "Gender Identity Disorder
+  (GID)". Is the one source's "Gender Identity Delusion (GID)" a wording
+  of GID, not one, or a coinage of its own? To ask.
+- **Part E1:** he wrote that the bare "Department of Health and Human
+  Services" and the US department are the same organisation, and that the
+  question was unclear. In at least 5 of the 50 sources with only the bare
+  name, it means another government (Michigan, North Carolina, Tasmania,
+  Victoria). To explain, then ask again. "US Department of Health and
+  Human Services" (15 sources, all federal) can be added either way.
+- **The 56 pre-answers on sheet 2:** later; he asked to see them.
+- **A study of Dolma's metadata and a small checking model (D35):**
+  later; he leans yes and asked whether Claude thinks it worthwhile.
+
 - The Ollama server: keep 0.40.12 through the demo set and the pilot, so
   the two sets are read alike; restart and decide the app's updates before
   the bulk run. Two things to settle at that restart (seen 28 Nov):

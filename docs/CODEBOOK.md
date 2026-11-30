@@ -1,8 +1,12 @@
-# Codebook for blind marking (draft, 19 November 2026)
+# Codebook for blind marking (codebook-v1, adopted 30 November 2026)
 
-**For Sérgio to review.** This one page is for the recall audit of
-pilot-v1 (`docs/ORCHESTRATION.md`, S17). You read a passage and mark
-every statement in it **before** seeing what the models found.
+**Adopted by Sérgio on 30 Nov 2026** as drafted on 19 Nov, point by point:
+anything said about sexuality or gender identity counts; headings and
+listings are the publisher's statements; opposing a ban is *for*; an
+exploratory or pastoral approach to gender identity gets a note, not a
+ruling. It is for the recall audit of pilot-v1 (`docs/ORCHESTRATION.md`,
+S17). You read a passage and mark every statement in it **before** seeing
+what the models found.
 
 It follows the readers' definition (`prompts/read-v4.md`) as closely as
 possible. Your marks then measure what the readers miss, not a different
@@ -85,3 +89,9 @@ one statement for the promise and one for each exception or step.
 
 About 5–10 minutes a passage. If a passage takes longer (a dense debate),
 say so: the unit is then halved.
+
+## Size
+
+Mark 20 passages first (about 2½ hours over two weeks). Twenty gives the
+share of statements the readers find (recall) to within about ±10
+percentage points. Then decide whether to go on to 40 (about ±7).
