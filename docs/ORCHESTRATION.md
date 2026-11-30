@@ -77,10 +77,12 @@ and the check for the demo set (about 2 Dec), then for the pilot (about
     server can cap its memory without changing the readings, and test it on
     dev before the bulk run.
   - **Two servers.** The jobs use a 0.40.12 server started on 17 Nov at
-    127.0.0.1 (request log `/private/tmp/ollama.log`). The app updated
-    itself to 0.40.19 at 00:56 on 28 Nov and runs its own idle server on
-    all interfaces. If the 0.40.12 server stops, jobs reach the newer one,
-    which each run records but which reads with another version.
+    127.0.0.1 (request log `/private/tmp/ollama.log`). Sérgio accepted the
+    app's update to 0.40.19 at 00:56 on 28 Nov. The running 0.40.12 server
+    was not touched, and the app runs its own idle server on all
+    interfaces. If the 0.40.12 server stops, jobs reach the newer one.
+    Each run records which version it used, but the readings would then
+    come from another version.
 - tag-v6 (counter-sermons as ruled on 28 Nov): decide after the demo
   review shows how many the taggers miss.
 
