@@ -33,6 +33,9 @@ Load order: registry, tactics/practices/functions, lexicon, GOV.UK, glossary
 7. ``registry_additions_<date>.json``  what the researcher added to the Entity Registry after v1.1 (D34,
    ``docs/ACRONYMS.md``): new organisations and new names of known ones (``load_registry_additions``).
 
+After the load, a reader-made record (``ent_…``) with exactly the name and kind of a curated record is
+attached to it (rule registry-twins/v1, ``archive/registry_twins.py``; its own run and decisions).
+
 ``seeds/quarantine/`` is never read. The old Sanity lexicon and organisation
 lists are not used (parser leftovers, duplicate actors, "Network:" pseudo
 organisations).
@@ -859,6 +862,12 @@ def load_all(conn: sqlite3.Connection, seeds: Path = SEEDS) -> dict:
     except BaseException:
         conn.execute("ROLLBACK")
         raise
+    # A curated record added beside a reader-made one of the same name and kind takes over its rows
+    # (rule registry-twins/v1, its own run and decisions; a second load finds nothing to do).
+    from .registry_twins import run_twins
+    twins = run_twins(conn)
     return {"run_id": run_id, "stats": dict(sorted(loader.stats.items())),
             "placeholders": loader.notes["placeholders"],
-            "related_to_entity": loader.notes["related_to_entity"]}
+            "related_to_entity": loader.notes["related_to_entity"],
+            "registry_twins": {k: twins[k] for k in ("rule", "run_id", "decisions", "totals")}
+            | {"held": [{k: h[k] for k in ("reader_id", "curated_id", "why", "moved")} for h in twins["held"]]}}

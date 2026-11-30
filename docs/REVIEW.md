@@ -325,3 +325,70 @@ Copies kept for a later comparison: `data/scratch/week1-fixes/before.db` (v3),
 `after.db` (v4, with a credits run), `after-authors.db` (v4 after the authors
 pass on the 74). The credit-line pass Sérgio approved the same day is in
 `docs/CREDITS.md`.
+
+## Same-name twins in the registry (rule registry-twins/v1, 30 November 2026)
+
+The Entity Registry has two kinds of record. Curated records come from the
+dated seeds and have readable ids (`organization:…`). Reader-made records
+(`ent_…`) are made by the readers when a source names something the registry
+lacks. When a seed later adds a curated record with exactly the same name,
+that name has two records: the readings so far point at the reader-made one,
+and `match` fills the curated one. Acronym sheet 2 made three such pairs
+(PAHO, EHRC, the Magnus Hirschfeld Foundation); US HHS had one already.
+
+- **The step** (`archive/registry_twins.py`) attaches each reader-made record
+  to the curated record of the same normalised name and kind. Everything that
+  points at the reader-made record moves to the curated id: usages (the
+  entity named, the speaker, the quoted party, the intermediary), relation
+  subjects and objects, section speakers, claimants and definitions. The
+  columns are read from the schema, so a new one moves too. The reader-made
+  record stays, marked superseded. Each attachment is one `merge` decision
+  under `rule:registry-twins/v1`, reason "Exact normalised name", with the
+  moved rows in its previous state. Rows that reach an attached record later
+  (a reading made with older code) follow it on the next run, as an `attach`
+  decision.
+- **The readers.** `EntityResolver` (`archive/read.py`) prefers the curated
+  record when a name is the label of both, so new readings attach to it.
+  Labels still come before variants.
+- **When it runs.** After the registry additions, in every `archive seed`;
+  and alone. A second run does nothing. Undo moves the listed rows back and
+  restores the record; an undone attachment is not made again.
+
+```
+python -m archive registry-twins --dry-run      # what it would attach, and what it holds
+python -m archive registry-twins
+python -m archive registry-twins --undo dec_… --reason "why"
+```
+
+Only an exact name attaches. The report lists the rest as held, for a ruling:
+a name that is only a variant of a curated record (an abbreviation, another
+or a former name), the same name of another kind, a name two curated records
+share, and a reader-made record with names of its own.
+
+**Dry run on a copy of 30 November** (not run on the live database; wave 1
+reads from the main checkout until about 4 December, and Sérgio decides when
+it lands):
+
+| Name | Usages | Relations | Claims |
+|---|---:|---:|---:|
+| U.S. Department of Health and Human Services | 11 | 9 | 0 |
+| Equality and Human Rights Commission | 8 | 3 | 0 |
+| Pan American Health Organization | 23 | 12 | 4 |
+| Bundesstiftung Magnus Hirschfeld | 3 | 2 | 0 |
+| **4 twins** | **45** | **26** | **4** |
+
+Held: 11 records, 98 usages. Ten are only variants: ILGA Mundo (20 usages),
+LDS Church (17), ECHR (14), Metropolitan Community Church (8), National Centre
+for Lesbian Rights (5), PAHO (5, and 7 claims), Universal Fellowship of
+Metropolitan Community Churches (4), the bare Department of Health and Human
+Services (3; Sérgio held this name on 30 November because it also names other
+governments), NARTH Institute (2) and US Department of Health and Human
+Services (2). One is another kind: the readers made the European Convention
+on Human Rights a law (18 usages); sheet 2 made it a publication. On the copy
+the step took 3 seconds, a second run did nothing, undo put the rows back, and
+the decision chain verified. `match` recounts the evidence states on its next
+run.
+
+Open: whether the variant-only names may attach too. An alternative or
+former name the registry lists is close to exact; an abbreviation is not
+(see `docs/ACRONYMS.md`), and neither is a name held for context.

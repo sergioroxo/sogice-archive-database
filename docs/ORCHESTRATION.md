@@ -87,6 +87,15 @@ Still open after 30 Nov:
 - **The 56 pre-answers on sheet 2:** later; he asked to see them.
 - **A study of Dolma's metadata and a small checking model (D35):**
   later; he leans yes and asked whether Claude thinks it worthwhile.
+- **Same-name twins in the registry: ready, not landed.** Branch
+  `claude/relaxed-fermat-7af5d1`: rule registry-twins/v1 attaches a
+  reader-made record (`ent_…`) to the curated record of the same name and
+  kind, as recorded, undoable decisions, and the readers' resolver prefers
+  the curated record. Dry run on a copy of 30 Nov: 4 twins (US HHS, EHRC,
+  PAHO, the Magnus Hirschfeld Foundation); 45 usages, 26 relations and 4
+  claims would move; 11 names held (10 only variants, the European
+  Convention on Human Rights of another kind). It runs with the next
+  `archive seed` once merged; Sérgio decides when (`docs/REVIEW.md`).
 
 - The Ollama server: keep 0.40.12 through the demo set and the pilot, so
   the two sets are read alike; restart and decide the app's updates before
