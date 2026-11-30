@@ -68,6 +68,7 @@ def test_a_new_trial_is_compared_with_the_calibration_rulings_and_a_sample_is_sc
     review.apply(conn, reviewer=REVIEWER, base=sample)
     scored = report.sample_result(conn, sample)
     assert scored["all"]["ruled"] == 2 and scored["all"]["error_rate"] == 0.0 and set(scored) == {"all", "function", "practice"}
+    assert scored["all"]["interval"] == [0.0, 0.658]          # 0 errors in 2: anywhere up to 66%
     built = report.build(conn, [SID], cal=cal, run_ids=[run_id], sample_folder=sample)
     assert "Against the calibration rulings" in report.render(built) and json.dumps(built)
     cal.close()

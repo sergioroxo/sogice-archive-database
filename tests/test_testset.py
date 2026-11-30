@@ -294,3 +294,108 @@ def test_shipped_tag_expectations_are_valid_and_quotes_stay_short():
     assert expects and all(x["check"] in TAG_CHECKS for x in expects)
     assert {e["split"] for e in data["entries"]} == {"dev", "holdout"}
     assert max(len(x["anchor"].split()) for x in expects) <= 12
+
+
+# --------------------------------------------------------------------------- holdout secrecy (S16)
+
+def two_splits():
+    """A dev entry on URL_A and a holdout entry on URL_B, each with one expectation."""
+    return make_set(entries=[
+        entry(expect=[{"id": "dev-lang", "case": "dev case", "check": "language", "code": "fr"}]),
+        entry(key="hid", split="holdout", urls=[URL_B],
+              expect=[{"id": "secret-lang", "case": "secret case", "check": "language", "code": "fr"}])])
+
+
+def test_select_split_keeps_holdout_out_unless_named():
+    from archive.testset import HOLDOUT_WARNING, select_split
+    data = two_splits()
+    kept, notices = select_split(data, None)
+    assert [e["key"] for e in kept["entries"]] == ["fr"]
+    assert len(notices) == 1 and "1 holdout entries left out" in notices[0] and "hid" not in notices[0]
+    kept, notices = select_split(data, "dev")
+    assert [e["key"] for e in kept["entries"]] == ["fr"] and notices == []
+    kept, notices = select_split(data, "holdout")
+    assert [e["key"] for e in kept["entries"]] == ["hid"] and notices == [HOLDOUT_WARNING]
+    assert [e["key"] for e in data["entries"]] == ["fr", "hid"]          # the input is left whole
+    with pytest.raises(SetError, match="split must be"):
+        select_split(data, "all")
+
+
+def test_tags_file_split_must_match_the_test_set(tmp_path):
+    from archive.testset import load_with_tags
+    base = tmp_path / "set.json"
+    base.write_text(json.dumps(two_splits()), encoding="utf-8")
+    tag = {"id": "t1", "check": "excerpt", "anchor": "guérir", "kind_any": ["testimony"]}
+    tags = tmp_path / "tags.json"
+    tags.write_text(json.dumps({"version": "g", "entries": [
+        {"key": "fr", "split": "dev", "expect": [tag]},
+        {"key": "hid", "split": "holdout", "expect": [{**tag, "id": "t2"}]}]}), encoding="utf-8")
+    assert {e["key"]: e["split"] for e in load_with_tags(base, tags)["entries"]} == {"fr": "dev", "hid": "holdout"}
+    tags.write_text(json.dumps({"version": "g", "entries": [
+        {"key": "hid", "split": "dev", "expect": [tag]}]}), encoding="utf-8")
+    with pytest.raises(SetError, match="split differs"):
+        load_with_tags(base, tags)
+
+
+def test_shipped_tag_entries_carry_the_test_set_split():
+    """Every entry of the tags file says its split, as the test set does (read without printing anything)."""
+    from archive.paths import REPO_ROOT
+    base = json.loads((REPO_ROOT / "evaluation" / "testset_2026-11-10.json").read_text(encoding="utf-8"))
+    tags = json.loads((REPO_ROOT / "evaluation" / "tags_2026-11-12.json").read_text(encoding="utf-8"))
+    split = {e["key"]: e["split"] for e in base["entries"]}
+    assert all(e.get("split") == split[e["key"]] for e in tags["entries"])
+
+
+@pytest.fixture
+def cli(conn, tmp_path, monkeypatch):
+    """Run ``archive testset`` on the fixture database with the two-split set; returns (code, out, err)."""
+    from archive.__main__ import main
+    monkeypatch.setenv("SOGICE_DATA_DIR", str(tmp_path / "data"))   # reports go to the test's folder
+    path = tmp_path / "set.json"
+    path.write_text(json.dumps(two_splits()), encoding="utf-8")
+
+    def run(capsys, *argv):
+        code = main(["testset", *argv, "--db", str(tmp_path / "a.db"), "--file", str(path)])
+        out, err = capsys.readouterr()
+        return code, out, err
+    return run
+
+
+def test_show_refuses_a_holdout_entry_without_split_holdout(cli, capsys):
+    from archive.testset import HOLDOUT_WARNING
+    for extra in ([], ["--split", "dev"]):
+        code, out, err = cli(capsys, "show", "hid", *extra)
+        assert code == 2 and out == "" and "holdout entry: not shown" in err
+    code, out, err = cli(capsys, "show", "hid", "--split", "holdout")
+    assert code == 0 and "Valérie Petit" in out and HOLDOUT_WARNING in err
+    code, out, err = cli(capsys, "show", "fr")
+    assert code == 0 and "Valérie Petit" in out and err == ""
+    code, out, err = cli(capsys, "show", "fr", "--split", "holdout")
+    assert code == 2 and out == "" and "dev split" in err
+
+
+def test_score_leaves_holdout_out_unless_split_holdout(cli, capsys, tmp_path):
+    from archive.testset import HOLDOUT_WARNING
+    for extra in ([], ["--split", "dev"]):
+        code, out, err = cli(capsys, "score", *extra)
+        assert code == 0 and "dev-lang" in out and "secret" not in out and "(dev)" in out
+        assert ("1 holdout entries left out" in err) == (not extra) and HOLDOUT_WARNING not in err
+    reports = tmp_path / "data" / "reports"
+    assert not list(reports.glob("testset-holdout-*"))
+    assert all("secret" not in p.read_text(encoding="utf-8") for p in reports.iterdir())
+    code, out, err = cli(capsys, "score", "--split", "holdout")
+    assert code == 0 and "secret-lang" in out and "dev-lang" not in out and HOLDOUT_WARNING in err
+    assert {p.suffix for p in reports.glob("testset-holdout-*")} == {".json", ".md"}
+
+
+def test_score_tags_leaves_holdout_out_too(cli, capsys, tmp_path):
+    tag = {"id": "dev-tag", "case": "dev tag", "check": "excerpt", "anchor": "guérir", "kind_any": ["testimony"]}
+    tags = tmp_path / "tags.json"
+    tags.write_text(json.dumps({"version": "g", "entries": [
+        {"key": "fr", "split": "dev", "expect": [tag]},
+        {"key": "hid", "split": "holdout", "expect": [{**tag, "id": "secret-tag", "case": "secret"}]}]}),
+        encoding="utf-8")
+    code, out, err = cli(capsys, "score", "--tags", str(tags))
+    assert code == 0 and "dev-tag" in out and "secret" not in out and "left out" in err
+    code, out, err = cli(capsys, "score", "--tags", str(tags), "--split", "holdout")
+    assert code == 0 and "secret-tag" in out and "dev-tag" not in out and "warning: holdout" in err

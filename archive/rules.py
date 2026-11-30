@@ -430,6 +430,19 @@ def _original(text: str, words: list[str]) -> str | None:
 
 # --------------------------------------------------------------------------- applying the rules
 
+# Relations a software pass writes from the text itself: the subject is the source being read and the object the
+# words of its own note (rule notes/v1), so the end checks, written for what readers propose, have nothing to
+# catch there; they would reject a work named by its web address (no capital letter) or a note that runs on into
+# the next passage.
+SOFTWARE_RELATIONS = ("rule:notes/",)
+
+
+def _written_by_software(conn: sqlite3.Connection, relation_id: str) -> bool:
+    row = conn.execute("""SELECT actor_id FROM decision WHERE target_table = 'relation' AND target_id = ?
+                          AND action = 'propose' ORDER BY seq LIMIT 1""", (relation_id,)).fetchone()
+    return bool(row) and row[0].startswith(SOFTWARE_RELATIONS)
+
+
 def _settled(conn: sqlite3.Connection, relation_id: str) -> bool:
     """Ruled on by a reviewer, the researcher or an earlier run of these rules: leave it alone."""
     from .reconcile import _effective_last, ACTOR_PREFIX as RECONCILE
@@ -611,6 +624,9 @@ def apply_rules(conn: sqlite3.Connection, source_ids: list[str]) -> dict:
             for rel in _open_relations(conn, sid):
                 if _settled(conn, rel["id"]):
                     counts["kept_settled"] += 1
+                    continue
+                if _written_by_software(conn, rel["id"]):
+                    counts["kept_software"] += 1
                     continue
                 evidence = _evidence(conn, rel["id"])
                 if evidence is None:

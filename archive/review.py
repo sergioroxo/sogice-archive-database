@@ -28,6 +28,8 @@ two taggers have not settled is reviewed one by one (Sérgio, 12 Nov 2026):
   to measure the error rate of what is published without review.
 - **stance_check**: both taggers say a statement makes an argument only a defender of change efforts makes
   (PRO_CHANGE_CLUSTERS) and both readers marked it "criticizes": the statement's stance is reviewed first.
+  Also: one stance model would turn the statement's stance and the other would not, or the two point opposite
+  ways against it (archive/stance.py; where both turn it the same way, the rule stance/v1 sets it).
 
 A term in a statement that does not endorse never waits: its use is 'describes' whatever the taggers said
 (view ``term_use``).
@@ -180,6 +182,7 @@ def find_issues(conn: sqlite3.Connection, source_ids: list[str] | None = None) -
         rec = dict(conn.execute("SELECT * FROM relation WHERE id = ?", (rid,)).fetchone())
         issues.append(Issue(issue_id([rid]), "relation_held", "relation", sid, [rec], confidence))
     issues += tag_issues(conn, source_ids)
+    issues += _stance_pass_checks(conn, where, args, {i.id for i in issues})
     for issue in issues:
         issue.priority = _priority(issue)
     return issues
@@ -226,13 +229,46 @@ def _stance_conflicts(conn: sqlite3.Connection, where: str, args: list, queued: 
     for (sid, usage_id), tags in stance_checks.items():
         usage = dict(conn.execute("SELECT * FROM usage WHERE id = ?", (usage_id,)).fetchone())
         note = ["## What the taggers say", "",
-                "Both taggers say the speaker argues this way here, an argument only someone defending change "
-                "efforts makes:", ""]
+                "Both readers marked this statement \"criticizes\" (against change efforts). Both taggers say the "
+                "speaker argues this way here, an argument only someone defending change efforts makes:", ""]
         for t in tags:
             note += [f"- **{t['pref_label']}**: {(t['definition'] or '').replace(chr(10), ' ')}"
                      + (f" The taggers' words: “{t['cue']}”." if t.get("cue") else "")]
         issues.append(Issue(issue_id([usage_id, "stance_check"]), "stance_check", "usage", sid, [usage],
                             "two_readers_agree", note=note + [""]))
+    return issues
+
+
+def _stance_pass_checks(conn: sqlite3.Connection, where: str, args: list, existing: set) -> list[Issue]:
+    """Statements a stance model would turn that the rule stance/v1 did not settle (archive/stance.py)."""
+    from .stance import JOB, to_review
+    answers: dict = {}
+    for target, model, state, sid, confidence in conn.execute(
+            f"""SELECT d.target_id, r.model, d.new_state, a.source_id, a.confidence FROM decision d
+                JOIN run r ON r.id = d.run_id
+                JOIN assessment a ON a.target_table = 'usage' AND a.target_id = d.target_id AND a.current = 1
+                WHERE d.target_table = 'usage' AND d.action = 'audit' AND r.outcome = 'succeeded'
+                  AND json_extract(r.inputs, '$.job') = ?{where} ORDER BY d.seq""", [JOB, *args]):
+        entry = answers.setdefault(target, {"source_id": sid, "confidence": confidence, "by": {}})
+        entry["by"][model] = json.loads(state or "{}")
+    issues = []
+    for usage_id, entry in sorted(answers.items()):
+        iid = issue_id([usage_id, "stance_check"])
+        if iid in existing:
+            continue
+        row = conn.execute("SELECT * FROM usage WHERE id = ?", (usage_id,)).fetchone()
+        if row is None or row["review_state"] != "proposed":
+            continue
+        if not to_review([a.get("direction") for a in entry["by"].values()], row["stance"]):
+            continue   # nothing to doubt; both agree (the rule sets it); or one model's side for a neutral stance
+        note = ["## What the stance pass says", "",
+                f"The readers recorded \"{row['stance']}\". Two other models were asked only for the speaker's "
+                "position here (toward change efforts, and on a ban), without seeing that stance:", ""]
+        for n, a in enumerate(entry["by"].values(), 1):
+            note.append(f"- stance model {n}: position {a.get('position')}, ban {a.get('ban')}: "
+                        + (f"points to \"{a['direction']}\"" if a.get("direction") else "no direction"))
+        issues.append(Issue(iid, "stance_check", "usage", entry["source_id"], [dict(row)], entry["confidence"],
+                            note=note + [""]))
     return issues
 
 
@@ -508,11 +544,11 @@ QUESTIONS = {
                          "text support: A, B, neither (say what is right), or needs_researcher?",
     "relation_dispute": "The two readers name the same two parties but give a different relation. Which does "
                         "the text state: A, B, neither (say which type, or none), or needs_researcher?",
-    "stance_check": "Both readers marked this statement's stance \"criticizes\" (against change efforts), but both "
-                    "taggers say the speaker argues for them (below). Under the reading rules, is the stance right "
-                    "(A), or wrong (neither, with `correct` giving the stance, and any other field that is wrong); "
-                    "or needs_researcher? Defending change efforts while attacking LGBT groups, \"ideology\", "
-                    "affirming therapists or a ban is \"endorses\".",
+    "stance_check": "This statement's recorded stance is in doubt: the note below says why. Under the reading "
+                    "rules, is the recorded stance right (A), or wrong (neither, with `correct` giving the "
+                    "stance, and any other field that is wrong); or needs_researcher? Defending change efforts "
+                    "while attacking LGBT groups, \"ideology\", affirming therapists or a ban is \"endorses\"; "
+                    "supporting a ban, or a law against change efforts, is \"criticizes\".",
     "relation_held": "This relation is held from publication (only one reader proposed it, or the other "
                      "reader's version was settled by a rule). Does the text state it, as written (A), not at "
                      "all or differently (neither), or needs_researcher?",

@@ -81,7 +81,7 @@ def test_v1_database_gains_new_tables(conn):
         conn.execute("DROP TABLE source_target")
         conn.execute("DELETE FROM schema_version")
         conn.execute("INSERT INTO schema_version VALUES (1, ?, ?)", (NOW, "0" * 64))
-    assert db.init_db(conn) == db.SCHEMA_VERSION == 14
+    assert db.init_db(conn) == db.SCHEMA_VERSION == 17
     names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"source_target", "fetch_attempt"} <= names
 
@@ -434,9 +434,9 @@ def test_v11_decision_and_assessment_tables_are_rebuilt_keeping_the_chain(conn):
     decide(conn, action="dispute", reason="Second source disagrees.")
     head = db.chain_head(conn)
     for table in ("decision", "assessment"):
-        old = db._create_statement(table).replace(",\n                        'tag', 'asset'", "")
-        old = old.replace(", 'tag', 'asset'", "")
-        assert "'asset'" not in old
+        old = db._create_statement(table).replace(",\n                        'tag', 'asset', 'definition'", "")
+        old = old.replace(", 'tag', 'asset', 'definition'", "")
+        assert "'asset'" not in old and "'definition'" not in old
         with conn:
             conn.execute("PRAGMA foreign_keys = OFF")
             conn.execute(old.replace(f"CREATE TABLE IF NOT EXISTS {table} (", f"CREATE TABLE {table}_old ("))
@@ -445,10 +445,10 @@ def test_v11_decision_and_assessment_tables_are_rebuilt_keeping_the_chain(conn):
             conn.execute(f"DROP TABLE {table}")
             conn.execute(f"ALTER TABLE {table}_old RENAME TO {table}")
             conn.execute("PRAGMA foreign_keys = ON")
-    assert db.init_db(conn) == 14
-    for table in ("decision", "assessment"):
+    assert db.init_db(conn) == 17
+    for table in ("decision", "assessment"):   # v12 (tag, asset) and v15 (definition)
         sql = conn.execute("SELECT sql FROM sqlite_master WHERE name = ?", (table,)).fetchone()[0]
-        assert "'asset'" in sql
+        assert "'asset'" in sql and "'definition'" in sql
     assert conn.execute("SELECT COUNT(*) FROM decision").fetchone()[0] == 2
     assert db.chain_head(conn) == head and db.verify_decision_chain(conn).ok
     with pytest.raises(sqlite3.IntegrityError):   # still append-only after the rebuild

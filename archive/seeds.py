@@ -21,6 +21,17 @@ Load order: registry, tactics/practices/functions, lexicon, GOV.UK, glossary
    ``merge_map_2026-11-09.json``: listed merges are model decisions (recorded,
    undoable); unlisted terms attach when their wording equals a label,
    otherwise become proposed concepts (definition_source 'model').
+6. ``lexicon_additions_<date>.json``  what the researcher added after the lexicon (a decision in
+   ``docs/ORCHESTRATION.md`` each), with the evidence that it is used: new concepts with their labels and
+   links, and new wordings of existing concepts. A link or label to an unknown concept stops the load.
+   ``held`` lists wordings that may belong to a concept but need verification: stored as 'disputed'
+   labels, which the matcher skips (``archive/match.py``) and nothing publishes, until a later file lists
+   the wording under ``variants``. ``links`` maps concepts to an outside vocabulary's addresses (exactMatch,
+   closeMatch, broadMatch, narrowMatch, relatedMatch; Homosaurus, D31); ``retire_labels`` marks a wrong label
+   superseded (the row stays); ``redefine`` (concept, definition, reason) replaces a definition, recorded as
+   the researcher's edit with the old wording (D5).
+7. ``registry_additions_<date>.json``  what the researcher added to the Entity Registry after v1.1 (D34,
+   ``docs/ACRONYMS.md``): new organisations and new names of known ones (``load_registry_additions``).
 
 ``seeds/quarantine/`` is never read. The old Sanity lexicon and organisation
 lists are not used (parser leftovers, duplicate actors, "Network:" pseudo
@@ -44,6 +55,7 @@ from pathlib import Path
 from .db import canonical_json, record_decision, utc_now
 from .urls import short_hash
 
+RESEARCHER = "sergio"   # the actor of a researcher's decision, as in archive/researcher.py
 SEEDS = Path(__file__).resolve().parent.parent / "seeds"
 LANGUAGE_NAMES = {
     "english": "en", "norwegian": "no", "italian": "it", "french": "fr", "german": "de",
@@ -83,6 +95,9 @@ def normalize_label(text: str) -> str:
 
 def slug(text: str) -> str:
     return re.sub(r"[^\w]+", "-", normalize_label(text)).strip("-") or short_hash(text, 8)
+
+
+EXTERNAL_RELATIONS = ("exactMatch", "closeMatch", "broadMatch", "narrowMatch", "relatedMatch")
 
 
 def clean_label(text: str) -> str:
@@ -438,13 +453,14 @@ class SeedLoader:
         return set()
 
     def relation(self, concept_id: str, relation: str, target: str | None = None,
-                 external: tuple[str, str, str] | None = None) -> None:
+                 external: tuple[str, str, str | None] | None = None, review_state: str = "proposed") -> None:
         key = f"{concept_id}|{relation}|{target}|{external}"
         values = (("rel_" + short_hash(key), concept_id, relation, target)
-                  + (external if external else (None, None, None)) + (self.now,))
+                  + (external if external else (None, None, None)) + (self.now, review_state))
         cursor = self.conn.execute(
             "INSERT OR IGNORE INTO concept_relation(id, concept_id, relation, target_concept_id,"
-            " external_scheme, external_id, external_label, created_at) VALUES (?,?,?,?,?,?,?,?)", values)
+            " external_scheme, external_id, external_label, created_at, review_state) VALUES (?,?,?,?,?,?,?,?,?)",
+            values)
         self.stats["relations"] += cursor.rowcount
 
     def unique_id(self, base: str) -> str:
@@ -593,6 +609,118 @@ class SeedLoader:
                 self.relation(concept_id, "exactMatch",
                               external=("govuk_glossary_2021", term["source_id"], term["source_term"]))
 
+    def load_additions(self, data: dict) -> None:
+        state = data.get("review_state", "confirmed")
+
+        def known(concept_id: str, what: str) -> str:
+            if not self.conn.execute("SELECT 1 FROM concept WHERE id = ?", (concept_id,)).fetchone():
+                raise ValueError(f"{what}: no concept {concept_id}")
+            return concept_id
+
+        for item in data.get("concepts", []):
+            language = item.get("language", "en")
+            if self.concept(item["id"], item["id"].split(":")[0], item["pref_label"], language=language,
+                            definition=item.get("definition"), definition_source=item.get("definition_source"),
+                            notation=item.get("notation"), review_state=state):
+                self.stats["added_concepts"] += 1
+            for label in item.get("labels", []):
+                self.label(item["id"], label, language, "alt", review_state=state)
+            for target in item.get("related", []):
+                self.relation(item["id"], "related", known(target, f"concept {item['id']} related"))
+        for item in data.get("variants", []):
+            concept_id = known(item["concept"], f"variant {item['label']!r}")
+            language = item.get("language", "en")
+            if self.label(concept_id, item["label"], language, "alt", review_state=state):
+                self.stats["variants"] += 1
+            elif self.conn.execute(                              # a held wording, now verified (a later file)
+                    "UPDATE concept_label SET review_state = ? WHERE concept_id = ? AND normalized_label = ?"
+                    " AND language = ? AND review_state = 'disputed'",
+                    (state, concept_id, normalize_label(clean_label(item["label"])), language)).rowcount:
+                self.stats["held_verified"] += 1
+        # Held: a wording that may belong to the concept but needs verification first. Stored as a 'disputed'
+        # label, which the matcher skips and nothing publishes; a label that already exists is left as it is.
+        for item in data.get("held", []):
+            concept_id = known(item["concept"], f"held {item['label']!r}")
+            if self.label(concept_id, item["label"], item.get("language", "en"), "alt", review_state="disputed"):
+                self.stats["held"] += 1
+        # Links to an outside vocabulary (Homosaurus, D31): its address only, with a SKOS mapping relation.
+        for item in data.get("links", []):
+            concept_id = known(item["concept"], f"link to {item['uri']}")
+            if item["relation"] not in EXTERNAL_RELATIONS:
+                raise ValueError(f"link {concept_id} -> {item['uri']}: relation {item['relation']!r} is not one of "
+                                 f"{', '.join(EXTERNAL_RELATIONS)}")
+            before = self.stats["relations"]
+            self.relation(concept_id, item["relation"], external=(item["scheme"], item["uri"], item.get("label")),
+                          review_state=state)
+            if self.stats["relations"] > before:
+                self.stats["links"] += 1
+        # Retired: a label that was wrong for its concept ("AMAB" on AFAB). Marked superseded, so the matcher
+        # skips it and the next match moves its usages; the row stays, with the file saying why.
+        for item in data.get("retire_labels", []):
+            concept_id = known(item["concept"], f"retire {item['label']!r}")
+            normalized = normalize_label(clean_label(item["label"]))
+            if not self.conn.execute("SELECT 1 FROM concept_label WHERE concept_id = ? AND normalized_label = ?",
+                                     (concept_id, normalized)).fetchone():
+                raise ValueError(f"retire {item['label']!r}: not a label of {concept_id}")
+            if self.conn.execute(
+                    "UPDATE concept_label SET review_state = 'superseded' WHERE concept_id = ? AND normalized_label = ?"
+                    " AND review_state <> 'superseded'", (concept_id, normalized)).rowcount:
+                self.stats["labels_retired"] += 1
+        # Redefined: a definition the researcher rewrote (D5, 26 Nov 2026: where the practices divide). Recorded
+        # as the researcher's edit with the old wording, so it can be undone; loading the file again changes nothing.
+        for item in data.get("redefine", []):
+            concept_id = known(item["concept"], "redefine")
+            if not item.get("reason"):
+                raise ValueError(f"redefine {concept_id}: give the reason")
+            definition = " ".join(item["definition"].split())
+            old = self.conn.execute("SELECT definition, definition_source FROM concept WHERE id = ?",
+                                    (concept_id,)).fetchone()
+            if old[0] == definition:
+                continue
+            self.conn.execute("UPDATE concept SET definition = ?, definition_source = 'researcher' WHERE id = ?",
+                              (definition, concept_id))
+            record_decision(self.conn, actor_kind="researcher", actor_id=RESEARCHER, run_id=self.run_id,
+                            action="edit", target_table="concept", target_id=concept_id, reason=item["reason"],
+                            previous_state={"definition": old[0], "definition_source": old[1]},
+                            new_state={"definition": definition, "definition_source": "researcher"})
+            self.stats["definitions_changed"] += 1
+
+    def load_registry_additions(self, data: dict) -> None:
+        """``registry_additions_<date>.json``, what the researcher added to the Entity Registry after v1.1 (D34):
+        new organisations or people (``entities``: kind, labels with the name first, country, description) and
+        new names of known ones (``variants``: entity, label, kind: alt, abbreviation, former_name, misspelling
+        or translation). A name of an unknown entity stops the load. ``retire_variants`` (entity, label, reason)
+        marks a name that was wrong for its entity superseded, as ``retire_labels`` does for the lexicon: the
+        matcher skips it and the row stays, with the file saying why."""
+        kinds = {"alt", "abbreviation", "former_name", "misspelling", "translation"}
+        for item in data.get("entities", []):
+            before = self.stats[f"entities_{item['kind']}"]
+            self.entity(item["kind"], item["labels"], description=item.get("description"), country=item.get("country"))
+            if self.stats[f"entities_{item['kind']}"] > before:
+                self.stats["registry_added_entities"] += 1
+        for item in data.get("variants", []):
+            if not self.conn.execute("SELECT 1 FROM entity WHERE id = ?", (item["entity"],)).fetchone():
+                raise ValueError(f"registry variant {item['label']!r}: no entity {item['entity']}")
+            if item.get("kind", "alt") not in kinds:
+                raise ValueError(f"registry variant {item['label']!r}: kind {item.get('kind')!r} is not one of "
+                                 f"{', '.join(sorted(kinds))}")
+            before = self.stats["entity_variants"]
+            self.variant(item["entity"], item["label"], item.get("kind", "alt"), item.get("valid_from"),
+                         item.get("valid_to"))
+            if self.stats["entity_variants"] > before:
+                self.stats["registry_variants"] += 1
+        for item in data.get("retire_variants", []):
+            normalized = normalize_label(clean_label(item["label"]))
+            if not item.get("reason"):
+                raise ValueError(f"retire variant {item['label']!r}: give the reason")
+            if not self.conn.execute("SELECT 1 FROM entity_variant WHERE entity_id = ? AND normalized_label = ?",
+                                     (item["entity"], normalized)).fetchone():
+                raise ValueError(f"retire variant {item['label']!r}: not a name of {item['entity']}")
+            if self.conn.execute(
+                    "UPDATE entity_variant SET review_state = 'superseded' WHERE entity_id = ? AND normalized_label = ?"
+                    " AND kind <> 'pref' AND review_state <> 'superseded'", (item["entity"], normalized)).rowcount:
+                self.stats["registry_variants_retired"] += 1
+
     def load_glossary(self, glossary: dict, merge_map: dict) -> None:
         entries_map = merge_map.get("entries", {})
         for key, spec in merge_map.get("new_concepts", {}).items():
@@ -720,6 +848,10 @@ def load_all(conn: sqlite3.Connection, seeds: Path = SEEDS) -> dict:
         loader.load_govuk(json.loads((seeds / "govuk_conversion_therapy_glossary_2021.json").read_text(encoding="utf-8")))
         loader.load_glossary(json.loads((seeds / "sogice_glossary_2026-04-03.json").read_text(encoding="utf-8")),
                              merge_map)
+        for path in sorted(seeds.glob("lexicon_additions_*.json")):
+            loader.load_additions(json.loads(path.read_text(encoding="utf-8")))
+        for path in sorted(seeds.glob("registry_additions_*.json")):
+            loader.load_registry_additions(json.loads(path.read_text(encoding="utf-8")))
         loader.resolve_related()
         conn.execute("UPDATE run SET outcome = 'succeeded', finished_at = ?, inputs = ? WHERE id = ?",
                      (utc_now(), canonical_json({"job": "load_seeds", "stats": dict(loader.stats)}), run_id))

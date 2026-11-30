@@ -1,0 +1,28 @@
+{
+  "schema_version": "lexicon-additions-v1",
+  "decided_by": "Sérgio Galvão Roxo (researcher)",
+  "decided_on": "2026-11-20",
+  "review_state": "confirmed",
+  "evidence": "Listed in The Trevor Project's 'Comprehensive Guide to Conversion Therapy Terminology' (2025, hosted on pflag.org; archive source src_a138d408667fdc92) and found in other archive sources by a phrase search of the full-text index on 20 Nov 2026. Most of the guide's 152 terms occur nowhere else and some name gender-affirming care, so the list is never loaded whole; only these attested wordings are added. Decisions: D27 in docs/ORCHESTRATION.md.",
+  "concepts": [
+    {"id": "term:gender-exploratory-therapy", "pref_label": "Gender Exploratory Therapy", "language": "en",
+     "notation": "boundary", "decision": "D27 (b)", "other_sources": 93,
+     "definition": "A named approach to gender-questioning clients, promoted under this name by the Gender Exploratory Therapy Association. Supporters present it as non-directive exploration; critics, including the Trevor Project's terminology guide, list it as conversion therapy. A boundary case: the archive cites both views and asserts neither.",
+     "definition_source": "model",
+     "related": ["term:affirmativeorexploratorysupport"]},
+    {"id": "term:sexual-identity-therapy", "pref_label": "Sexual Identity Therapy", "language": "en",
+     "notation": "boundary", "decision": "D27 (b)", "other_sources": 47,
+     "definition": "A framework published by Warren Throckmorton and Mark Yarhouse (2006) for clients whose sexual attractions conflict with their religious beliefs; by its authors' account it does not aim to change orientation. Critics, including the Trevor Project's terminology guide, list it as conversion therapy. A boundary case: the archive cites both views and asserts neither.",
+     "definition_source": "model",
+     "related": ["term:affirmativeorexploratorysupport"]}
+  ],
+  "variants": [
+    {"label": "conversion treatment", "concept": "term:conversion-therapy", "language": "en", "decision": "D27 (a)", "other_sources": 25},
+    {"label": "conversion treatments", "concept": "term:conversion-therapy", "language": "en", "decision": "D27 (a)", "other_sources": 38,
+     "note": "plural; the matcher takes wordings as written"},
+    {"label": "conversion counseling", "concept": "term:conversion-therapy", "language": "en", "decision": "D27 (a)", "other_sources": 10},
+    {"label": "conversion counselling", "concept": "term:conversion-therapy", "language": "en", "decision": "D27 (a)", "other_sources": 3,
+     "note": "British spelling"},
+    {"label": "sexual reorientation counseling", "concept": "term:reorientation-therapy", "language": "en", "decision": "D27 (a)", "other_sources": 3}
+  ]
+}

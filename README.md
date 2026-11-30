@@ -24,6 +24,7 @@ python -m archive import-queue          # old source queue -> sources and target
 python -m archive preserve --limit 50   # fetch, store, extract text, passages, language
 python -m archive report                # gate figure and failures by domain
 python -m archive attach-pdfs ~/sogice-pdfs --dry-run   # match your own PDFs to sources (then without --dry-run)
+python -m archive attach-pdfs FILE --to URL      # one PDF or Word file, to the source queued under URL
 python -m archive recheck --dry-run     # find stored pages that are really bot checks (then without --dry-run)
 python -m archive dedupe --dry-run      # list sources that are the same video/DOI (then without --dry-run)
 python -m archive seed                  # load seed vocabularies, entities, merge decisions

@@ -23,6 +23,30 @@ def spec(label, acronym=False):
     ("SSA", "the ssa office", None),                                  # acronyms keep capitals
     ("SSA", "USSA is different", None),                               # not inside a word
     ("conversão", "terapia de conversao", None),                      # no accent folding
+    ("métodos, programas y terapias", "los métodos, programas y terapias de", "métodos, programas y terapias"),
+    ("métodos, programas", "métodos programas", "métodos programas"),  # the label's comma may be left out
+    ("Adam and Eve, not Adam and Steve", "Adam and Eve – not Adam and Steve", "Adam and Eve – not Adam and Steve"),
+    ("conversion therapy", "conversion, therapy", None),              # no comma where the label has none
+    ("prattiċi ta' konverżjoni", "il-prattiċi ta’ konverżjoni", "prattiċi ta’ konverżjoni"),
+    ("you're broken", "you' re broken", None),                        # an apostrophe inside a word stays tight
+    ("Christian Counseling & Educational Foundation", "the Christian Counseling & Educational Foundation (CCEF)",
+     "Christian Counseling & Educational Foundation"),                  # the label's "&" in the text
+    ("Christian Counseling & Educational Foundation", "Christian Counseling\n& Educational Foundation",
+     "Christian Counseling\n& Educational Foundation"),
+    ("Christian Counseling & Educational Foundation", "Christian Counseling and Educational Foundation", None),
+    ("Christian Counseling and Educational Foundation", "Christian Counseling & Educational Foundation", None),
+    ("conversion therapy", "conversion & therapy", None),               # no "&" where the label has none
+    ("U.S. Department of Health and Human Services", "the U.S. Department of Health and Human Services said",
+     "U.S. Department of Health and Human Services"),                   # full stops as the label has them
+    ("U.S. Department of Health and Human Services", "the U. S. Department of Health and Human Services",
+     "U. S. Department of Health and Human Services"),
+    ("U.S. Department of Health and Human Services", "the US Department of Health and Human Services", None),
+    ("Dr. Sybrand de Vaal", "said Dr. Sybrand de Vaal.", "Dr. Sybrand de Vaal"),
+    ("Dr. Sybrand de Vaal", "said Dr Sybrand de Vaal", "Dr Sybrand de Vaal"),  # the full stop may be left out
+    ("P.A.T.H", "the P.A.T.H. network", "P.A.T.H"),
+    ("P.A.T.H", "the p.a.t.h network", None),                           # still an acronym: capitals kept
+    ("ILGA-Europe Intersections 2.0", "ILGA-Europe Intersections 2.0 (2023)", "ILGA-Europe Intersections 2.0"),
+    ("conversion therapy", "about conversion. Therapy was", None),      # no full stop where the label has none
 ])
 def test_label_pattern(label, text, hit):
     found = label_pattern(spec(label, label.isupper())).search(text)
@@ -107,6 +131,41 @@ def test_run_match(conn):
     assert top["term:ssa"]["sources"] == 2 and top["term:donate"]["furniture_usages"] == 3
 
 
+def test_names_with_ampersands_and_full_stops_are_found_through_the_index(conn):
+    from archive.passages import sha256_text
+    connection, rules = conn
+    names = [("organization:hhs", "U.S. Department of Health and Human Services", "pref"),
+             ("organization:ccef", "Christian Counseling & Educational Foundation", "pref"),
+             ("organization:ccef", "Christian Counseling and Educational Foundation", "alt"),
+             ("organization:path", "P.A.T.H", "abbreviation"),
+             ("person:vaal", "Dr. Sybrand de Vaal", "alt"), ("person:vaal", "Dr Sybrand de Vaal", "alt")]
+    text = ("The U.S. Department of Health and Human Services wrote to the Christian Counseling & Educational "
+            "Foundation, also called the Christian Counseling and Educational Foundation, and to P.A.T.H. "
+            "Dr. Sybrand de Vaal and Dr Sybrand de Vaal answered.")
+    with connection:
+        for i, (eid, label, kind) in enumerate(names):
+            connection.execute("INSERT OR IGNORE INTO entity(id, kind, label, normalized_label, created_at)"
+                               " VALUES (?, ?, ?, ?, ?)", (eid, eid.split(":")[0], label, label.lower(), NOW))
+            connection.execute("INSERT INTO entity_variant(id, entity_id, label, normalized_label, kind, created_at)"
+                               " VALUES (?,?,?,?,?,?)", (f"n{i}", eid, label, label.lower(), kind, NOW))
+        connection.execute("INSERT INTO source(id, url, created_at) VALUES ('s9', 'https://e9.org/', ?)", (NOW,))
+        connection.execute("INSERT INTO source_version(id, source_id, sha256, path, acquisition_route, created_at)"
+                           " VALUES ('v9', 's9', ?, 'x', 'live_fetch', ?)", ("9" * 64, NOW))
+        connection.execute("INSERT INTO passage(id, version_id, sequence, char_start, char_end, text, text_sha256,"
+                           " language, created_at) VALUES ('p91', 'v9', 1, 0, ?, ?, ?, 'en', ?)",
+                           (len(text), text, sha256_text(text), NOW))
+    specs, _ = eligible_labels(connection, load_rules(rules))
+    assert {"Dr. Sybrand de Vaal", "Dr Sybrand de Vaal"} <= {s.label for s in specs}   # different patterns
+    run_match(connection, rules_path=rules, log=lambda line: None)
+    found = sorted((r["quote"], r["entity_id"]) for r in connection.execute(
+        "SELECT quote, entity_id FROM usage WHERE passage_id = 'p91'"))
+    assert found == [("Christian Counseling & Educational Foundation", "organization:ccef"),
+                     ("Christian Counseling and Educational Foundation", "organization:ccef"),
+                     ("Dr Sybrand de Vaal", "person:vaal"), ("Dr. Sybrand de Vaal", "person:vaal"),
+                     ("P.A.T.H", "organization:path"),
+                     ("U.S. Department of Health and Human Services", "organization:hhs")]
+
+
 def test_inside_url():
     from archive.match import inside_url
     text = "See jonahweb.org/library/model-for-healing-homosexuality.html (visited). Healing homosexuality is"
@@ -115,3 +174,27 @@ def test_inside_url():
     assert inside_url(text, first, first + 21)
     assert not inside_url(text, second, second + 21)
     assert inside_url("at https://x.org/ssa-page now", 18, 21)
+
+
+def test_boundary_concepts_are_matched_but_not_counted_as_change_effort_vocabulary(conn):
+    from archive.match import to_markdown
+    connection, rules = conn
+    with connection:
+        connection.execute("UPDATE concept SET notation = 'boundary' WHERE id = 'term:ussa'")
+    report = run_match(connection, rules_path=rules, log=lambda line: None)
+    assert "term:ussa" not in {r["id"] for r in report["top_concepts"]}
+    assert {r["id"]: r["notation"] for r in report["reference_terms"]}["term:ussa"] == "boundary"
+    assert "| USSA | boundary | 1 | 1 |" in to_markdown(report)
+
+
+def test_held_wordings_are_listed_not_matched(conn):
+    from archive.match import to_markdown
+    connection, rules = conn
+    with connection:
+        connection.execute("UPDATE concept_label SET review_state = 'disputed'"
+                           " WHERE label = 'Unwanted Same-Sex Attraction'")
+    report = run_match(connection, rules_path=rules, log=lambda line: None)
+    assert report["excluded"]["held"] == 1
+    assert not connection.execute("SELECT 1 FROM usage WHERE concept_id = 'term:ussa'").fetchone()
+    text = to_markdown(report)
+    assert "## Held wordings (potential, need verification; not matched)" in text and "| Unwanted Same-Sex Attraction | term:ussa |" in text

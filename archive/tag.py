@@ -37,22 +37,25 @@ from pathlib import Path
 from typing import Callable
 
 from . import read
+from .ollama import server_version
 from .db import canonical_json, record_decision, utc_now
 from .quote_locator import locate_quote
 from .seeds import normalize_label
 
-DEFAULT_PROMPT = "tag-v3"
-RULE = "tags/v2"   # v2: a speaker's stated role applies to all of their statements in the source
+DEFAULT_PROMPT = "tag-v5"   # frozen 19 Nov 2026 (D4), with the actor rules actors/v2 (docs/TAGGING.md: sixth trial)
+RULE = "tags/v3"   # v2: a speaker's stated role applies to all of their statements in the source; v3 (28 Nov 2026,
+                  # D5): a prayer script and a conversion script on the same text are one prayer script
 ACTOR_ID = f"rule:{RULE}"
 ACTOR_PREFIX = "rule:tags/"
 JOB = "tagging"
 SCHEMES = ("tactic", "practice", "function")
 MODES = ("uses", "describes")
 EXCERPT_KINDS = ("testimony", "prayer_script", "conversion_script", "course_structure", "counter_sermon")
+SCRIPTS = ("prayer_script", "conversion_script")   # paired with each other by tags/v3: a prayer is a prayer script
 MAX_EXCERPT_CHARS = 8000
 MIN_OVERLAP = 0.5
 SEEDS = Path(__file__).resolve().parent.parent / "seeds"
-LISTS_SEED = SEEDS / "tag_lists_2026-11-12.json"
+LISTS_SEED = SEEDS / "tag_lists_2026-11-26.json"   # 26 Nov: the 12 Nov lists with the D5 note above the practices
 ONTOLOGY = SEEDS / "SOGICE_Ontology_v3.0.md"
 DEFAULT_SECONDS_PER_1000_CHARS = 15
 # The lists each prompt version tags with. tag-v1 offered the 44 tactics; from tag-v2 the seven clusters
@@ -146,6 +149,11 @@ def not_offered(path: Path = LISTS_SEED) -> set:
     return set(json.loads(path.read_text(encoding="utf-8")).get("not_offered", []))
 
 
+def scheme_notes(path: Path = LISTS_SEED) -> dict:
+    """A line shown under a list's title, for all of its labels (D5, 26 Nov 2026: when a practice is shown)."""
+    return json.loads(path.read_text(encoding="utf-8")).get("scheme_notes", {})
+
+
 @dataclass(frozen=True)
 class Vocabulary:
     tags: dict      # label shown to the tagger ("tactic: Identity-Erasure") -> concept id
@@ -163,13 +171,15 @@ def vocabulary(conn: sqlite3.Connection, prompt_version: str = DEFAULT_PROMPT) -
              AND c.review_state NOT IN ('rejected', 'superseded')
            ORDER BY c.scheme, coalesce(b.pref_label, c.pref_label), c.broader IS NOT NULL, c.notation,
                     c.pref_label""", schemes).fetchall()
-    skip = not_offered()
+    skip, notes = not_offered(), scheme_notes()
     tags, actors, lines = {}, {}, []
     titles = {"tactic": "Tactics (use the most specific branch that fits)",
               "cluster": "Clusters (the kind of argument a statement makes or describes)", "practice": "Practices",
               "function": "Functions (what a word or phrase does)", "actor_type": "Actor types (for actors)"}
     for scheme in schemes:
         lines.append(f"\n{titles[scheme]}:")
+        if notes.get(scheme):
+            lines.append(" ".join(notes[scheme].split()))
         for r in (r for r in rows if r["scheme"] == scheme and r["pref_label"] not in skip):
             definition = " ".join((r["definition"] or "").split())
             if scheme == "actor_type":
@@ -853,6 +863,7 @@ def tag_sources(conn: sqlite3.Connection, client, role, source_ids: list[str], *
                 results.append({"source_id": source_id, "outcome": "skipped", "why": "already tagged"})
                 continue
             run_id = f"run_{uuid.uuid4().hex}"
+            inputs["ollama_version"] = server_version(client)
             with conn:
                 conn.execute("INSERT INTO run(id, role, model, prompt_version, inputs, started_at, heartbeat_at,"
                              " progress) VALUES (?, 'extraction', ?, ?, ?, ?, ?, ?)",
@@ -1015,20 +1026,35 @@ def compare_source(conn: sqlite3.Connection, source_id: str, *, models: list[str
         else:
             y = max((y for y in left if y["kind"] == x["kind"] and _overlap(x, y) >= MIN_OVERLAP),
                     key=lambda y: _overlap(x, y), default=None)
+            if y is None and x["kind"] in SCRIPTS:   # tags/v3 (D5, 28 Nov 2026): a prayer is a prayer script
+                y = max((y for y in left if y["kind"] in SCRIPTS and y["kind"] != x["kind"]
+                         and _overlap(x, y) >= MIN_OVERLAP), key=lambda y: _overlap(x, y), default=None)
         if y is None:
             assess("asset", x, "one_reader", proposed_by=[first])
             continue
         left.remove(y)
-        differences = ({"span": [[x["char_start"], x["char_end"]], [y["char_start"], y["char_end"]]]}
-                       if (x["char_start"], x["char_end"]) != (y["char_start"], y["char_end"]) else None)
+        # The first tagger's copy is kept, unless the two kinds differ: then the prayer script is.
+        keep, drop = (y, x) if y["kind"] != x["kind"] and y["kind"] == "prayer_script" else (x, y)
+        differences = {}
+        if (x["char_start"], x["char_end"]) != (y["char_start"], y["char_end"]):
+            differences["span"] = [[x["char_start"], x["char_end"]], [y["char_start"], y["char_end"]]]
+        if x["kind"] != y["kind"]:
+            differences["kind"] = [x["kind"], y["kind"]]
+        differences = differences or None
         assess("asset", x, "two_readers_agree", counterpart=y, proposed_by=both, differences=differences)
         assess("asset", y, "two_readers_agree", counterpart=x, proposed_by=both, differences=differences)
+        if x["kind"] != y["kind"]:
+            reason = (f"Both taggers ({', '.join(both)}) kept this text, one as a prayer script, the other as a "
+                      f"conversion script; a prayer is a prayer script (D5, 28 Nov 2026), so the prayer script is kept"
+                      + (" with its span." if "span" in differences else "."))
+        else:
+            reason = (f"Both taggers ({', '.join(both)}) marked this {x['kind']}"
+                      + (" (their spans differ; the first tagger's is kept)." if differences else "."))
         record_decision(conn, actor_kind="model", actor_id=ACTOR_ID, run_id=run_id, action="audit",
-                        target_table="asset", target_id=x["id"], audit_verdict="pass", quote=x["text"],
-                        reason=f"Both taggers ({', '.join(both)}) marked this {x['kind']}"
-                               + (" (their spans differ; the first tagger's is kept)." if differences else "."))
-        set_state("asset", y, "superseded", "merge", f"Same {x['kind']} as {x['id']} from the other tagger.",
-                  extra={"merged_into": x["id"]})
+                        target_table="asset", target_id=keep["id"], audit_verdict="pass", quote=keep["text"],
+                        reason=reason)
+        set_state("asset", drop, "superseded", "merge", f"Same {keep['kind']} as {keep['id']} from the other tagger.",
+                  extra={"merged_into": keep["id"]})
     for y in left:
         assess("asset", y, "one_reader", proposed_by=[second])
     return counts

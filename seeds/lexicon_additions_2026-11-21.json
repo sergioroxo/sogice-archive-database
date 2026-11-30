@@ -1,0 +1,289 @@
+{
+ "schema_version": "lexicon-additions-v1",
+ "decided_by": "Sérgio Galvão Roxo (researcher)",
+ "decided_on": "2026-11-21",
+ "review_state": "confirmed",
+ "evidence": "Plurals of lexicon labels that the archive uses: found in at least 3 sources by a phrase search of the full-text index (scripts/lexicon_gaps.py, report of 20 Nov 2026, section 2). The matcher takes wordings as written, so a plural is found only when it is a label. Added: plurals of change-effort terms and slurs, and of the two ex-gay reference terms. Left out: plurals of labels left for context reading (identity words, ambiguous slurs such as 'fags', 'groomers', 'overcomers'), which wait for the readers as the singular does; plurals of general identity terms ('gender identities', 'sexual orientations', 'sexual identities', 'gender expressions', 'minority sexual orientations', 'minority gender identities'), which would raise general texts in the reading order and are not change-effort vocabulary; 'Theophostic Ministries', an organisation's name (a registry candidate); 'sexual revolutions', found only in index headings. Decision: D28 (a) in docs/ORCHESTRATION.md. 'sources' counts distinct sources (merged copies under their keeper) on 21 Nov 2026.",
+ "variants": [
+  {
+   "label": "conversion therapies",
+   "concept": "term:conversion-therapy",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 485
+  },
+  {
+   "label": "reparative therapies",
+   "concept": "term:reparative-therapy",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 195
+  },
+  {
+   "label": "conversion therapy bans",
+   "concept": "term:conversion-therapy-ban",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 171
+  },
+  {
+   "label": "sexual preferences",
+   "concept": "term:sexual-preference",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 165
+  },
+  {
+   "label": "gender identity disorders",
+   "concept": "term:gid",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 118
+  },
+  {
+   "label": "reorientation therapies",
+   "concept": "term:reorientation-therapy",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 108
+  },
+  {
+   "label": "struggling with same-sex attractions",
+   "concept": "term:struggling-with-ssa",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 85
+  },
+  {
+   "label": "aversion therapies",
+   "concept": "term:aversion-therapy",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 56
+  },
+  {
+   "label": "lifestyle choices",
+   "concept": "term:lifestyle-choice",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 36
+  },
+  {
+   "label": "gay therapies",
+   "concept": "term:gay-therapy",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 29
+  },
+  {
+   "label": "electroshocks",
+   "concept": "term:electroshock",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 26
+  },
+  {
+   "label": "ex-gay therapies",
+   "concept": "term:ex-gay-therapy",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 26
+  },
+  {
+   "label": "father wounds",
+   "concept": "term:father-wound",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 25
+  },
+  {
+   "label": "sexual orientation changes",
+   "concept": "term:sexual-orientation-change",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 24
+  },
+  {
+   "label": "homosexual transsexuals",
+   "concept": "term:hsts",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 21
+  },
+  {
+   "label": "sexual orientation change therapies",
+   "concept": "term:sexual-orientation-change-therapy",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 17
+  },
+  {
+   "label": "former lesbians",
+   "concept": "term:former-lesbian",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 14
+  },
+  {
+   "label": "trans widows",
+   "concept": "term:trans-widow",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 14
+  },
+  {
+   "label": "gay cures",
+   "concept": "term:gay-cure",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 12
+  },
+  {
+   "label": "gender ideologies",
+   "concept": "term:gender-ideology",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 12
+  },
+  {
+   "label": "gender-critical groups",
+   "concept": "term:gender-critical-group",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 11
+  },
+  {
+   "label": "homophiles",
+   "concept": "term:homophile",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 11
+  },
+  {
+   "label": "mother wounds",
+   "concept": "term:mother-wound",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 11
+  },
+  {
+   "label": "gender dysphorias",
+   "concept": "term:gender-dysphoria",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 6
+  },
+  {
+   "label": "conversion practices bans",
+   "concept": "term:conversion-practices-ban",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 4
+  },
+  {
+   "label": "prayer ministries",
+   "concept": "term:prayer-ministry",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 4
+  },
+  {
+   "label": "therapeutic choices",
+   "concept": "term:therapeutic-choice",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 4
+  },
+  {
+   "label": "gender confusions",
+   "concept": "term:gender-confusion",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 3
+  },
+  {
+   "label": "gender criticals",
+   "concept": "term:gender-critical",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 3
+  },
+  {
+   "label": "gender theories",
+   "concept": "term:gender-ideology",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 3
+  },
+  {
+   "label": "homosexual disorders",
+   "concept": "term:homosexual-disorder",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 3
+  },
+  {
+   "label": "same-sex attraction struggles",
+   "concept": "term:struggling-with-ssa",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 3
+  },
+  {
+   "label": "sodomites",
+   "concept": "term:sodomite",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 104
+  },
+  {
+   "label": "faggots",
+   "concept": "term:faggot",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 26
+  },
+  {
+   "label": "minor-attracted persons",
+   "concept": "term:map",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 7
+  },
+  {
+   "label": "trannies",
+   "concept": "term:tranny",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 7
+  },
+  {
+   "label": "shemales",
+   "concept": "term:shemale",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 3
+  },
+  {
+   "label": "troons",
+   "concept": "term:troon",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 3
+  },
+  {
+   "label": "ex-gay ministries",
+   "concept": "term:ex-gay-ministry",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 522
+  },
+  {
+   "label": "ex-gay movements",
+   "concept": "term:ex-gay-movement",
+   "language": "en",
+   "decision": "D28 (a)",
+   "sources": 26
+  }
+ ]
+}

@@ -39,6 +39,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
+from .ollama import server_version
 from .db import canonical_json, record_decision, utc_now
 from .match import furniture_hashes
 from .passages import sha256_text
@@ -776,6 +777,7 @@ def _read_all(conn, reader: Reader, role, source_ids: list[str], *, again: bool,
         smap = speaker_map(source_id)
         if smap:  # what the researcher told the readers about who speaks
             inputs["speaker_map_sha256"] = hashlib.sha256(canonical_json(smap).encode()).hexdigest()
+        inputs["ollama_version"] = server_version(reader.client)
         with conn:
             conn.execute("INSERT INTO run(id, role, model, prompt_version, inputs, started_at, heartbeat_at,"
                          " progress) VALUES (?, 'reading', ?, ?, ?, ?, ?, ?)",

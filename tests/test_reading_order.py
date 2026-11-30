@@ -142,6 +142,19 @@ def test_first_ids_lead_in_their_order(archive_db, models, tmp_path):
     assert out.read_text(encoding="utf-8").count(", first") == 2
 
 
+def test_several_first_files_lead_in_the_order_given(archive_db, models, tmp_path):
+    path, ids = archive_db
+    glossaries, demo = tmp_path / "glossaries.txt", tmp_path / "demo.txt"
+    glossaries.write_text(f"{ids['half']}  # a glossary\n", encoding="utf-8")
+    demo.write_text(f"{ids['plain']}\n{ids['half']}  # in both: listed once, where it first appears\n", encoding="utf-8")
+    out = tmp_path / "order.txt"
+    assert order.main(["--db", str(path), "--language", "en", "--out", str(out),
+                       "--first", str(glossaries), "--first", str(demo)]) == 0
+    assert listed(out) == [ids["half"], ids["plain"], ids["dense"], ids["sparse"]]
+    text = out.read_text(encoding="utf-8")
+    assert text.count(", first") == 2 and "from glossaries.txt, demo.txt first" in text
+
+
 def test_unknown_first_id_stops(archive_db, models, tmp_path):
     path, _ = archive_db
     first = tmp_path / "demo.txt"

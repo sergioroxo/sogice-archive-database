@@ -62,6 +62,46 @@ The model quotes; software locates. Models never compute offsets.
   described. No harm tags. Excerpts (testimonies, prayer and conversion
   scripts, course structures, counter-sermons, new terms) are kept whole.
   Everything passes a verification step. See `docs/TAGGING.md`.
+- 19 Nov 2026: tag-v5 with the actor rules `actors/v2` is the frozen
+  tagging prompt (D4). Reading stays read-v4; a separate stance pass
+  follows it (D1): two models answer only the speaker's position and the
+  position on a ban, software sets the stance where both turn it the same
+  way (rule `stance/v1`), and what only one turns goes to review. See
+  `docs/READING.md` and `docs/MODELS.md`. Validation is versioned
+  (validation-v1, `docs/article/`), with Sérgio's judgement as the
+  reference.
+- 24 Nov 2026: a definitions pass (D32 b). The reading pair copies each
+  term a glossary or terminology text defines with the text's own words
+  (prompt definitions-v1); software locates the words and links terms to
+  the lexicon by exact label; rule `definitions/v2` compares the readers.
+  LangExtract was piloted and not adopted. New terms are candidates for
+  Sérgio, never added automatically. See `docs/DEFINITIONS.md`.
+- 24 Nov 2026: acronyms (D34). Software reads what each source spells out
+  ("Sexual Orientation Change Efforts (SOCE)") and rule `acronyms/v1`
+  holds an acronym match whose source gives it another meaning (the
+  Norwegian "skadelig seksuell atferd (SSA)"; bare ILGA beside
+  ILGA-Europe). Holds lift when the lexicon learns the wording. See
+  `docs/ACRONYMS.md`.
+- 26 Nov 2026: the faith-practice boundaries (D5, in part). Divide by what
+  is done: spirits cast out or renounced is Deliverance; prayer asking God
+  to heal or change someone, their own prayer included, is Spiritual
+  Healing; counsel, accountability or discipline is Pastoral Care.
+  Exorcism goes by the source's own word. A setting named without what is
+  done there is not a practice. The definitions are Sérgio's recorded edits
+  in a dated seed (`redefine`). See `docs/TAGGING.md`.
+- 28 Nov 2026: the rest of D5; the tag lists are frozen. A prayer is a
+  prayer script whoever says it (rule `tags/v3` pairs the two script
+  kinds). All affirming theology is a counter-sermon: review applies this,
+  but the tagging prompt says less until a tag-v6. ROGD-type claims are
+  Anti-Trans/ROGD only. Recruitment Frame is direct address only. The 19
+  actor types are frozen.
+- 28 Nov 2026: Sérgio's week-1 fixes adopted (he left the course of action
+  to the orchestrating session). Reconcile v4 settles four kinds of false
+  dispute: one name spelled two ways; the source's own words given to its
+  author or to its publisher; employed_by against affiliated_with; a type
+  against other_stated. Software also records credit lines (rule
+  `credits/v1`) and note markers (`notes/v1`), each as a located usage with
+  a `cites` relation. See `docs/REVIEW.md` and `docs/CREDITS.md`.
 - Releases: GitHub (code, static site); Zenodo or DataverseNO (dataset + DOI).
 - Target: working exhibition demo by 31 March 2027.
 

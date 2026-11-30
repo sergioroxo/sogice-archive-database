@@ -176,6 +176,13 @@ def against_rulings(conn: sqlite3.Connection, cal: sqlite3.Connection, run_ids: 
             "summary": dict(sorted(summary.items()))}
 
 
+def _interval(errors: int, ruled: int) -> list | None:
+    """The 95% Wilson interval of an error rate (archive/stats.py), or None with nothing ruled."""
+    from archive import stats
+    r = stats.rate(errors, ruled)
+    return [r["low"], r["high"]] if ruled else None
+
+
 def sample_result(conn: sqlite3.Connection, folder: Path) -> dict:
     """Error rate of agreed tags from a worked sample: the ``tag_sample`` packets in ``folder``/done."""
     out: dict = {}
@@ -192,13 +199,15 @@ def sample_result(conn: sqlite3.Connection, folder: Path) -> dict:
     for scheme, row in sorted(out.items()):
         ruled = row["right"] + row["wrong"] + row["corrected"]
         result[scheme] = {**dict(row), "ruled": ruled,
-                          "error_rate": round((row["wrong"] + row["corrected"]) / ruled, 3) if ruled else None}
+                          "error_rate": round((row["wrong"] + row["corrected"]) / ruled, 3) if ruled else None,
+                          "interval": _interval(row["wrong"] + row["corrected"], ruled)}
     total = Counter()
     for row in out.values():
         total.update(row)
     ruled = total["right"] + total["wrong"] + total["corrected"]
     result["all"] = {**dict(total), "ruled": ruled,
-                     "error_rate": round((total["wrong"] + total["corrected"]) / ruled, 3) if ruled else None}
+                     "error_rate": round((total["wrong"] + total["corrected"]) / ruled, 3) if ruled else None,
+                     "interval": _interval(total["wrong"] + total["corrected"], ruled)}
     return result
 
 
@@ -232,7 +241,8 @@ def render(report: dict) -> str:
     if "sample" in report:
         lines += ["", "## Agreed tags, sampled", ""]
         for scheme, row in report["sample"].items():
-            rate = "–" if row["error_rate"] is None else f"{row['error_rate']:.0%}"
+            rate = "–" if row["error_rate"] is None else (
+                f"{row['error_rate']:.0%} (95% interval {row['interval'][0] * 100:.0f}–{row['interval'][1]:.0%})")
             lines.append(f"- {scheme.replace('_', ' ')}: {row['ruled']} ruled, {row.get('right', 0)} right, "
                          f"{row.get('wrong', 0)} wrong, {row.get('corrected', 0)} corrected: error rate {rate}")
     return "\n".join(lines) + "\n"

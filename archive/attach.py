@@ -19,6 +19,12 @@ goes on a review list and is not attached: no silent merges. The folder is
 only read. Each attached file becomes a ``manual_upload`` version flagged
 ``researcher_copy`` and ``matched_by_<rule>``, and a ``local_file`` attempt on
 the target, so preserve never fetches that target again.
+
+One file can also be attached to the source queued under a URL that the
+person running the command names (``attach-pdfs FILE --to URL``, rule
+``named_url``): for a copy whose name is not its URL, such as a Word file
+saved under the last part of its address. PDF and Word files (.docx, .doc)
+are taken this way.
 """
 from __future__ import annotations
 
@@ -35,7 +41,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from .db import canonical_json, utc_now
-from .depot import Depot
+from .depot import Depot, sniff_extension
 from .doi import _DOI, doi_candidates
 from .urls import UrlError, parse_wayback, short_hash
 
@@ -43,6 +49,8 @@ MIN_PREFIX = 30
 TITLE_ATTACH = 0.93
 TITLE_REVIEW = 0.80
 MIN_TITLE = 20
+MIME = {"pdf": "application/pdf", "doc": "application/msword",
+        "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}
 
 
 def url_slug(text: str) -> str:
@@ -223,7 +231,10 @@ def match_file(path: Path, index: TargetIndex) -> FileMatch:
 def attach(conn: sqlite3.Connection, depot: Depot, match: FileMatch, run_id: str) -> FileMatch:
     """Store a matched file as a researcher-copy version of its source."""
     data = match.path.read_bytes()
-    stored = depot.put(data, "pdf")
+    extension = sniff_extension(data)
+    if extension not in MIME:
+        raise ValueError(f"not a PDF or Word file: {match.path.name}")
+    stored = depot.put(data, extension)
     existing = conn.execute("SELECT id FROM source_version WHERE source_id = ? AND sha256 = ?",
                             (match.source_id, stored.sha256)).fetchone()
     if existing:
@@ -236,14 +247,15 @@ def attach(conn: sqlite3.Connection, depot: Depot, match: FileMatch, run_id: str
         conn.execute(
             "INSERT INTO source_version(id, source_id, sha256, path, byte_size, mime_type,"
             " acquisition_route, quality_flags, captured_at, created_at)"
-            " VALUES (?,?,?,?,?, 'application/pdf', 'manual_upload', ?, ?, ?)",
-            (version_id, match.source_id, stored.sha256, stored.relative_path, stored.size, flags,
+            " VALUES (?,?,?,?,?,?, 'manual_upload', ?, ?, ?)",
+            (version_id, match.source_id, stored.sha256, stored.relative_path, stored.size, MIME[extension], flags,
              mtime.isoformat(timespec="seconds").replace("+00:00", "Z"), utc_now()))
         conn.execute(
             "INSERT INTO fetch_attempt(id, target_id, run_id, attempt, route, requested_url, final_url,"
             " content_type, outcome, detail, version_id, created_at)"
-            " VALUES (?,?,?, 1, 'local_file', ?, ?, 'application/pdf', 'stored', ?, ?, ?)",
+            " VALUES (?,?,?, 1, 'local_file', ?, ?, ?, 'stored', ?, ?, ?)",
             (f"fat_{uuid.uuid4().hex}", match.target_id, run_id, match.path.as_uri(), match.path.as_uri(),
+             MIME[extension],
              canonical_json({"matched_by": match.rule, "file_name": match.path.name,
                              "bytes": stored.size, "note": match.note}),
              version_id, utc_now()))
@@ -251,8 +263,41 @@ def attach(conn: sqlite3.Connection, depot: Depot, match: FileMatch, run_id: str
     return match
 
 
+def attach_named(conn: sqlite3.Connection, depot: Depot, path: Path, url: str, *,
+                 dry_run: bool = False) -> dict:
+    """Attach one PDF or Word file to the source queued under ``url`` (queue it first)."""
+    path = path.resolve()
+    rows = conn.execute(
+        "SELECT t.id, t.source_id FROM source_target t JOIN source s ON s.id = t.source_id"
+        " WHERE t.url = ? AND s.merged_into IS NULL ORDER BY t.id", (url,)).fetchall()
+    match = FileMatch(path, "matched", "named_url", note=url)
+    if not rows:
+        match.status, match.note = "unmatched", f"no source is queued under {url}; queue-add it first"
+    elif len({r[1] for r in rows}) > 1:
+        match.status, match.note = "review", "the URL belongs to several sources"
+    else:
+        match.target_id, match.source_id = rows[0][0], rows[0][1]
+    run_id = None
+    if match.status == "matched" and not dry_run:
+        run_id = f"run_{uuid.uuid4().hex}"
+        with conn:
+            conn.execute("INSERT INTO run(id, role, inputs, started_at) VALUES (?, 'other', ?, ?)",
+                         (run_id, canonical_json({"job": "attach_named", "file": str(path), "url": url}),
+                          utc_now()))
+        try:
+            match = attach(conn, depot, match, run_id)
+            outcome = "succeeded"
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            match.status, match.note, outcome = "failed", f"{type(exc).__name__}: {exc}", "failed"
+        with conn:
+            conn.execute("UPDATE run SET outcome = ?, finished_at = ? WHERE id = ?", (outcome, utc_now(), run_id))
+    return {"file": path.name, "url": url, "dry_run": dry_run, "run_id": run_id, "status": match.status,
+            "source_id": match.source_id, "target_id": match.target_id, "note": match.note}
+
+
 def run_attach(conn: sqlite3.Connection, depot: Depot, folder: Path, *, dry_run: bool = False,
                log=print) -> dict:
+    folder = folder.resolve()          # file URIs in fetch_attempt need absolute paths
     files = sorted(p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() == ".pdf")
     index = TargetIndex(conn)
     run_id = f"run_{uuid.uuid4().hex}"
@@ -265,7 +310,10 @@ def run_attach(conn: sqlite3.Connection, depot: Depot, folder: Path, *, dry_run:
     for number, path in enumerate(files, 1):
         match = match_file(path, index)
         if match.status == "matched" and not dry_run:
-            match = attach(conn, depot, match, run_id)
+            try:
+                match = attach(conn, depot, match, run_id)
+            except (OSError, ValueError, sqlite3.Error) as exc:      # one bad file never stops the batch
+                match.status, match.note = "failed", f"{type(exc).__name__}: {exc}"
         results.append(match)
         log(f"[{number}/{len(files)}] {match.status:9} {match.rule or '':16} {path.name[:90]}")
     if not dry_run:
@@ -281,6 +329,7 @@ def run_attach(conn: sqlite3.Connection, depot: Depot, folder: Path, *, dry_run:
         "review": [{"file": m.path.name, "rule": m.rule, "note": m.note, "candidates": m.candidates}
                    for m in results if m.status == "review"],
         "unmatched": [{"file": m.path.name, "note": m.note} for m in results if m.status == "unmatched"],
+        "failed": [{"file": m.path.name, "note": m.note} for m in results if m.status == "failed"],
         "matched": [{"file": m.path.name, "rule": m.rule, "source_id": m.source_id, "status": m.status}
                     for m in results if m.source_id],
     }

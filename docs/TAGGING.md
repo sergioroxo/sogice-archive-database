@@ -1023,3 +1023,141 @@ what is published, gives 14% fewer packets and is 13% faster. Adopt its
 direction as tag-v5: tag-v4 with tag-v3's term lines restored and the
 Policy-Resistance line made stricter, then one dev run (about 85
 minutes) and the same report before the bulk run. `actors/v2` now.
+
+## Sixth trial: tag-v5 with the actor rules (17 November 2026)
+
+`prompts/tag-v5.md`: tag-v4 with tag-v3's term rules back (a critic's
+plain use is "uses"; a quoted term is "describes", never left out),
+Policy-Resistance only against a ban or restriction the statement or its
+section names (not the defence of a law that funds or orders change
+efforts, not talk of rights and freedom), and functions only about
+sexuality or gender. Same length as tag-v3. Same copy, entries, rules and
+checker as the fifth trial (`tag-dev5.db`). No failures.
+
+| Measure | tag-v3 + rules | tag-v4 + rules | tag-v5 + rules |
+|---|---:|---:|---:|
+| Actor types agreed, per speaker and type | 60% | 63% | 63% |
+| Clusters agreed | 30% | 31% | 30% |
+| Practices agreed | 43% | 40% | 50% |
+| Functions agreed | 23% | 33% | 32% |
+| Terms agreed (mode disputes; on endorsing statements) | 90% (18; 2) | 84% (44; 7) | 92% (20; 6) |
+| Dev expectations: agreed view; each tagger alone (of 52) | 38; 43, 43 | 36; 42, 41 | 38; 44, 41 |
+| Tag packets in the dev queue | 403 | 347 | 331 |
+| Statements in held-tag packets | 1,628 | 1,758 | 1,918 |
+| Calibration, ruled right: now agreed / lost | 12 / 0 | 123 / 43 | 119 / 44 |
+| Calibration, ruled wrong: no longer given / now agreed | 155 / 2 | 221 / 16 | 226 / 14 |
+| Checker flags (practices and excerpts) | – | 4 of 22 | 4 of 28 |
+| Minutes for the dev entries (31B, Qwen) | 54.9, 38.3 | 47.8, 34.0 | 47.6, 34.2 |
+
+**What it means.** tag-v5 keeps what tag-v4 gained (speed, fewer packets,
+actor types and functions) and recovers what it lost on terms and dev
+expectations; practices agree most often of all three. It keeps tag-v4's
+trade-off: about 44 tags the calibration reviewers ruled right are no
+longer given by either tagger (mostly clusters and functions: the stricter
+rules make both taggers give fewer). The real term disputes on endorsing
+statements stay at 6 (Ex-Gay and SSA: one tagger "uses", the other
+"describes"). Its agreed-tag error rate was not sampled; it changed only
+lines where tag-v4's sampled errors were (Policy-Resistance, functions)
+and term lines, where neither prompt had an error.
+
+**Proposal (D4).** Freeze tag-v5 with `actors/v2` for the bulk run, and
+measure the agreed-tag error rate on the demo set instead of again on dev
+(the dev set has now been used for six tagging trials). Stance: a narrow
+pass of its own after reading (`docs/ORCHESTRATION.md`, D1), not more
+tagging rules.
+
+**Decided (19 November).** Sérgio left D4 to the orchestrating session:
+tag-v5 with `actors/v2` is frozen. It is the default of `archive tag`
+(`archive/tag.py`, `DEFAULT_PROMPT`), so no bulk command runs an older
+prompt; earlier prompts stay for trials with `--prompt`. Any change from
+here is tag-v6, measured on the demo set, not on dev.
+
+## Actor types: one yes/no question with Gemma 4 12B (19 November 2026)
+
+The 437 actor types the calibration reviewers ruled on (200 right, 237
+wrong), each put to Gemma 4 12B as one question with the text around the
+tagger's words (script `data/scratch/diag/actor_check.py`, not committed;
+4 minutes in all).
+
+| Question | A "yes" is right | A "no" is a wrong type | Right types kept | Wrong types caught |
+|---|---:|---:|---:|---:|
+| t1: do these words state that the speaker is this type? | 83% | 59% | 38 of 200 | 229 of 237 |
+| t2: does the text show that the speaker is this type? | 88% | 90% | 177 of 200 | 212 of 237 |
+| t2 on the 282 left after `actors/v2` | 89% | 73% | 177 of 200 | 61 of 82 |
+
+t1 asks what `actors/v1` asked and fails the same way: a name alone is
+often a right type (a member in a parliament's own debate), so it says no
+to almost everything the second tagger gave. t2 asks what the reviewers
+ruled on. After the actor rules a "no" from it is right three times in
+four and a "yes" nine in ten (base rate 71%): enough to order the queue,
+not to reject unseen, since a "no" would lose 23 of 200 right types.
+
+## D5: where the faith practices divide (26 November 2026)
+
+**What the trial showed.** In the tag-v5 dev trial (`tag-dev5.db`) the
+two taggers split on 27 of the 57 statements touching Spiritual Healing,
+Deliverance, Exorcism or Pastoral Care. Only 2 splits were over which
+label; 25 were one tagger giving a practice where the other gave none.
+12 of those were general mentions ("thérapies religieuses", "pastoral
+help", "church counseling offices") or single lines of a deliverance
+worksheet ("2. Child abuse"). The rest were support-group method lines and
+an ex-gay testimony about the speaker's own prayer.
+
+**Sérgio's rulings (chat, 26 November).**
+
+1. Divide by what is done. Spirits or "strongholds" cast out, bound or
+   renounced: Deliverance. Prayer, anointing or worship asking God to heal
+   or change the person: Spiritual Healing. Counsel, accountability or
+   church discipline by a pastor, leader or group: Pastoral Care. A
+   statement showing two gets both.
+2. Exorcism by the source's own word (exorcism, exorcisme, exorcismo,
+   Exorzismus), not by "degree of formality", which a tagger cannot see.
+   The same act under another name is Deliverance.
+3. A person's own prayer or Bible study presented as what changed them is
+   Spiritual Healing, mode "uses".
+4. A kind or setting named without what is done there is not a practice
+   (the term tags record it). A line or heading of a list is not tagged on
+   its own: the statement that shows the method is, and a script is kept
+   whole as an excerpt.
+
+**Where they live.** Rulings 1–3 are the four definitions in
+`seeds/lexicon_additions_2026-11-26_practices.json` (key `redefine`: each
+change is Sérgio's recorded edit, with the old wording in the decision).
+Ruling 4 is a note shown to the taggers above the practice list, from
+`seeds/tag_lists_2026-11-26.json` (key `scheme_notes`; the lists are
+otherwise those of 12 November, and `LISTS_SEED` points at the new file).
+The prompt is unchanged: tag-v5 stays frozen. The vocabulary text the
+taggers read changed, so its hash in each run changes too.
+
+**Not measured.** The examples came from the dev trial, so a dev run would
+flatter the rulings, and dev has had six tagging trials. The G1 holdout
+run (21 November) came before these rulings, and the holdout is kept for
+the next release. The measure is the demo set, with the agreed-tag
+sample D4 asked for: practices agreed (50% with tag-v5 on dev) and the
+faith-practice splits by kind.
+
+### The rest of D5 (28 November 2026)
+
+Asked the same way, with the tag-v5 dev trial's splits as examples.
+
+| Question | What the trial showed | Sérgio's ruling | Where it lives |
+|---|---|---|---|
+| Prayer script against conversion script | Both taggers kept the same 4 deliverance-worksheet prayers, one as prayer scripts, the other as conversion scripts, so none were agreed | Any prayer, said over someone or by the person themselves, is a prayer script; a conversion script is the other words to be said, vowed or signed. When both taggers keep the same text, one as each kind, software records it as a prayer script | Rule `tags/v3` in `archive/tag.py` (`compare_source`); the excerpt definitions in `archive/check.py` |
+| Counter-sermons | One tagger kept 6 passages of an affirming sermon (worship language, women's poverty, an inclusive church); 1 answers change efforts, and the other tagger kept only that one | All affirming theology counts, whether or not it answers change efforts | The excerpt definitions in `archive/check.py`, which the checker and the review packets show |
+| ROGD-Frame under two clusters | Desistance figures ("60 to 90%") got Pseudo-Science from one tagger and Anti-Trans/ROGD from the other | A clinical or statistical claim used against trans identity or gender-affirming care (ROGD, social contagion, desistance figures, the Blanchard typology) is Anti-Trans/ROGD only; Pseudo-Science is for such claims about sexual orientation or change efforts in general. The ontology keeps the cross-reference for the lexicon and network | A note above the cluster list, `seeds/tag_lists_2026-11-26.json` |
+| Recruitment Frame against Pseudo-Diagnostic | Recruitment Frame was given 10 times (8 by one tagger), almost never agreed: to a worksheet's "signs of strongholds", which the other tagger called Pseudo-Diagnostic, and to "struggling" said of others, which the other called Euphemism | Recruitment Frame only for words that speak to the reader or listener as someone who needs change; a list of signs or causes, clinical or spiritual, is Pseudo-Diagnostic; "struggling" said of others is Euphemism | Three function definitions, his edits in `seeds/lexicon_additions_2026-11-28_d5.json` |
+| The actor-type list | 63% of speaker types agreed with `actors/v2` | Frozen as it is (19 types). A UN or Council of Europe body counts as "government or parliament", its expert as "researcher" or by their role | `seeds/tag_lists_2026-11-26.json`, unchanged |
+
+**D5 is decided** and the tag lists are frozen for the bulk run (gate G1).
+
+**What the frozen prompt still says.** tag-v5 defines the excerpt kinds
+itself: a prayer script is a prayer "said for or over someone", a
+conversion script includes words to be "prayed", and a counter-sermon is
+affirming theology "that answers change efforts". The rulings are applied
+after the taggers: `tags/v3` settles the two script kinds when both kept
+the text, and the review queue judges one-tagger excerpts by the new
+definitions (shown in each excerpt packet). The taggers will keep fewer
+counter-sermons than the ruling allows, because they are told to keep
+only those that answer change efforts. To collect all affirming theology
+the excerpt lines of the prompt must change: that is tag-v6, measured on
+the demo set (D4).

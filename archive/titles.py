@@ -38,6 +38,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import paths
+from .ollama import server_version
 from .db import canonical_json, record_decision, utc_now
 from .quote_locator import locate_quote
 
@@ -414,7 +415,7 @@ def repair(conn: sqlite3.Connection, *, client=None, role=None, source_ids: list
             with conn:
                 conn.execute("INSERT INTO run(id, role, model, prompt_version, inputs, started_at) "
                              "VALUES (?, 'extraction', ?, ?, ?, ?)",
-                             (model_run, role.model, PROMPT, canonical_json({"job": "titles", "rule": RULE}), utc_now()))
+                             (model_run, role.model, PROMPT, canonical_json({"job": "titles", "rule": RULE, "ollama_version": server_version(client)}), utc_now()))
         try:
             for n, s in enumerate(left, 1):
                 picked = _text_version(conn, s)
@@ -567,7 +568,8 @@ def reissue(conn: sqlite3.Connection, *, client, role, source_ids: list[str] | N
             conn.execute("INSERT INTO run(id, role, model, prompt_version, inputs, started_at) "
                          "VALUES (?, 'extraction', ?, ?, ?, ?)",
                          (run_id, role.model, PROMPT, canonical_json({"job": "titles reissue", "rule": RULE,
-                                                                     "sources": len(sources)}), utc_now()))
+                                                                     "sources": len(sources),
+                                                                     "ollama_version": server_version(client)}), utc_now()))
     try:
         for n, s in enumerate(sources, 1):
             text = first_page(conn, s["version_id"])

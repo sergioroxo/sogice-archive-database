@@ -5,8 +5,11 @@
                                [--workers N] [--no-youtube-captions] [--captions-backlog]
                                [--no-index]
     python -m archive index [--limit N] [--retry-failed]
+    python -m archive ocr [--source ID ...] [--limit N] [--dry-run]     # scanned PDFs -> OCR copy, indexed
     python -m archive report
     python -m archive attach-pdfs FOLDER [--dry-run]
+    python -m archive attach-pdfs FILE --to URL [--dry-run]           # one PDF or Word file, source named
+    python -m archive stance --sources-file F [--models both|first|second] [--rule-only]   # D1 stance pass
     python -m archive seed
     python -m archive match
     python -m archive read [--sources-file FILE] [--source ID ...] [--testset [--split dev] [--entry KEY ...]]
@@ -26,6 +29,12 @@
                                    # repair missing and poor source titles (page code, then first page)
     python -m archive authors [--source ID …] [--again] [--dry-run]
                                    # source authors from DOI records and page code (no model)
+    python -m archive credits [--sources-file F] [--source ID …] [--testset [--split dev]] [--read] [--dry-run]
+    python -m archive credits --undo RUN_ID --reason "why"
+                                   # credit lines ("adapted with permission from …"), no model (rule credits/v1)
+    python -m archive notes [--sources-file F] [--source ID …] [--testset [--split dev]] [--read] [--dry-run]
+    python -m archive notes --undo RUN_ID --reason "why"
+                                   # the note a marker "[3]" after a reader's statement points at, no model (notes/v1)
 """
 from __future__ import annotations
 
@@ -36,7 +45,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from . import attach, db, dedupe, fingerprints, match, paths, queue_import, read, report, seeds, testset, titles
+from . import attach, db, dedupe, fingerprints, match, paths, queue_import, read, report, seeds, tag, testset, titles
 from .depot import Depot
 from .index_text import TextIndexer, pending_versions
 from .acquire import pending_targets, recheck_stored
@@ -113,6 +122,8 @@ def cmd_index(args: argparse.Namespace) -> int:
 
 def cmd_attach_pdfs(args: argparse.Namespace) -> int:
     folder = args.folder.expanduser()
+    if args.to:
+        return _attach_named(args, folder)
     if not folder.is_dir():
         print(f"not a folder: {folder}")
         return 2
@@ -133,6 +144,52 @@ def cmd_attach_pdfs(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ocr(args: argparse.Namespace) -> int:
+    """OCR scanned PDFs (marked needs_ocr) into a new copy of each source, then index it."""
+    from . import ocr
+    conn = db.connect(args.db)
+    db.init_db(conn)
+    if not args.dry_run and not ocr.have_tools():
+        print("ocrmypdf, tesseract and pdftotext are needed (brew install ocrmypdf tesseract-lang poppler)")
+        return 2
+    depot = Depot(paths.data_dir())
+    log = lambda line: print(line, flush=True)  # noqa: E731
+    if args.redo_poor:
+        summary = ocr.redo_poor(conn, depot, dry_run=args.dry_run, log=log)
+        summary["done"] = [{"version_id": r["new"]} for r in summary["replaced"]]
+    else:
+        summary = ocr.run(conn, depot, source_ids=args.source, limit=args.limit, dry_run=args.dry_run, log=log)
+    if summary["done"]:
+        indexer = TextIndexer(conn, depot)
+        new = {d["version_id"] for d in summary["done"]}
+        summary["indexed"] = dict(Counter(indexer.index(v).status for v in pending_versions(conn) if v["id"] in new))
+    conn.close()
+    name = f"ocr-{time.strftime('%Y%m%d-%H%M%S')}{'-dry' if args.dry_run else ''}.json"
+    path = queue_import.write_report(summary, paths.reports_dir(), name)
+    print(json.dumps({k: summary.get(k) for k in ("pending", "poor", "indexed") if k in summary} |
+                     {"done": len(summary["done"]), "failed": len(summary["failed"])} |
+                     ({"kept": len(summary["kept"])} if "kept" in summary else {}), indent=2))
+    print(f"report: {path}" + ("; run `archive match` to match the new text" if summary["done"] else ""))
+    return 0 if not summary["failed"] else 1
+
+
+def _attach_named(args: argparse.Namespace, path: Path) -> int:
+    """attach-pdfs FILE --to URL: one PDF or Word file, to the source queued under URL."""
+    if not path.is_file():
+        print(f"not a file: {path}")
+        return 2
+    conn = db.connect(args.db)
+    db.init_db(conn)
+    depot = Depot(paths.data_dir())
+    result = attach.attach_named(conn, depot, path, args.to, dry_run=args.dry_run)
+    if result["status"] == "attached":
+        indexer = TextIndexer(conn, depot)
+        result["indexed"] = dict(Counter(indexer.index(v).status for v in pending_versions(conn)))
+    conn.close()
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0 if result["status"] in ("matched", "attached", "already") else 1
+
+
 def cmd_seed(args: argparse.Namespace) -> int:
     conn = db.connect(args.db)
     db.init_db(conn)
@@ -149,7 +206,6 @@ def cmd_match(args: argparse.Namespace) -> int:
     conn = db.connect(args.db)
     db.init_db(conn)
     data = match.run_match(conn, log=lambda line: print(line, flush=True))
-    conn.close()
     stamp = time.strftime("%Y%m%d-%H%M%S")
     folder = paths.reports_dir()
     queue_import.write_report(data, folder, f"match-{stamp}.json")
@@ -157,6 +213,13 @@ def cmd_match(args: argparse.Namespace) -> int:
     (folder / f"match-{stamp}.md").write_text(markdown, encoding="utf-8")
     print(markdown[:3000])
     print(f"report: {folder / f'match-{stamp}.md'}")
+    if not args.no_acronyms:   # D34: every match is followed by the acronym check, so new links are seen
+        from . import acronyms
+        print(json.dumps(acronyms.find_pairs(conn, log=lambda line: None)), flush=True)
+        result = acronyms.check(conn)
+        print(json.dumps({k: result[k] for k in ("run_id", "rule", "matches", "counts")}), flush=True)
+        print("acronym report:", acronyms.write_report(conn, result, folder))
+    conn.close()
     return 0
 
 
@@ -226,23 +289,38 @@ def cmd_testset(args: argparse.Namespace) -> int:
             print(f"indexed {version['source_id']} {outcome.status} {outcome.passages} passages")
         conn.close()
         return 1 if result["problems"] else 0
+    # Holdout secrecy (S16): show and score use holdout entries only with --split holdout, and warn then.
     if args.action == "show":
         entry = next((e for e in data["entries"] if e["key"] == args.key), None)
         if entry is None:
             print(f"no entry {args.key!r}", file=sys.stderr)
             return 2
+        if entry["split"] == "holdout" and args.split != "holdout":
+            print(f"{args.key} is a holdout entry: not shown. Only a session that has never tuned may look at it,"
+                  " with --split holdout (docs/TESTSET.md).", file=sys.stderr)
+            return 2
+        if args.split and entry["split"] != args.split:
+            print(f"{args.key} is in the {entry['split']} split, not {args.split}", file=sys.stderr)
+            return 2
+        if args.split == "holdout":
+            print(testset.HOLDOUT_WARNING, file=sys.stderr)
         print(testset.show(conn, entry, grep=args.grep, width=args.width))
         return 0
     judgements = json.loads(args.judgements.read_text(encoding="utf-8")) if args.judgements else {}
     if args.tags:   # the tag and excerpt expectations alone (docs/TAGGING.md)
         data = testset.load_with_tags(args.file, args.tags)
-    result = testset.score(conn, data, judgements, split=args.split, tagger=args.tagger)
+    data, notices = testset.select_split(data, args.split)
+    for notice in notices:
+        print(notice, file=sys.stderr)
+    split = args.split or "dev"
+    result = testset.score(conn, data, judgements, split=split, tagger=args.tagger)
     conn.close()
-    queue_import.write_report(result, folder, f"testset-{stamp}.json")
+    name = f"testset-holdout-{stamp}" if split == "holdout" else f"testset-{stamp}"   # tuners: do not open
+    queue_import.write_report(result, folder, f"{name}.json")
     markdown = testset.to_markdown(result)
-    (folder / f"testset-{stamp}.md").write_text(markdown, encoding="utf-8")
+    (folder / f"{name}.md").write_text(markdown, encoding="utf-8")
     print(markdown)
-    print(f"report: {folder / f'testset-{stamp}.md'}")
+    print(f"report: {folder / f'{name}.md'}")
     return 0
 
 
@@ -491,9 +569,232 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_stance(args: argparse.Namespace) -> int:
+    """The stance pass (D1, 19 Nov): two models answer only position and ban per statement; rule stance/v1."""
+    import dataclasses
+    from . import stance
+    from .config import load_models_config
+    from .ollama import OllamaClient
+    conn = db.connect(args.db)
+    db.init_db(conn)
+    conn.execute("PRAGMA busy_timeout = 30000")
+    try:
+        sources = list(dict.fromkeys(read.keeper(conn, s) for s in select_sources(conn, args)))
+    except SelectionError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    if not sources:
+        print("nothing to do: give --sources-file, --source or --testset", file=sys.stderr)
+        return 2
+    cfg = load_models_config()
+    first = cfg.role("stance")
+    second = dataclasses.replace(first, model=cfg.model_for("stance_second"))
+    roles = {"both": (first, second), "first": (first,), "second": (second,)}[args.models]
+    prompt = read.load_prompt(args.prompt)
+    client = OllamaClient(cfg.base_url, cfg.timeout_seconds)
+    log = lambda line: print(line, flush=True)
+    results = {"answers": [], "rule": []}
+    for start in range(0, len(sources), args.batch):
+        batch = sources[start:start + args.batch]
+        print(f"=== batch {start // args.batch + 1}: {len(batch)} sources", flush=True)
+        if not args.rule_only:
+            for role in roles:
+                result = stance.answer_sources(conn, client, role, batch, primary_model=cfg.model_for("reading"),
+                                               prompt=prompt, again=args.again, log=log)
+                results["answers"].append(result)
+                print(json.dumps({k: result[k] for k in ("model", "seconds", "counts")}), flush=True)
+        if not args.no_rule:
+            rule = stance.apply_rule(conn, batch, models=[first.model, second.model],
+                                     primary_model=cfg.model_for("reading"))
+            results["rule"].append(rule)
+            print(json.dumps(rule), flush=True)
+    conn.close()
+    queue_import.write_report(results, paths.reports_dir(), f"stance-{time.strftime('%Y%m%d-%H%M%S')}.json")
+    return 1 if any(r["failed"] for r in results["answers"]) else 0
+
+
+def cmd_acronyms(args: argparse.Namespace) -> int:
+    """Acronyms the sources spell out, and a check on every acronym match (rule acronyms/v1, docs/ACRONYMS.md)."""
+    from . import acronyms
+    conn = db.connect(args.db)
+    db.init_db(conn)
+    conn.execute("PRAGMA busy_timeout = 30000")
+    try:
+        if args.report_only:
+            matches, verdicts = acronyms.assess(conn)
+            result = {"run_id": "(report only: nothing changed)", "matches": len(matches), "counts": {},
+                      "verdicts": verdicts, "matches_list": matches}
+        else:
+            if not args.check_only:
+                print(json.dumps(acronyms.find_pairs(conn, log=lambda m: print(m, flush=True))), flush=True)
+            result = acronyms.check(conn, hold=not args.no_hold)
+            print(json.dumps({k: result[k] for k in ("run_id", "rule", "matches", "counts")}), flush=True)
+        print("report:", acronyms.write_report(conn, result, paths.reports_dir()))
+    finally:
+        conn.close()
+    return 0
+
+
+def cmd_credits(args: argparse.Namespace) -> int:
+    """Credit lines a source gives for itself (Sérgio's week-1 sample, 26 Nov): software, rule credits/v1."""
+    from . import credits
+    conn = db.connect(args.db)
+    db.init_db(conn)
+    conn.execute("PRAGMA busy_timeout = 30000")
+    try:
+        if args.undo:
+            if not args.reason:
+                print("--undo needs --reason", file=sys.stderr)
+                return 2
+            print(json.dumps({"undone": credits.undo(conn, args.undo, reason=args.reason)}))
+            return 0
+        try:
+            sources = [read.keeper(conn, s) for s in select_sources(conn, args)]
+        except SelectionError as exc:
+            print(exc, file=sys.stderr)
+            return 2
+        if args.read:   # every source with a succeeded reading
+            sources += [read.keeper(conn, r[0]) for r in conn.execute(
+                "SELECT DISTINCT json_extract(inputs, '$.source_id') FROM run WHERE role = 'reading' AND outcome = 'succeeded'")]
+        sources = list(dict.fromkeys(sources))
+        if not sources:
+            print("nothing to do: give --sources-file, --source, --testset or --read", file=sys.stderr)
+            return 2
+        if args.dry_run:
+            found = []
+            for sid in sources:
+                units, _ = read.source_units(conn, sid)
+                for u in units:
+                    if u["language"] == "en":
+                        found += [{"source_id": sid, "kind": c.kind, "quote": c.quote(u["text"]), "names": c.names}
+                                  for c in credits.find_credits(u["text"])]
+            print(json.dumps({"sources": len(sources), "credit_lines": len(found), "found": found}, ensure_ascii=False,
+                             indent=1))
+            return 0
+        result = credits.run(conn, sources)
+        print(json.dumps({k: result[k] for k in ("run_id", "sources", "counts")}, indent=1))
+        print("report:", credits.write_report(conn, result, paths.reports_dir()))
+    finally:
+        conn.close()
+    return 0
+
+
+def cmd_notes(args: argparse.Namespace) -> int:
+    """Note markers (Sérgio's week-1 sample, 24 Nov): the note a "[3]" after a statement points at; rule notes/v1."""
+    from . import notes
+    conn = db.connect(args.db)
+    db.init_db(conn)
+    conn.execute("PRAGMA busy_timeout = 30000")
+    try:
+        if args.undo:
+            if not args.reason:
+                print("--undo needs --reason", file=sys.stderr)
+                return 2
+            print(json.dumps({"undone": notes.undo(conn, args.undo, reason=args.reason)}))
+            return 0
+        try:
+            sources = [read.keeper(conn, s) for s in select_sources(conn, args)]
+        except SelectionError as exc:
+            print(exc, file=sys.stderr)
+            return 2
+        if args.read:   # every source with a succeeded reading
+            sources += [read.keeper(conn, r[0]) for r in conn.execute(
+                "SELECT DISTINCT json_extract(inputs, '$.source_id') FROM run WHERE role = 'reading' AND outcome = 'succeeded'")]
+        sources = list(dict.fromkeys(sources))
+        if not sources:
+            print("nothing to do: give --sources-file, --source, --testset or --read", file=sys.stderr)
+            return 2
+        if args.dry_run:
+            found, left_out, counts = [], [], {}
+            for sid in sources:
+                result = notes.find_in_source(conn, sid)
+                found += [{k: item[k] for k in ("source_id", "markers", "number", "note", "check", "quotes")}
+                          for item in result["notes"]]
+                left_out += result["left_out"]
+                for k, n in result["counts"].items():
+                    counts[k] = counts.get(k, 0) + n
+            print(json.dumps({"sources": len(sources), "counts": dict(sorted(counts.items())), "notes": found,
+                              "left_out": left_out}, ensure_ascii=False, indent=1))
+            return 0
+        result = notes.run(conn, sources)
+        print(json.dumps({k: result[k] for k in ("run_id", "sources", "counts")}, indent=1))
+        print("report:", notes.write_report(conn, result, paths.reports_dir()))
+    finally:
+        conn.close()
+    return 0
+
+
+def cmd_definitions(args: argparse.Namespace) -> int:
+    """Definitions (D32, 24 Nov): the reading pair copies each term a text defines; rule definitions/v1."""
+    import dataclasses
+    from . import definitions
+    from .config import load_models_config
+    from .ollama import OllamaClient
+    conn = db.connect(args.db)
+    db.init_db(conn)
+    conn.execute("PRAGMA busy_timeout = 30000")
+    try:
+        sources = list(dict.fromkeys(read.keeper(conn, s) for s in select_sources(conn, args)))
+    except SelectionError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    if not sources:
+        print("nothing to do: give --sources-file, --source or --testset", file=sys.stderr)
+        return 2
+    cfg = load_models_config()
+    first = cfg.role("definitions")
+    second = dataclasses.replace(first, model=cfg.model_for("definitions_second"))
+    models = [first.model, second.model]
+    roles = {"both": (first, second), "first": (first,), "second": (second,)}[args.models]
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    results = {"readings": [], "compare": []}
+    if args.kind or args.kind_rule_only:   # defines, or names as a form of (rule definitions/kind-v1)
+        client = OllamaClient(cfg.base_url, cfg.timeout_seconds)
+        log = lambda line: print(line, flush=True)
+        results["kind"] = []
+        for start in range(0, len(sources), args.batch):
+            batch = sources[start:start + args.batch]
+            if not args.kind_rule_only:
+                for role in roles:
+                    result = definitions.answer_kinds(conn, client, role, batch, models=models, again=args.again, log=log)
+                    results["kind"].append(result)
+                    print(json.dumps({k: result[k] for k in ("model", "seconds", "counts")}), flush=True)
+            outcome = definitions.apply_kind_rule(conn, batch, models=models)
+            results["kind"].append(outcome)
+            print(json.dumps(outcome), flush=True)
+        queue_import.write_report(results, paths.reports_dir(), f"definitions-kind-{stamp}.json")
+    elif not args.report_only:
+        prompt = read.load_prompt(args.prompt)
+        client = OllamaClient(cfg.base_url, cfg.timeout_seconds)
+        log = lambda line: print(line, flush=True)
+        for start in range(0, len(sources), args.batch):
+            batch = sources[start:start + args.batch]
+            print(f"=== batch {start // args.batch + 1}: {len(batch)} sources", flush=True)
+            if not args.compare_only:
+                for role in roles:
+                    result = definitions.define_sources(conn, client, role, batch, prompt=prompt, again=args.again,
+                                                        log=log)
+                    results["readings"].append(result)
+                    print(json.dumps({k: result[k] for k in ("model", "seconds", "counts")}), flush=True)
+            if not args.no_compare:
+                outcome = definitions.compare(conn, batch, primary_model=models[0], second_model=models[1])
+                results["compare"].append(outcome)
+                print(json.dumps(outcome), flush=True)
+        queue_import.write_report(results, paths.reports_dir(), f"definitions-{stamp}.json")
+    out = paths.reports_dir() / f"definitions-{stamp}.md"
+    out.write_text(definitions.report_markdown(conn, sources, models), encoding="utf-8")
+    print(f"report: {out}")
+    conn.close()
+    return 1 if any(r.get("failed") for r in results["readings"] + results.get("kind", [])) else 0
+
+
 def cmd_reconcile(args: argparse.Namespace) -> int:
     from . import reconcile
     from .config import load_models_config
+    if tuple(args.roles) != ("reading", "reading_second") and not args.report_only \
+            and Path(args.db).resolve() == paths.database_path().resolve():
+        print("other reading roles only on a copy of the database (--db data/scratch/…)", file=sys.stderr)
+        return 2
     conn = db.connect(args.db)
     db.init_db(conn)
     conn.execute("PRAGMA busy_timeout = 30000")
@@ -509,7 +810,7 @@ def cmd_reconcile(args: argparse.Namespace) -> int:
     sources = sorted({keeper(conn, s) for s in sources})
     if sources and not args.report_only:
         cfg = load_models_config()
-        primary, second = cfg.model_for("reading"), cfg.model_for("reading_second")
+        primary, second = cfg.model_for(args.roles[0]), cfg.model_for(args.roles[1])
         print(json.dumps(reconcile.reconcile(conn, sources, primary_model=primary, models=[primary, second]), indent=1))
         if not args.no_rules:   # the software rules on relations (archive/rules.py)
             from . import rules
@@ -705,12 +1006,23 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--retry-failed", action="store_true")
     p.set_defaults(func=cmd_index)
 
+    p = sub.add_parser("ocr", help="OCR scanned PDFs (needs_ocr) into a new copy of each source, then index it")
+    p.add_argument("--db", type=Path, default=paths.database_path())
+    p.add_argument("--source", action="append", help="only this source (repeatable)")
+    p.add_argument("--limit", type=int)
+    p.add_argument("--dry-run", action="store_true", help="list the scans, change nothing")
+    p.add_argument("--redo-poor", action="store_true",
+                   help="read again, every page re-rendered, the scans whose OCR copy has little or garbled text")
+    p.set_defaults(func=cmd_ocr)
+
     p = sub.add_parser("report", help="gate figure, targets by kind, failures by domain")
     p.add_argument("--db", type=Path, default=paths.database_path())
     p.set_defaults(func=cmd_report)
 
     p = sub.add_parser("attach-pdfs", help="attach the researcher's own PDFs to their sources")
-    p.add_argument("folder", type=Path, help="folder of PDFs (searched recursively, only read)")
+    p.add_argument("folder", type=Path, help="folder of PDFs (searched recursively, only read);"
+                   " with --to, one PDF or Word file")
+    p.add_argument("--to", metavar="URL", help="attach the one file to the source queued under this URL")
     p.add_argument("--db", type=Path, default=paths.database_path())
     p.add_argument("--dry-run", action="store_true", help="show the matches, attach nothing")
     p.set_defaults(func=cmd_attach_pdfs)
@@ -719,8 +1031,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--db", type=Path, default=paths.database_path())
     p.set_defaults(func=cmd_seed)
 
-    p = sub.add_parser("match", help="exact matching of seed labels across all passages")
+    p = sub.add_parser("match", help="exact matching of seed labels across all passages, then the acronym check (D34)")
     p.add_argument("--db", type=Path, default=paths.database_path())
+    p.add_argument("--no-acronyms", action="store_true", help="skip the acronym check after matching")
     p.set_defaults(func=cmd_match)
 
     p = sub.add_parser("recheck", help="flag stored pages that today's detection calls bot checks")
@@ -745,7 +1058,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-fetch", action="store_true", help="prepare: queue and attach only")
     p.add_argument("--grep", help="show: only passages containing this text")
     p.add_argument("--width", type=int, help="show: cut each passage to this many characters")
-    p.add_argument("--split", choices=["dev", "holdout"], help="score: one split only")
+    p.add_argument("--split", choices=["dev", "holdout"],
+                   help="show, score: dev is the default; holdout only for a session that has never tuned")
     p.add_argument("--judgements", type=Path, help="score: verdicts for judged expectations (JSON)")
     p.add_argument("--tags", type=Path, help="score: the tag and excerpt expectations in this file instead")
     p.add_argument("--tagger", help="score --tags: one tagger's own proposals (model name) instead of what both agree on")
@@ -780,6 +1094,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--all", action="store_true", help="every source with a reading")
     p.add_argument("--report-only", action="store_true", help="write the difficulties report, change nothing")
     p.add_argument("--no-rules", action="store_true", help="compare the readings only; skip the relation rules")
+    p.add_argument("--roles", nargs=2, metavar=("FIRST", "SECOND"), default=["reading", "reading_second"],
+                   help="the two reading roles to compare, the first as primary; other roles only on a copy "
+                        "(a reader trial: --roles trial_… reading_second --db data/scratch/…)")
     p.set_defaults(func=cmd_reconcile)
 
     p = sub.add_parser("tag", help="two taggers label the readers' statements and mark excerpts; then compare")
@@ -789,7 +1106,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--split", choices=["dev", "holdout"])
     p.add_argument("--entry", action="append", help="with --testset: only this entry key")
     p.add_argument("--file", type=Path, default=paths.REPO_ROOT / "evaluation" / "testset_2026-11-10.json")
-    p.add_argument("--prompt", default="tag-v3", help="prompt version (docs/TAGGING.md: trials)")
+    p.add_argument("--prompt", default=tag.DEFAULT_PROMPT, help="prompt version (docs/TAGGING.md: trials)")
     p.add_argument("--again", action="store_true", help="tag sources already tagged with this prompt")
     p.add_argument("--batch", type=int, default=25, help="sources per batch (both taggers, then compare)")
     p.add_argument("--one", action="store_true", help="the first tagger only (trials)")
@@ -800,6 +1117,80 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--dry-run", action="store_true", help="show what would be tagged and the first section")
     add_selection_arguments(p)
     p.set_defaults(func=cmd_tag)
+
+    p = sub.add_parser("stance", help="the stance pass: two models answer position and ban; rule stance/v1 (D1)")
+    p.add_argument("--db", type=Path, default=paths.database_path())
+    p.add_argument("--source", action="append")
+    p.add_argument("--testset", action="store_true")
+    p.add_argument("--split", choices=["dev", "holdout"])
+    p.add_argument("--entry", action="append", help="with --testset: only this entry key")
+    p.add_argument("--file", type=Path, default=paths.REPO_ROOT / "evaluation" / "testset_2026-11-10.json")
+    p.add_argument("--prompt", default="stance-v1")
+    p.add_argument("--models", choices=["both", "first", "second"], default="both",
+                   help="which stance model answers (roles stance and stance_second)")
+    p.add_argument("--again", action="store_true", help="answer statements already answered with this prompt")
+    p.add_argument("--batch", type=int, default=100, help="sources per batch (both models, then the rule)")
+    p.add_argument("--rule-only", action="store_true", help="no model: apply rule stance/v1 to the stored answers")
+    p.add_argument("--no-rule", action="store_true", help="record the answers only")
+    add_selection_arguments(p)
+    p.set_defaults(func=cmd_stance)
+
+    p = sub.add_parser("definitions", help="the reading pair copies the terms a text defines; rule definitions/v1 (D32)")
+    p.add_argument("--db", type=Path, default=paths.database_path())
+    p.add_argument("--source", action="append")
+    p.add_argument("--testset", action="store_true")
+    p.add_argument("--split", choices=["dev", "holdout"])
+    p.add_argument("--entry", action="append", help="with --testset: only this entry key")
+    p.add_argument("--file", type=Path, default=paths.REPO_ROOT / "evaluation" / "testset_2026-11-10.json")
+    p.add_argument("--prompt", default="definitions-v1")
+    p.add_argument("--models", choices=["both", "first", "second"], default="both",
+                   help="which reader reads (roles definitions and definitions_second)")
+    p.add_argument("--again", action="store_true", help="read sources already read with this prompt")
+    p.add_argument("--batch", type=int, default=100, help="sources per batch (both readers, then the comparison)")
+    p.add_argument("--compare-only", action="store_true", help="no model: compare the stored readings (rule definitions/v1)")
+    p.add_argument("--no-compare", action="store_true", help="record the readings only")
+    p.add_argument("--report-only", action="store_true", help="write the report from what is stored")
+    p.add_argument("--kind", action="store_true",
+                   help="ask both readers whether each stored explanation defines its term or names it a form of "
+                        "something else (prompt definitions-kind-v1), then apply rule definitions/kind-v1")
+    p.add_argument("--kind-rule-only", action="store_true", help="no model: apply rule definitions/kind-v1 to the answers")
+    add_selection_arguments(p)
+    p.set_defaults(func=cmd_definitions)
+
+    p = sub.add_parser("acronyms", help="pairs the sources spell out; check every acronym match, hold the doubtful (rule acronyms/v1)")
+    p.add_argument("--db", type=Path, default=paths.database_path())
+    p.add_argument("--check-only", action="store_true", help="use the stored pairs; do not scan the passages again")
+    p.add_argument("--no-hold", action="store_true", help="judge and report; hold or release nothing")
+    p.add_argument("--report-only", action="store_true", help="no changes at all: judge and write the report")
+    p.set_defaults(func=cmd_acronyms)
+
+    p = sub.add_parser("credits", help="credit lines a source gives for itself ('adapted with permission from …'), "
+                                       "no model (rule credits/v1)")
+    p.add_argument("--db", type=Path, default=paths.database_path())
+    p.add_argument("--source", action="append")
+    p.add_argument("--testset", action="store_true")
+    p.add_argument("--split", choices=["dev", "holdout"])
+    p.add_argument("--file", type=Path, default=paths.REPO_ROOT / "evaluation" / "testset_2026-11-10.json")
+    p.add_argument("--read", action="store_true", help="every source with a succeeded reading")
+    p.add_argument("--dry-run", action="store_true", help="list what would be recorded; change nothing")
+    p.add_argument("--undo", metavar="RUN_ID", help="reject every record a credits run proposed")
+    p.add_argument("--reason", help="with --undo: why")
+    add_selection_arguments(p)
+    p.set_defaults(func=cmd_credits)
+
+    p = sub.add_parser("notes", help="the note a marker '[3]' after a reader's statement points at, and the work "
+                                     "it names; no model (rule notes/v1)")
+    p.add_argument("--db", type=Path, default=paths.database_path())
+    p.add_argument("--source", action="append")
+    p.add_argument("--testset", action="store_true")
+    p.add_argument("--split", choices=["dev", "holdout"])
+    p.add_argument("--file", type=Path, default=paths.REPO_ROOT / "evaluation" / "testset_2026-11-10.json")
+    p.add_argument("--read", action="store_true", help="every source with a succeeded reading")
+    p.add_argument("--dry-run", action="store_true", help="list what would be recorded; change nothing")
+    p.add_argument("--undo", metavar="RUN_ID", help="reject every record a notes run proposed")
+    p.add_argument("--reason", help="with --undo: why")
+    add_selection_arguments(p)
+    p.set_defaults(func=cmd_notes)
 
     p = sub.add_parser("check", help="a third model checks the agreed excerpts and 'uses' tags (yes/no + words)")
     p.add_argument("--db", type=Path, default=paths.database_path())

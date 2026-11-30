@@ -1,0 +1,29 @@
+{
+  "schema_version": "lexicon-additions-v1",
+  "decided_by": "Sérgio Galvão Roxo (researcher)",
+  "decided_on": "2026-11-26",
+  "review_state": "confirmed",
+  "evidence": "D5, the practice boundaries, ruled in chat on 2026-11-26. In the tag-v5 dev trial (data/scratch/tag-dev5.db) the two taggers split on 27 of 57 statements touching Spiritual Healing, Deliverance, Exorcism or Pastoral Care: 2 on which label, 25 on whether a practice was shown at all (12 of them general mentions or single lines of a worksheet). Sérgio chose: divide by what is done (spirits cast out or renounced: Deliverance; prayer to God for healing or change: Spiritual Healing; counsel, accountability or discipline by a pastor, leader or group: Pastoral Care; a statement showing two gets both); Exorcism by the source's own word, not by formality; a person's own prayer presented as what changed them is Spiritual Healing, mode uses; a kind or setting named without what is done is not a practice, and a line of a list is not tagged on its own (that last rule is shown to the taggers from seeds/tag_lists_2026-11-26.json). Definitions drafted by Claude from his answers; the old wording is kept in each decision.",
+  "redefine": [
+    {
+      "concept": "practice:spiritual-healing",
+      "definition": "Prayer, anointing, laying on of hands or worship asking God to heal or change a person's sexual orientation or gender identity, framed as healing a spiritual disorder or sin. Includes prayer by others for, over or with the person, and a person's own prayer or Bible study presented as what changed them. Prayer that addresses spirits to cast them out or renounce them is Deliverance or Exorcism.",
+      "reason": "D5 (Sérgio, 26 Nov 2026): divide the faith practices by what is done; a person's own prayer presented as what changed them is Spiritual Healing (uses)."
+    },
+    {
+      "concept": "practice:deliverance",
+      "definition": "Casting out, binding or renouncing spirits, demons or 'strongholds' held to cause homosexuality or gender variance (renouncing ancestors' sins, breaking soul ties), under any name other than exorcism. Where the source calls the act an exorcism, the practice is Exorcism.",
+      "reason": "D5 (Sérgio, 26 Nov 2026): divide the faith practices by what is done; Exorcism and Deliverance are told apart by the source's own word, not by formality, which a tagger cannot see in a sentence."
+    },
+    {
+      "concept": "practice:exorcism",
+      "definition": "Expelling demonic influence attributed to LGBTQ+ identity, where the source calls it exorcism (exorcism, exorcist, exorcisme, exorcismo, Exorzismus); documented in Catholic, Evangelical and Pentecostal contexts. The same act under another name is Deliverance.",
+      "reason": "D5 (Sérgio, 26 Nov 2026): Exorcism by the source's own word, not by degree of formality."
+    },
+    {
+      "concept": "practice:pastoral-care",
+      "definition": "Counsel, mentoring, accountability or church discipline by a pastor, ministry leader or group, one to one or in a small group, aimed at changing or suppressing a person's sexual orientation or gender identity or at keeping them celibate. Where the group or leader also prays for healing or change, the statement is Spiritual Healing as well.",
+      "reason": "D5 (Sérgio, 26 Nov 2026): divide the faith practices by what is done; a statement showing two practices gets both."
+    }
+  ]
+}

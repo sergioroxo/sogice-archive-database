@@ -570,7 +570,7 @@ CREATE TABLE IF NOT EXISTS decision (
                         'source', 'source_version', 'section', 'passage', 'usage',
                         'concept', 'concept_label', 'concept_relation', 'entity',
                         'entity_variant', 'relation', 'claim', 'run', 'release', 'decision',
-                        'tag', 'asset')),
+                        'tag', 'asset', 'definition')),
   target_id           TEXT NOT NULL,
   reason              TEXT NOT NULL CHECK (length(trim(reason)) > 0),
   quote               TEXT,               -- the quote the decision rests on, if any
@@ -643,7 +643,7 @@ CREATE TABLE IF NOT EXISTS assessment (
   id             TEXT PRIMARY KEY,
   run_id         TEXT NOT NULL REFERENCES run(id),
   source_id      TEXT NOT NULL REFERENCES source(id),
-  target_table   TEXT NOT NULL CHECK (target_table IN ('usage', 'relation', 'tag', 'asset')),
+  target_table   TEXT NOT NULL CHECK (target_table IN ('usage', 'relation', 'tag', 'asset', 'definition')),
   target_id      TEXT NOT NULL,
   counterpart_id TEXT,
   confidence     TEXT NOT NULL CHECK (confidence IN ('two_readers_agree', 'one_reader', 'readers_disagree', 'single_reading')),
@@ -729,6 +729,81 @@ CREATE TABLE IF NOT EXISTS asset (
 );
 CREATE INDEX IF NOT EXISTS idx_asset_source ON asset(source_id, kind);
 CREATE INDEX IF NOT EXISTS idx_asset_run ON asset(run_id);
+
+-- Definitions (v15, docs/DEFINITIONS.md): a term and the text's own explanation of it, from glossaries,
+-- dictionary entries and terminology pieces. The explanation is a usage (the exact words, located by
+-- software, attributed to the source's author or publisher); this row says which term it explains, as
+-- printed, and where the term is printed when software finds it. One explanation given for a list of
+-- terms is one usage with a row per term (shared = 1). concept_id / entity_id: the lexicon concept or
+-- registry entity the term is a label of, set by software from exact labels (never by a model); a term
+-- that names neither is a candidate for the lexicon, never added to it here. Rows by the second reader
+-- that agree are superseded by the first's (rule definitions/v2, archive/definitions.py).
+-- kind (v16, Sérgio 24 Nov): 'defines' when the words say what the term means; 'names' when they only
+-- name it a form of something else (a list of names that "all refer to … conversion therapy").
+CREATE TABLE IF NOT EXISTS definition (
+  id               TEXT PRIMARY KEY,
+  usage_id         TEXT NOT NULL REFERENCES usage(id),
+  source_id        TEXT NOT NULL REFERENCES source(id),
+  term             TEXT NOT NULL CHECK (length(trim(term)) > 0),
+  normalized_term  TEXT NOT NULL,
+  term_passage_id  TEXT REFERENCES passage(id),
+  term_start       INTEGER,
+  term_end         INTEGER,
+  concept_id       TEXT REFERENCES concept(id),
+  entity_id        TEXT REFERENCES entity(id),
+  shared           INTEGER NOT NULL DEFAULT 0 CHECK (shared IN (0, 1)),
+  kind             TEXT CHECK (kind IS NULL OR kind IN ('defines', 'names')),   -- v16; NULL: not settled yet
+  refers_to        TEXT,              -- v16: for 'names', what the text names the term a form of, as written
+  referent_concept_id TEXT REFERENCES concept(id),   -- v16: that, when it is a lexicon label
+  run_id           TEXT NOT NULL REFERENCES run(id),
+  created_at       TEXT NOT NULL,
+  review_state     TEXT NOT NULL DEFAULT 'proposed' CHECK (review_state IN ('proposed', 'confirmed', 'disputed', 'rejected', 'superseded')),
+  visibility       TEXT NOT NULL DEFAULT 'internal' CHECK (visibility IN ('internal', 'public_eligible')),
+  CHECK (concept_id IS NULL OR entity_id IS NULL),
+  CHECK (term_passage_id IS NULL OR (term_start >= 0 AND term_end > term_start
+                                     AND length(term) = term_end - term_start))
+);
+CREATE INDEX IF NOT EXISTS idx_definition_usage ON definition(usage_id);
+CREATE INDEX IF NOT EXISTS idx_definition_source ON definition(source_id);
+CREATE INDEX IF NOT EXISTS idx_definition_term ON definition(normalized_term);
+CREATE INDEX IF NOT EXISTS idx_definition_concept ON definition(concept_id);
+CREATE INDEX IF NOT EXISTS idx_definition_run ON definition(run_id);
+CREATE TRIGGER IF NOT EXISTS definition_term_located_insert BEFORE INSERT ON definition
+WHEN NEW.term_passage_id IS NOT NULL
+ AND NEW.term IS NOT (SELECT substr(text, NEW.term_start + 1, NEW.term_end - NEW.term_start)
+                      FROM passage WHERE id = NEW.term_passage_id)
+BEGIN
+  SELECT RAISE(ABORT, 'definition term is not the exact passage slice at its offsets');
+END;
+
+-- v17: abbreviations a source spells out in its own text ("Sexual Orientation Change Efforts (SOCE)",
+-- "ILGA (International Lesbian, … Association)"), found by software (archive/acronyms.py, docs/ACRONYMS.md).
+-- Both forms are exact slices of the passage. Rebuilt by each run with the same ids.
+CREATE TABLE IF NOT EXISTS abbreviation (
+  id           TEXT PRIMARY KEY,
+  passage_id   TEXT NOT NULL REFERENCES passage(id),
+  source_id    TEXT NOT NULL REFERENCES source(id),
+  short_form   TEXT NOT NULL CHECK (length(trim(short_form)) > 0),
+  short_start  INTEGER NOT NULL,
+  short_end    INTEGER NOT NULL,
+  full_form    TEXT NOT NULL CHECK (length(trim(full_form)) > 0),
+  full_start   INTEGER NOT NULL,
+  full_end     INTEGER NOT NULL,
+  run_id       TEXT NOT NULL REFERENCES run(id),
+  created_at   TEXT NOT NULL,
+  CHECK (short_start >= 0 AND short_end > short_start AND length(short_form) = short_end - short_start),
+  CHECK (full_start >= 0 AND full_end > full_start AND length(full_form) = full_end - full_start)
+);
+CREATE INDEX IF NOT EXISTS idx_abbreviation_source ON abbreviation(source_id);
+CREATE INDEX IF NOT EXISTS idx_abbreviation_passage ON abbreviation(passage_id);
+CREATE TRIGGER IF NOT EXISTS abbreviation_located_insert BEFORE INSERT ON abbreviation
+WHEN NEW.short_form IS NOT (SELECT substr(text, NEW.short_start + 1, NEW.short_end - NEW.short_start)
+                            FROM passage WHERE id = NEW.passage_id)
+  OR NEW.full_form IS NOT (SELECT substr(text, NEW.full_start + 1, NEW.full_end - NEW.full_start)
+                           FROM passage WHERE id = NEW.passage_id)
+BEGIN
+  SELECT RAISE(ABORT, 'abbreviation forms are not the exact passage slices at their offsets');
+END;
 
 -- Fingerprints (v10): identifiers in a preserved page's own code (analytics and tag-manager accounts,
 -- Facebook apps and pixels, donation, newsletter and advertising accounts, charity, company and tax

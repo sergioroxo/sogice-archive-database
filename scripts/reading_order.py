@@ -2,6 +2,7 @@
 
     python scripts/reading_order.py --db data/archive.db --language en --out data/reports/order-en.txt
     python scripts/reading_order.py --db data/archive.db --language en --first demo-set.txt --out …
+    python scripts/reading_order.py --db data/archive.db --language en --first glossaries.txt --first demo-set.txt --out …
     .venv/bin/python -m archive read --both --sources-file data/reports/order-en.txt --limit 500
 
 No model; the database is opened read-only. A source is listed when
@@ -15,7 +16,8 @@ No model; the database is opened read-only. A source is listed when
 - no reader that still has to read it has failed on it twice with this prompt version (retried once,
   then marked failed: such sources are counted under "failed twice" and wait for a person).
 
-Order: the ids in ``--first`` (the demo set), in that file's order, then by exact term and entity matches
+Order: the ids in ``--first`` (glossaries, the demo set; the option may be given more than once, files in
+the order given), in file order, then by exact term and entity matches
 (``usage.found_by = 'exact_match'``, not rejected or superseded, in the passages read) per 1,000
 characters, densest first, then the sources without matches; ties by source id. The output is one id
 per line with a comment (characters, matches per 1,000), which ``--sources-file`` ignores.
@@ -54,6 +56,7 @@ def match_counts(conn: sqlite3.Connection) -> Counter:
     """Exact matches per passage (seed vocabulary and entity labels found by software)."""
     return Counter({row[0]: row[1] for row in conn.execute(
         "SELECT passage_id, COUNT(*) FROM usage WHERE found_by = 'exact_match' AND passage_id IS NOT NULL"
+        " AND (run_id IS NULL OR run_id NOT IN (SELECT id FROM run WHERE json_extract(inputs, '$.job') IN ('credits', 'notes')))"  # not credit lines or notes
         " AND review_state NOT IN ('rejected', 'superseded') GROUP BY passage_id")})
 
 
@@ -139,7 +142,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--db", type=Path, required=True, help="the archive database (opened read-only)")
     parser.add_argument("--language", required=True, help="passage language code, e.g. en, pt, es")
     parser.add_argument("--out", type=Path, required=True, help="the order file to write (one source id per line)")
-    parser.add_argument("--first", type=Path, help="source ids to put first (the demo set), one per line")
+    parser.add_argument("--first", type=Path, action="append", default=[],
+                        help="source ids to put first, one per line; may be given more than once (files in order)")
     parser.add_argument("--prompt", default=read.DEFAULT_PROMPT, help="reading prompt version (default: %(default)s)")
     args = parser.parse_args(argv)
 
@@ -148,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     prompt = read.load_prompt(args.prompt)
     conn = connect_read_only(args.db)
     try:
-        first = first_ids(conn, args.first) if args.first else []
+        first = list(dict.fromkeys(sid for path in args.first for sid in first_ids(conn, path)))
         started = time.monotonic()
         found, left_out = candidates(conn, args.language, prompt, models,
                                      log=lambda line: print(line, file=sys.stderr, flush=True))
@@ -168,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     header = [f"reading order: language {args.language}, prompt {prompt.version} ({prompt.sha256[:12]}), "
               f"readers {', '.join(models)}",
               f"written {time.strftime('%Y-%m-%d %H:%M:%S')}: {len(ids)} sources, {chars} characters"
-              + (f"; {len(head)} from {args.first.name} first" if args.first else ""),
+              + (f"; {len(head)} from {', '.join(path.name for path in args.first)} first" if args.first else ""),
               "order: --first ids, then exact matches per 1,000 characters (densest first), then the rest"]
     write_order(args.out, ids, found, head, header)
     for key, value in summary.items():

@@ -10,11 +10,21 @@ under `data/model_check/`, not committed). Model names live only in
 |---|---|
 | Machine | Mac Studio M2 Ultra, 64 GB |
 | Python | 3.14.7 (Homebrew), venv in `.venv/` |
-| Ollama server used | 0.40.3 at `http://127.0.0.1:11434`, started by the LaunchAgent `com.ollama.server` with `OLLAMA_MAX_LOADED_MODELS=1`, `OLLAMA_KEEP_ALIVE=0`, `OLLAMA_NUM_PARALLEL=1` |
+| Ollama server used | `http://127.0.0.1:11434`, started by the LaunchAgent `com.ollama.server` with `OLLAMA_MAX_LOADED_MODELS=1`, `OLLAMA_KEEP_ALIVE=0`, `OLLAMA_NUM_PARALLEL=1`. It runs the app's binary as it was when the agent last started: 0.40.3 until 17 Nov 2026, 0.40.12 since (restarted 17 Nov 15:57, not recorded at the time). From 26 Nov every model run stores the server's version in its inputs (`ollama_version`) |
 | Client | `archive/ollama.py` (standard library). Every call sends `keep_alive: 0`; chat calls send `think: false` and a `num_predict` cap |
 
+**The server updates itself.** The Ollama app updates its own binary, and the
+LaunchAgent's server picks up the new one at its next start (a restart or a
+reboot). On 26 Nov the app on disk was 0.40.18, so the next start moves the
+readers from 0.40.12 to 0.40.18. Runs before 26 Nov do not record the version:
+those started before 17 Nov 15:57 ran on 0.40.3, later ones (among them the
+trials of 17-19 Nov, the glossary readings and the definitions runs of 23-24
+Nov) on 0.40.12. Whether to turn off the app's
+automatic updates, and when to restart, is Sérgio's decision; before the bulk
+run is better than during it.
+
 **Two servers are running.** The Ollama menu-bar app starts a second server
-(0.40.12) that answers on `[::1]:11434` without the one-model limit. Both
+(0.40.18 on 26 Nov) that answers on `[::1]:11434` without the one-model limit. Both
 share the same model store, so digests now match. Our config uses
 `127.0.0.1`, so the pipeline reaches the limited server. Anything that uses
 `localhost` may reach the other one. The check script warns while both run.
@@ -508,10 +518,10 @@ and gpt-oss:20b was removed from the Mac Studio. Its trial role stays in
 ### Bonsai 2 27B
 
 Bonsai 2 27B is a 27B model with ternary weights (8.3 GB). Ollama refused
-the download: the model needs a newer Ollama server than 0.40.3, which runs
-the readers. The Ollama app on the Mac Studio is already 0.40.12, but the
-server has not been restarted since the update. Restarting it would change
-the software under the two readers of record, so that is Sérgio's decision.
+the download: the model needs a newer Ollama server than 0.40.3, which then ran
+the readers. (Correction, 26 Nov: the readers' server has run 0.40.12 since
+17 Nov, so the download may now work. Restarting onto 0.40.18 would change
+the software under the two readers of record, so that is Sérgio's decision.)
 The role `trial_bonsai27b` is ready in `config/models.yaml`.
 
 ## Holdout (11 November)
@@ -520,3 +530,190 @@ The chosen method was read once on the five holdout entries. It failed 9
 of 24 checks (31B alone 7, Qwen alone 6), against 5 of 88 on the dev set.
 Two causes are outside the models: copies of a merged work were not read,
 and the readers are not told a text's author. Details: `docs/TESTSET.md`.
+
+## A narrow stance pass with Gemma 4 12B (19 November)
+
+D1 option (d): read with read-v4, then set stance in a pass of its own.
+Gemma 4 12B answered two questions per statement, without seeing the
+readers' stance: the speaker's position toward change efforts in this
+quote (for, against, neither) and on a ban (supports, opposes, none).
+Software: a ban supported is "criticizes", a ban opposed "endorses", else
+the position; two answers that contradict (for and supports) set nothing.
+Only endorses, criticizes, not_applicable, unclear and unknown are
+replaced. Trial prompt and scripts in `data/scratch/stance` and
+`data/scratch/diag/stance_*.py` (not committed); a copy of the tag-v5 dev
+database; dev entries only.
+
+| Measure | Result |
+|---|---|
+| Statements, time | 2,051 in 13 min: 1.9 s per 1,000 characters (reading budget 15 s) |
+| Direction differs from the readers' | 52 (2.5%) |
+| Of those, the 12B right on Claude's reading | 46 (`disagreements-12b-judged.json`) |
+| Calibration stance corrections (8, all "endorses") | 4 right, 3 no direction, 1 wrong (the readers: 0) |
+| Test-set stance expectations (41) | 38 pass, as with the readers' stances |
+
+**A second, blind judge.** The 52 went to GPT-6.2 through Codex (19 Nov,
+Sérgio ran it): shuffled, with context, the stance definitions and no
+labels (`data/scratch/stance/codex-packet.md`, key apart). It gave a side
+on 48: the 12B's on 44, the readers' on 4 (exactly four of the six Claude
+had given to the readers), and "neither" on the other 4. It never took
+the opposite side to Claude's reading. So on two independent readings the
+12B is right in 44 to 46 of the 52.
+
+It corrects both reader errors: French deputies backing the ban, marked
+"endorses" because they endorse the bill, and defenders who attack "LGBT
+ideology", affirming therapists or critics (Davidson, Strong Support,
+Life Builders, Sennitt, Sterling), marked "criticizes". Five of its six
+errors are defenders read as critics, in coded language: rights talk ("a
+threat to our fundamental human rights"), "watchful waiting", Ménard's
+"écoute prudente". The sixth is Chambers' 2013 apology read as a defence.
+A first software rule let the ban answer win: Richard Cohen supports a
+California law that funds research into "healing", so the 12B answered
+"for" and "supports", and all 20 of his statements turned "criticizes".
+
+**With the Entity Registry as context (same day).** Each speaker the
+readers' relations link to organisations got a note, e.g. "Mike Davidson
+(registry: linked to Core Issues Trust; Out Loud; Strong Support)": 31 of
+141 dev speakers, organisations only, no descriptions (a description such
+as "pro-SOGICE" would give the answer). The prompt says the note tells who
+they are, not what they say here. Same time per character.
+
+| Measure | 12B | 12B + registry note | Both runs agree |
+|---|---:|---:|---:|
+| Direction differs from the readers' | 52 | 58 | 43 |
+| Of those, the 12B right on Claude's reading | 46 (88%) | 48 (83%) | 39 (91%) |
+| Calibration stance corrections, of 8 | 4 | 5 | 4 |
+| Test-set stance expectations, of 41 | 38 | 38 | 38 |
+
+The note does not help. It fixed one rights-language error ("a
+totalitarianism … will take away fundamental human rights") and gave no
+direction on two of the old errors, but four of the six old errors stayed,
+and it made six new ones, half of them Davidson's own statements read as
+criticism. What changed most is which statements disagree at all: 9 of
+the 52 went, 15 came. A small change to the prompt moves the 12B on
+borderline statements, so one run's answer is not stable.
+
+**Built (19 Nov, evening).** The pass is `archive/stance.py` with rule
+`stance/v1` (`docs/READING.md`, "The stance pass"). On a fresh dev copy:
+
+- it reproduces the trial's answers;
+- it sets 54 stances (the 67 the two models agree on, less 13 already
+  ruled on by a reviewer);
+- it sends 65 statements to review as stance checks;
+- it records, but does not queue, 117 cases where only Qwen gives a side
+  to a statement the readers marked as having none;
+- the dev score is unchanged.
+
+**A second model: Qwen 3.8 27B (same day, same prompt as the 12B).**
+3.3 s per 1,000 characters (22 min on dev). Qwen is also the second
+reader, but here it answers the narrow question without seeing any stance.
+
+| Measure | 12B | Qwen 3.8 27B | 12B and Qwen agree |
+|---|---:|---:|---:|
+| Direction differs from the readers' | 52 | 128 | 45 |
+| Of those, right on Claude's reading | 46 | (sample of 20 of Qwen's own 83: all plausible) | 45 |
+| Of those, Codex sides with the pass / the readers / neither | 44 / 4 / 4 (of 52) | – | 43 / 0 / 2 |
+| Calibration stance corrections, of 8 (wrong) | 4 (1) | 7 (0) | 4 (0) |
+| Test-set stance expectations, of 41 | 38 | 38 | 38 |
+
+Where both models give the same direction against the readers, every one
+of the 45 is right on Claude's reading and Codex never sides with the
+readers: the 12B's six errors all drop out, because Qwen disagrees with it
+on each. Qwen alone finds much more: 83 more statements, nearly all
+defenders the readers marked "criticizes" (Davidson criticising the
+Memorandum and the Royal College, Strong Support, an opponent of the
+French bill such as Breton on its drafting). In the sample of 20 none is
+plainly wrong; three are procedural remarks by Breton where "neither"
+would also be defensible. Qwen also gives a side to many statements the
+readers had as not applicable (139 on dev); those were not judged.
+
+**What it means.** A fast model on one narrow question is worth having:
+the disagreements are few and mostly the readers' errors, so they make a
+short stance-check queue. Two independent answers that agree are better
+than one (91% on the 43 where two 12B runs agree; 45 of 45 where the 12B
+and Qwen agree). A design that follows: the 12B and Qwen answer the
+narrow question; where both give the same direction against the readers,
+software sets the stance (a recorded decision, undoable); where only one
+does, a stance check goes to review (90 packets on dev, mostly right
+flips, so quick). Machine time for the English corpus: about 58 h for the
+12B and 100 h for Qwen, against about 590 h for reading with both readers
+(`docs/ORCHESTRATION.md`, S3) and 425 h for tagging. The registry note is not worth
+adding. The coded statements it misses are in an automatic transcript
+of a podcast, where the speaker's side is already plain from the text.
+
+## OLMo 3.1 32B as a reader (27 November)
+
+D35 (a): OLMo 3.1 32B Instruct is Ai2's open model (Apache 2.0, with its
+training data, code and papers released). It was tried as a reader the way
+the other readers were: prompt read-v4, the reading settings, the 14
+sources of the 13 short dev entries (110,195 characters), in a copy of the
+database (`data/scratch/olmo-trial/`), model jobs through
+`scripts/ms_job.sh`. Ollama has only a GGUF build (Q4_K_M, 19.5 GB; the
+readers run MLX builds). Every run recorded the server version (0.40.12).
+Its trial role allows 60 s per 1,000 characters: at the readers' 15, a
+short source was stopped half read.
+
+Each reading was scored alone and in pairs, all built the same way from
+the same copy (`scripts/solo_copy.py --rules`, with `--with` for a pair:
+the two are reconciled, every other reader hidden, then the relation
+rules). Stance pass not run; the same for every copy. 67 expectations on
+these entries, 9 of them judged (not judged here), so 58 automatic.
+
+| Reading | Automatic (58) failed | Quotes located | Speaker named (located statements) | s per 1,000 chars | Tokens per s | English corpus (192.5 M chars) |
+|---|---:|---:|---:|---:|---:|---:|
+| 31B alone | 5 | 99.7% | 99.2% | 12.0 | 53 | ≈ 640 h |
+| Qwen 3.8 27B alone | 2 | 99.8% | 99.2% | 11.5 | 77 | ≈ 615 h |
+| OLMo 3.1 32B alone | 12 | 89.0% | 86.3% | 48.4 | 21 | ≈ 2,590 h |
+| 31B + Qwen (the readers of record) | 2 | | | | | |
+| OLMo + Qwen | 7 | | | | | |
+| 31B + OLMo | 5 | | | | | |
+
+Corpus hours at the short-page rate, as in the 10 November table; long
+sources cost less per character, so all three are high, but the ratio
+holds: OLMo needs about four times either reader's time.
+
+What goes wrong with OLMo:
+
+- **It copies carelessly.** 109 of its 990 quotes could not be found in
+  the text (each reader: 2). Of the 109, 58 differ from the text only in
+  punctuation, 6 join two passages, 42 leave out or change words, and 3
+  are reworded. Nothing located is wrong (software stores the source's own
+  slice), but the statements behind the 109 are lost.
+- **It leaves the speaker open or decorates it.** 14% of its located
+  statements have no speaker ("unknown", "implied by context"), against
+  1% for each reader: Favier's words (France 24) and the Church in the
+  Cliff narration among them; a board member's words go to Exodus. Named
+  speakers carry roles in the name ("…, interviewee", "Stop The Ban
+  (publisher)").
+- **Testimony captions go to the website** (two on Stop the Ban), as
+  with the 12B and the Qwen 3.6 MoE on 10 November. The
+  campaign site's helpline notice goes to Justin, and Justin's account of
+  the exorcism is missed.
+- **Stances:** Benson's mixed position becomes criticism; Sterling, who
+  opposes the ban, is marked as criticising; Brookman's defence of
+  continued ministry goes to the outlet (Eternity) or is a paraphrase.
+
+It finds more relations (179 against 60 and 119), which the rules then
+sort; they were not judged.
+
+**What it means.** OLMo is not a candidate to replace either reader: alone
+it fails 12 checks against 5 and 2, paired with Qwen 7 against the current
+pair's 2, at four times the machine time. Its open training data is still
+useful in another way: the next section. The four long dev sources (about
+594,000 characters, roughly 6 to 8 more hours at its speed) were not read;
+the short-source result already decides. Whether OLMo replaces a reader is
+Sérgio's decision. He had the model and the six scoring copies removed
+from the Mac Studio the same day (27 Nov; the readings stay in
+`data/scratch/olmo-trial/olmo-dev.db`); its trial role stays in
+`config/models.yaml` so the settings behind these figures are on record.
+
+Not tried (Sérgio, 27 Nov: not needed now): OLMo 3.1 32B Think, the
+reasoning version (gpt-oss showed that a reader that must reason first
+spends its budget reasoning, and OLMo already writes 21 tokens a second),
+and `inkling-2-mini` from the Ollama library.
+
+## OLMo's training data (26-27 November)
+
+OLMo's training data, and other open corpora, searched for the lexicon's
+terms, and an estimate of how much of each is SOGICE material:
+`docs/TRAINING_DATA.md`.

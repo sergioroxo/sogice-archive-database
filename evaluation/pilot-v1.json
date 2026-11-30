@@ -1,0 +1,2828 @@
+{
+ "name": "pilot-v1",
+ "drawn": "2026-11-20",
+ "seed": 20261119,
+ "plan": {
+  "en": 310,
+  "pt": 30,
+  "es": 30,
+  "fr": 30
+ },
+ "rules": {
+  "long_chars": 100000,
+  "long_take": 5,
+  "min_cell": 8,
+  "per_site": 2,
+  "sealed_share": 0.25
+ },
+ "population": {
+  "en / document / 2010s": 50,
+  "en / document / 2020s": 80,
+  "en / document / before 2010": 129,
+  "en / document / undated": 502,
+  "en / long": 294,
+  "en / social / 2010s": 10,
+  "en / social / 2020s": 55,
+  "en / social / undated": 8,
+  "en / transcript / 2010s": 461,
+  "en / transcript / 2020s": 777,
+  "en / transcript / before 2010": 218,
+  "en / transcript / undated": 195,
+  "en / web page / 2010s": 1406,
+  "en / web page / 2020s": 2249,
+  "en / web page / before 2010": 2815,
+  "en / web page / undated": 1443,
+  "es": 370,
+  "fr": 259,
+  "pt": 107
+ },
+ "excluded_test_set": 28,
+ "sources": [
+  {
+   "id": "src_d69c3d5d4abfed74",
+   "language": "en",
+   "stratum": "en / document / 2010s",
+   "part": "sealed",
+   "chars": 65017
+  },
+  {
+   "id": "src_822f2d32230e5832",
+   "language": "en",
+   "stratum": "en / document / 2010s",
+   "part": "open",
+   "chars": 40934
+  },
+  {
+   "id": "src_42b5807ec61d21e1",
+   "language": "en",
+   "stratum": "en / document / 2010s",
+   "part": "open",
+   "chars": 13617
+  },
+  {
+   "id": "src_6b0477b221b0ddbf",
+   "language": "en",
+   "stratum": "en / document / 2010s",
+   "part": "sealed",
+   "chars": 8155
+  },
+  {
+   "id": "src_e1724e4b54935754",
+   "language": "en",
+   "stratum": "en / document / 2010s",
+   "part": "open",
+   "chars": 50437
+  },
+  {
+   "id": "src_81a0672158aa4703",
+   "language": "en",
+   "stratum": "en / document / 2010s",
+   "part": "open",
+   "chars": 77891
+  },
+  {
+   "id": "src_b6d4af496ccfe733",
+   "language": "en",
+   "stratum": "en / document / 2010s",
+   "part": "open",
+   "chars": 7140
+  },
+  {
+   "id": "src_b3b6096a60604704",
+   "language": "en",
+   "stratum": "en / document / 2010s",
+   "part": "open",
+   "chars": 97606
+  },
+  {
+   "id": "src_19de9e7905c29ee3",
+   "language": "en",
+   "stratum": "en / document / 2010s",
+   "part": "open",
+   "chars": 23411
+  },
+  {
+   "id": "src_3b84010bbc8861ba",
+   "language": "en",
+   "stratum": "en / document / 2020s",
+   "part": "open",
+   "chars": 33416
+  },
+  {
+   "id": "src_0db18d16b4e40f96",
+   "language": "en",
+   "stratum": "en / document / 2020s",
+   "part": "open",
+   "chars": 75264
+  },
+  {
+   "id": "src_df6fbfe082e73b68",
+   "language": "en",
+   "stratum": "en / document / 2020s",
+   "part": "sealed",
+   "chars": 16990
+  },
+  {
+   "id": "src_e6607c9899d72019",
+   "language": "en",
+   "stratum": "en / document / 2020s",
+   "part": "open",
+   "chars": 12370
+  },
+  {
+   "id": "src_70c1b0b0a44b70f8",
+   "language": "en",
+   "stratum": "en / document / 2020s",
+   "part": "open",
+   "chars": 63738
+  },
+  {
+   "id": "src_af875d22afce1648",
+   "language": "en",
+   "stratum": "en / document / 2020s",
+   "part": "open",
+   "chars": 41357
+  },
+  {
+   "id": "src_ce80e0c57020ea3f",
+   "language": "en",
+   "stratum": "en / document / 2020s",
+   "part": "open",
+   "chars": 85511
+  },
+  {
+   "id": "src_096dd1f739bc49ee",
+   "language": "en",
+   "stratum": "en / document / 2020s",
+   "part": "sealed",
+   "chars": 12796
+  },
+  {
+   "id": "src_1d262f9d7e8df8fa",
+   "language": "en",
+   "stratum": "en / document / 2020s",
+   "part": "open",
+   "chars": 87200
+  },
+  {
+   "id": "src_2b90a9f396184f8f",
+   "language": "en",
+   "stratum": "en / document / before 2010",
+   "part": "open",
+   "chars": 1541
+  },
+  {
+   "id": "src_d21ad70744c089cb",
+   "language": "en",
+   "stratum": "en / document / before 2010",
+   "part": "open",
+   "chars": 51916
+  },
+  {
+   "id": "src_2870c78553d53e79",
+   "language": "en",
+   "stratum": "en / document / before 2010",
+   "part": "open",
+   "chars": 16658
+  },
+  {
+   "id": "src_f888f33a16df2202",
+   "language": "en",
+   "stratum": "en / document / before 2010",
+   "part": "open",
+   "chars": 6157
+  },
+  {
+   "id": "src_6616a8d56fbbf6cf",
+   "language": "en",
+   "stratum": "en / document / before 2010",
+   "part": "open",
+   "chars": 2154
+  },
+  {
+   "id": "src_dc1fde81a1b46ac0",
+   "language": "en",
+   "stratum": "en / document / before 2010",
+   "part": "open",
+   "chars": 34029
+  },
+  {
+   "id": "src_6d45c921a9a9c1cd",
+   "language": "en",
+   "stratum": "en / document / before 2010",
+   "part": "open",
+   "chars": 77066
+  },
+  {
+   "id": "src_c46621157147ea91",
+   "language": "en",
+   "stratum": "en / document / before 2010",
+   "part": "sealed",
+   "chars": 56518
+  },
+  {
+   "id": "src_17373ad9a149adc4",
+   "language": "en",
+   "stratum": "en / document / before 2010",
+   "part": "sealed",
+   "chars": 48586
+  },
+  {
+   "id": "src_267e8712df706460",
+   "language": "en",
+   "stratum": "en / document / before 2010",
+   "part": "open",
+   "chars": 57559
+  },
+  {
+   "id": "src_78f47442814ac9dc",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "open",
+   "chars": 43255
+  },
+  {
+   "id": "src_a3c87d82b1e4b588",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "open",
+   "chars": 79739
+  },
+  {
+   "id": "src_687e1bfa68b544cc",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "open",
+   "chars": 27253
+  },
+  {
+   "id": "src_703126af2e4d8216",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "open",
+   "chars": 11408
+  },
+  {
+   "id": "src_4de601b7a9c46279",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "open",
+   "chars": 58617
+  },
+  {
+   "id": "src_b99e3e1642e5af70",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "open",
+   "chars": 12672
+  },
+  {
+   "id": "src_81993cbfb6e1bbc7",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "open",
+   "chars": 9446
+  },
+  {
+   "id": "src_a26cd33c40f85233",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "open",
+   "chars": 10767
+  },
+  {
+   "id": "src_a529f41d09721244",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "sealed",
+   "chars": 9345
+  },
+  {
+   "id": "src_ba694583cc3aef26",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "sealed",
+   "chars": 8533
+  },
+  {
+   "id": "src_e721fd561059ec46",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "sealed",
+   "chars": 68902
+  },
+  {
+   "id": "src_c105d225faf333e8",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "sealed",
+   "chars": 5927
+  },
+  {
+   "id": "src_6e9b33908c27f0de",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "open",
+   "chars": 39293
+  },
+  {
+   "id": "src_96531bcebb25dfff",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "open",
+   "chars": 13938
+  },
+  {
+   "id": "src_2ad4a6ca928bf42d",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "open",
+   "chars": 23035
+  },
+  {
+   "id": "src_fcb59149b8624509",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "open",
+   "chars": 3177
+  },
+  {
+   "id": "src_010e242eb60fcc68",
+   "language": "en",
+   "stratum": "en / document / undated",
+   "part": "open",
+   "chars": 18361
+  },
+  {
+   "id": "src_2e60e4d4d51e15b7",
+   "language": "en",
+   "stratum": "en / long",
+   "part": "sealed",
+   "chars": 139821
+  },
+  {
+   "id": "src_0d1f74ce549c7d17",
+   "language": "en",
+   "stratum": "en / long",
+   "part": "open",
+   "chars": 100579
+  },
+  {
+   "id": "src_cd12e703ecd6b806",
+   "language": "en",
+   "stratum": "en / long",
+   "part": "open",
+   "chars": 113092
+  },
+  {
+   "id": "src_34ba83ebe129a76a",
+   "language": "en",
+   "stratum": "en / long",
+   "part": "open",
+   "chars": 108536
+  },
+  {
+   "id": "src_dd4f0dcb4ae6a13b",
+   "language": "en",
+   "stratum": "en / long",
+   "part": "open",
+   "chars": 285247
+  },
+  {
+   "id": "src_7fa3b73a91d90c35",
+   "language": "en",
+   "stratum": "en / social / 2010s",
+   "part": "open",
+   "chars": 890
+  },
+  {
+   "id": "src_b583fd63030ab57b",
+   "language": "en",
+   "stratum": "en / social / 2010s",
+   "part": "open",
+   "chars": 3727
+  },
+  {
+   "id": "src_351562fe1b00c4b2",
+   "language": "en",
+   "stratum": "en / social / 2010s",
+   "part": "sealed",
+   "chars": 1042
+  },
+  {
+   "id": "src_01168f2018210045",
+   "language": "en",
+   "stratum": "en / social / 2010s",
+   "part": "sealed",
+   "chars": 65881
+  },
+  {
+   "id": "src_0f5b19008982cee7",
+   "language": "en",
+   "stratum": "en / social / 2010s",
+   "part": "open",
+   "chars": 1872
+  },
+  {
+   "id": "src_eec1090ca45a1ad2",
+   "language": "en",
+   "stratum": "en / social / 2010s",
+   "part": "open",
+   "chars": 7635
+  },
+  {
+   "id": "src_f278140c87f7ee38",
+   "language": "en",
+   "stratum": "en / social / 2020s",
+   "part": "open",
+   "chars": 5678
+  },
+  {
+   "id": "src_6fb7682839ba8f4e",
+   "language": "en",
+   "stratum": "en / social / 2020s",
+   "part": "open",
+   "chars": 3944
+  },
+  {
+   "id": "src_4e519aa1e2550837",
+   "language": "en",
+   "stratum": "en / social / 2020s",
+   "part": "open",
+   "chars": 1388
+  },
+  {
+   "id": "src_ab6c6a2de60f0314",
+   "language": "en",
+   "stratum": "en / social / 2020s",
+   "part": "open",
+   "chars": 6186
+  },
+  {
+   "id": "src_7add51097caf95ee",
+   "language": "en",
+   "stratum": "en / social / 2020s",
+   "part": "open",
+   "chars": 233
+  },
+  {
+   "id": "src_2939af6d064759fb",
+   "language": "en",
+   "stratum": "en / social / 2020s",
+   "part": "open",
+   "chars": 4022
+  },
+  {
+   "id": "src_45b8693dcd3c7666",
+   "language": "en",
+   "stratum": "en / social / 2020s",
+   "part": "open",
+   "chars": 1115
+  },
+  {
+   "id": "src_b921e4997fdaacd2",
+   "language": "en",
+   "stratum": "en / social / 2020s",
+   "part": "sealed",
+   "chars": 288
+  },
+  {
+   "id": "src_8a08baf0e8653749",
+   "language": "en",
+   "stratum": "en / social / 2020s",
+   "part": "sealed",
+   "chars": 4670
+  },
+  {
+   "id": "src_6e5b064c63ecc399",
+   "language": "en",
+   "stratum": "en / social / undated",
+   "part": "open",
+   "chars": 1599
+  },
+  {
+   "id": "src_dd30b3093306b721",
+   "language": "en",
+   "stratum": "en / social / undated",
+   "part": "open",
+   "chars": 6783
+  },
+  {
+   "id": "src_6c2d9693b5a48cba",
+   "language": "en",
+   "stratum": "en / social / undated",
+   "part": "sealed",
+   "chars": 645
+  },
+  {
+   "id": "src_85e244387ad59dd3",
+   "language": "en",
+   "stratum": "en / social / undated",
+   "part": "open",
+   "chars": 276
+  },
+  {
+   "id": "src_a8a8be8a4b3a57f3",
+   "language": "en",
+   "stratum": "en / social / undated",
+   "part": "open",
+   "chars": 113
+  },
+  {
+   "id": "src_f216b7c957eee10c",
+   "language": "en",
+   "stratum": "en / social / undated",
+   "part": "sealed",
+   "chars": 78
+  },
+  {
+   "id": "src_784feeab61cc3593",
+   "language": "en",
+   "stratum": "en / social / undated",
+   "part": "open",
+   "chars": 848
+  },
+  {
+   "id": "src_1d04a69f9d2f376d",
+   "language": "en",
+   "stratum": "en / social / undated",
+   "part": "open",
+   "chars": 59
+  },
+  {
+   "id": "src_0d850e3e26288691",
+   "language": "en",
+   "stratum": "en / transcript / 2010s",
+   "part": "sealed",
+   "chars": 7012
+  },
+  {
+   "id": "src_b21bd3a3af06af5a",
+   "language": "en",
+   "stratum": "en / transcript / 2010s",
+   "part": "open",
+   "chars": 2125
+  },
+  {
+   "id": "src_1174a05a701cde73",
+   "language": "en",
+   "stratum": "en / transcript / 2010s",
+   "part": "sealed",
+   "chars": 11237
+  },
+  {
+   "id": "src_fb0cc20f1feef609",
+   "language": "en",
+   "stratum": "en / transcript / 2010s",
+   "part": "open",
+   "chars": 6590
+  },
+  {
+   "id": "src_2c4c8a280a312c3f",
+   "language": "en",
+   "stratum": "en / transcript / 2010s",
+   "part": "open",
+   "chars": 1583
+  },
+  {
+   "id": "src_93cebbc1819cc30e",
+   "language": "en",
+   "stratum": "en / transcript / 2010s",
+   "part": "open",
+   "chars": 20943
+  },
+  {
+   "id": "src_23dd3881be80121b",
+   "language": "en",
+   "stratum": "en / transcript / 2010s",
+   "part": "sealed",
+   "chars": 10488
+  },
+  {
+   "id": "src_a05d1b28468a53d1",
+   "language": "en",
+   "stratum": "en / transcript / 2010s",
+   "part": "open",
+   "chars": 10011
+  },
+  {
+   "id": "src_859f7d5ef72a8e45",
+   "language": "en",
+   "stratum": "en / transcript / 2010s",
+   "part": "open",
+   "chars": 2774
+  },
+  {
+   "id": "src_831942e2944640d0",
+   "language": "en",
+   "stratum": "en / transcript / 2010s",
+   "part": "open",
+   "chars": 4340
+  },
+  {
+   "id": "src_f7dbc57852deaa2f",
+   "language": "en",
+   "stratum": "en / transcript / 2010s",
+   "part": "open",
+   "chars": 2785
+  },
+  {
+   "id": "src_01056cc19615a8f9",
+   "language": "en",
+   "stratum": "en / transcript / 2010s",
+   "part": "open",
+   "chars": 41268
+  },
+  {
+   "id": "src_c2d08076d2286e8a",
+   "language": "en",
+   "stratum": "en / transcript / 2010s",
+   "part": "sealed",
+   "chars": 3470
+  },
+  {
+   "id": "src_3ded490469f5005a",
+   "language": "en",
+   "stratum": "en / transcript / 2010s",
+   "part": "open",
+   "chars": 8155
+  },
+  {
+   "id": "src_35d9917666861947",
+   "language": "en",
+   "stratum": "en / transcript / 2010s",
+   "part": "open",
+   "chars": 5173
+  },
+  {
+   "id": "src_561813a716ce39ac",
+   "language": "en",
+   "stratum": "en / transcript / 2010s",
+   "part": "open",
+   "chars": 4412
+  },
+  {
+   "id": "src_936af64aad0ba75e",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "open",
+   "chars": 1976
+  },
+  {
+   "id": "src_1f9aa6d466020df9",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "sealed",
+   "chars": 451
+  },
+  {
+   "id": "src_f54e5ee9d01eddf4",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "open",
+   "chars": 1306
+  },
+  {
+   "id": "src_4a937b313a1f682b",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "sealed",
+   "chars": 26248
+  },
+  {
+   "id": "src_2c4d404a7ccb8a4b",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "open",
+   "chars": 16685
+  },
+  {
+   "id": "src_eafad54d316ffc6d",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "open",
+   "chars": 36887
+  },
+  {
+   "id": "src_70fa07174752db70",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "sealed",
+   "chars": 3739
+  },
+  {
+   "id": "src_fc5426f973c67a80",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "open",
+   "chars": 15798
+  },
+  {
+   "id": "src_3e4e1008ae16fdd4",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "open",
+   "chars": 1350
+  },
+  {
+   "id": "src_6af5e0a33cf53535",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "sealed",
+   "chars": 1985
+  },
+  {
+   "id": "src_ea0d4c31008495e4",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "open",
+   "chars": 24493
+  },
+  {
+   "id": "src_bc7eb6f3079a7e6e",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "open",
+   "chars": 12849
+  },
+  {
+   "id": "src_9c1293e3f4438d7c",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "open",
+   "chars": 3766
+  },
+  {
+   "id": "src_5149aaeb8b325d56",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "sealed",
+   "chars": 5390
+  },
+  {
+   "id": "src_139031f3d0986293",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "open",
+   "chars": 3489
+  },
+  {
+   "id": "src_b0bf38157d5edba9",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "open",
+   "chars": 1887
+  },
+  {
+   "id": "src_fe4ace9b045845c8",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "open",
+   "chars": 27642
+  },
+  {
+   "id": "src_26e5fd61d45cf304",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "open",
+   "chars": 6410
+  },
+  {
+   "id": "src_374ff2f4f83ddeaa",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "open",
+   "chars": 70982
+  },
+  {
+   "id": "src_f39e9ade7653c6ed",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "open",
+   "chars": 8166
+  },
+  {
+   "id": "src_70dd1f106451e42e",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "sealed",
+   "chars": 846
+  },
+  {
+   "id": "src_cbef730707b1fba4",
+   "language": "en",
+   "stratum": "en / transcript / 2020s",
+   "part": "open",
+   "chars": 8768
+  },
+  {
+   "id": "src_6f2ef8bba3a7ea64",
+   "language": "en",
+   "stratum": "en / transcript / before 2010",
+   "part": "open",
+   "chars": 21543
+  },
+  {
+   "id": "src_aa3601a1a6b1d427",
+   "language": "en",
+   "stratum": "en / transcript / before 2010",
+   "part": "open",
+   "chars": 1484
+  },
+  {
+   "id": "src_cd07597c6a93d449",
+   "language": "en",
+   "stratum": "en / transcript / before 2010",
+   "part": "open",
+   "chars": 1238
+  },
+  {
+   "id": "src_3f32fb3ef9c9e817",
+   "language": "en",
+   "stratum": "en / transcript / before 2010",
+   "part": "open",
+   "chars": 31255
+  },
+  {
+   "id": "src_c95751f7bd3c2c80",
+   "language": "en",
+   "stratum": "en / transcript / before 2010",
+   "part": "open",
+   "chars": 12061
+  },
+  {
+   "id": "src_090666c69ef9e64c",
+   "language": "en",
+   "stratum": "en / transcript / before 2010",
+   "part": "sealed",
+   "chars": 15447
+  },
+  {
+   "id": "src_c3355297abb47401",
+   "language": "en",
+   "stratum": "en / transcript / before 2010",
+   "part": "sealed",
+   "chars": 3342
+  },
+  {
+   "id": "src_407781b068a1c5f8",
+   "language": "en",
+   "stratum": "en / transcript / before 2010",
+   "part": "sealed",
+   "chars": 64917
+  },
+  {
+   "id": "src_698431647bd853a7",
+   "language": "en",
+   "stratum": "en / transcript / before 2010",
+   "part": "open",
+   "chars": 3209
+  },
+  {
+   "id": "src_877ea9c9799b6879",
+   "language": "en",
+   "stratum": "en / transcript / before 2010",
+   "part": "open",
+   "chars": 4441
+  },
+  {
+   "id": "src_e2bc7288e91f5ac4",
+   "language": "en",
+   "stratum": "en / transcript / before 2010",
+   "part": "open",
+   "chars": 2863
+  },
+  {
+   "id": "src_8bc4070772b8ee1f",
+   "language": "en",
+   "stratum": "en / transcript / before 2010",
+   "part": "open",
+   "chars": 14808
+  },
+  {
+   "id": "src_6e8fc8ae2c13fc20",
+   "language": "en",
+   "stratum": "en / transcript / undated",
+   "part": "open",
+   "chars": 1335
+  },
+  {
+   "id": "src_977e7f4a2a3fd6e1",
+   "language": "en",
+   "stratum": "en / transcript / undated",
+   "part": "sealed",
+   "chars": 2231
+  },
+  {
+   "id": "src_d612c770494d98e0",
+   "language": "en",
+   "stratum": "en / transcript / undated",
+   "part": "open",
+   "chars": 7203
+  },
+  {
+   "id": "src_d8a1c9be4ff4e4ec",
+   "language": "en",
+   "stratum": "en / transcript / undated",
+   "part": "open",
+   "chars": 3478
+  },
+  {
+   "id": "src_3793c18d796b316e",
+   "language": "en",
+   "stratum": "en / transcript / undated",
+   "part": "open",
+   "chars": 3415
+  },
+  {
+   "id": "src_895a8bc5f40676e4",
+   "language": "en",
+   "stratum": "en / transcript / undated",
+   "part": "open",
+   "chars": 3532
+  },
+  {
+   "id": "src_27a2164d607241c7",
+   "language": "en",
+   "stratum": "en / transcript / undated",
+   "part": "open",
+   "chars": 136
+  },
+  {
+   "id": "src_90b950c05e70be67",
+   "language": "en",
+   "stratum": "en / transcript / undated",
+   "part": "sealed",
+   "chars": 9923
+  },
+  {
+   "id": "src_9a3d332bf5feab4c",
+   "language": "en",
+   "stratum": "en / transcript / undated",
+   "part": "open",
+   "chars": 2994
+  },
+  {
+   "id": "src_526f15a91951d453",
+   "language": "en",
+   "stratum": "en / transcript / undated",
+   "part": "sealed",
+   "chars": 9047
+  },
+  {
+   "id": "src_99bcc95c6824e5a5",
+   "language": "en",
+   "stratum": "en / transcript / undated",
+   "part": "open",
+   "chars": 2338
+  },
+  {
+   "id": "src_2c1346ed40ad9a13",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 1022
+  },
+  {
+   "id": "src_e820fec628359600",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 8609
+  },
+  {
+   "id": "src_422840f9491ff1e0",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 5780
+  },
+  {
+   "id": "src_ab10222e284d3019",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 1800
+  },
+  {
+   "id": "src_8db12b16228223ba",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "sealed",
+   "chars": 2353
+  },
+  {
+   "id": "src_049aacdb0b448c4a",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 4269
+  },
+  {
+   "id": "src_9fade25508bb65ad",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 342
+  },
+  {
+   "id": "src_ab16412f52014cad",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 5318
+  },
+  {
+   "id": "src_64138279d6c63be1",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "sealed",
+   "chars": 282
+  },
+  {
+   "id": "src_bf0d1e07610948b0",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 14655
+  },
+  {
+   "id": "src_0764c119d22dfc21",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "sealed",
+   "chars": 4205
+  },
+  {
+   "id": "src_5f7ed3f3fc6abf25",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 2863
+  },
+  {
+   "id": "src_374fbcb5ff0aa2ce",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 4062
+  },
+  {
+   "id": "src_08bfc3edb66d24fb",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 850
+  },
+  {
+   "id": "src_4471a5d3f2b6d85a",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 4135
+  },
+  {
+   "id": "src_cac145fe5f479dfe",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "sealed",
+   "chars": 2729
+  },
+  {
+   "id": "src_aa88371cccbc46ec",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 7818
+  },
+  {
+   "id": "src_9412883f89a8aa39",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 6365
+  },
+  {
+   "id": "src_33a049c430624487",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 3918
+  },
+  {
+   "id": "src_a1c4fce5262b6a63",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 658
+  },
+  {
+   "id": "src_e77f7b63d891cd9c",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 5889
+  },
+  {
+   "id": "src_66e16c0c99d26c59",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 7371
+  },
+  {
+   "id": "src_799610cfa5252f2d",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "sealed",
+   "chars": 510
+  },
+  {
+   "id": "src_37aae79666cbbde1",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 5835
+  },
+  {
+   "id": "src_21628945f4ac91cb",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 682
+  },
+  {
+   "id": "src_54cd516b900f6544",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 7369
+  },
+  {
+   "id": "src_acebe07f0b545100",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "sealed",
+   "chars": 2825
+  },
+  {
+   "id": "src_3ce85a682ad46cb6",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "sealed",
+   "chars": 509
+  },
+  {
+   "id": "src_3f44aa3d6c114e1f",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 1956
+  },
+  {
+   "id": "src_ac9a2b6d038fdfc8",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 38151
+  },
+  {
+   "id": "src_3bab8a24529efe4a",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 8005
+  },
+  {
+   "id": "src_b86763aad0d43f33",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "sealed",
+   "chars": 903
+  },
+  {
+   "id": "src_6bad1212c93f6569",
+   "language": "en",
+   "stratum": "en / web page / 2010s",
+   "part": "open",
+   "chars": 717
+  },
+  {
+   "id": "src_3075c9fef96d5762",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 18572
+  },
+  {
+   "id": "src_3c057b7185c5e272",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 2832
+  },
+  {
+   "id": "src_b0b347266bc8f152",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 484
+  },
+  {
+   "id": "src_d1f5901048e13406",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 2759
+  },
+  {
+   "id": "src_a30daa8b0ec16351",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 972
+  },
+  {
+   "id": "src_fc93973e557385e3",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 6810
+  },
+  {
+   "id": "src_12dfce19279ca1a1",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "sealed",
+   "chars": 29429
+  },
+  {
+   "id": "src_df3ef3391042d425",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "sealed",
+   "chars": 10281
+  },
+  {
+   "id": "src_dd3666b7062bd22c",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 923
+  },
+  {
+   "id": "src_09a5ebbbe4d16417",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 97379
+  },
+  {
+   "id": "src_1684e1d07549d05d",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 687
+  },
+  {
+   "id": "src_605dbefbb0194f48",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 13998
+  },
+  {
+   "id": "src_d7787c376f5b3aa6",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 8512
+  },
+  {
+   "id": "src_842a3dd7fac77e9d",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 2976
+  },
+  {
+   "id": "src_ac8c9ad094366b5d",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 11237
+  },
+  {
+   "id": "src_6558da8fab5bb9a4",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 3178
+  },
+  {
+   "id": "src_d9aeb86897326f33",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 10501
+  },
+  {
+   "id": "src_c3eeab652f0ed83e",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 27013
+  },
+  {
+   "id": "src_608a1c760ab106d2",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "sealed",
+   "chars": 1395
+  },
+  {
+   "id": "src_1661c86fc9deee2b",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "sealed",
+   "chars": 9157
+  },
+  {
+   "id": "src_990d9187591ecc32",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 11758
+  },
+  {
+   "id": "src_5e8ec91736f217a5",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 336
+  },
+  {
+   "id": "src_6a5101d09f9db629",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 31266
+  },
+  {
+   "id": "src_2a810e3de725b31c",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 58962
+  },
+  {
+   "id": "src_6b9aa4d71d6354ac",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "sealed",
+   "chars": 3205
+  },
+  {
+   "id": "src_e224be9f4472c2c9",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "sealed",
+   "chars": 8698
+  },
+  {
+   "id": "src_4d65038f4aa2c38f",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 460
+  },
+  {
+   "id": "src_a630c3f13ad9325d",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 2341
+  },
+  {
+   "id": "src_ab76e996a1f65798",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "sealed",
+   "chars": 41059
+  },
+  {
+   "id": "src_18ab228a266b451a",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "sealed",
+   "chars": 679
+  },
+  {
+   "id": "src_3525574bda52bd1a",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 87500
+  },
+  {
+   "id": "src_bbcd79fdc5a82e73",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 10291
+  },
+  {
+   "id": "src_295414475be98b81",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 660
+  },
+  {
+   "id": "src_1830505415cc58ed",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 1280
+  },
+  {
+   "id": "src_1e50f84c8e6e70d8",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 1447
+  },
+  {
+   "id": "src_5a054fa33108a7a9",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "sealed",
+   "chars": 5573
+  },
+  {
+   "id": "src_44e2c51e6a170e58",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 14325
+  },
+  {
+   "id": "src_4dce4f1779a4ae44",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 638
+  },
+  {
+   "id": "src_f77d4b8d25b1fd77",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "sealed",
+   "chars": 626
+  },
+  {
+   "id": "src_f6adb85e6f798cb2",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 6241
+  },
+  {
+   "id": "src_b0ab0e31480ff87e",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 7475
+  },
+  {
+   "id": "src_96e2163a9a34c14c",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 9099
+  },
+  {
+   "id": "src_bf8073df2fb97a70",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 7842
+  },
+  {
+   "id": "src_fb555ea5fe04f573",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 4001
+  },
+  {
+   "id": "src_630de6745fd75d93",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "sealed",
+   "chars": 991
+  },
+  {
+   "id": "src_abf686de675a452a",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 1691
+  },
+  {
+   "id": "src_ff20c3a6559fe2b5",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "sealed",
+   "chars": 1038
+  },
+  {
+   "id": "src_207c3465dc49ba19",
+   "language": "en",
+   "stratum": "en / web page / 2020s",
+   "part": "open",
+   "chars": 1073
+  },
+  {
+   "id": "src_dc1d98d144de9411",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 289
+  },
+  {
+   "id": "src_a22b0e3dab476a48",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "sealed",
+   "chars": 13271
+  },
+  {
+   "id": "src_9513ce629d741372",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 1572
+  },
+  {
+   "id": "src_d843d5a59a2f53a4",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 15324
+  },
+  {
+   "id": "src_3cc574c08313df98",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "sealed",
+   "chars": 6870
+  },
+  {
+   "id": "src_9ca94419714073bc",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 396
+  },
+  {
+   "id": "src_4af12d56753e6e33",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 4748
+  },
+  {
+   "id": "src_ef2b50f5b63dd4c4",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 2251
+  },
+  {
+   "id": "src_1a1da5b8dc8e74a9",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "sealed",
+   "chars": 5423
+  },
+  {
+   "id": "src_99e077ca7a0d064a",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 14505
+  },
+  {
+   "id": "src_3e3f81529f3b53f8",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 4287
+  },
+  {
+   "id": "src_bc2afbea886e9552",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 1381
+  },
+  {
+   "id": "src_3739553e58a7457c",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 10845
+  },
+  {
+   "id": "src_aa23e7d8e1708383",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 7574
+  },
+  {
+   "id": "src_a1eba9dad2c28ce5",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 2463
+  },
+  {
+   "id": "src_c0a9ec3c0ec3ac70",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "sealed",
+   "chars": 2607
+  },
+  {
+   "id": "src_b387240ccdc1478f",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 4692
+  },
+  {
+   "id": "src_11c466c12228cb93",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "sealed",
+   "chars": 8755
+  },
+  {
+   "id": "src_c8ea70ea3f0d7768",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 498
+  },
+  {
+   "id": "src_ddf175a3dead63b8",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 10854
+  },
+  {
+   "id": "src_1aabb6538d707801",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 3283
+  },
+  {
+   "id": "src_ac8628d54d25254a",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 10380
+  },
+  {
+   "id": "src_98eb86e20abbba65",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 1308
+  },
+  {
+   "id": "src_3cddfdbd6f889cd1",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 69738
+  },
+  {
+   "id": "src_18e1675b8c191b49",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 253
+  },
+  {
+   "id": "src_287fad207cbd7617",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 26150
+  },
+  {
+   "id": "src_d76aff5a1f2aa2da",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "sealed",
+   "chars": 8702
+  },
+  {
+   "id": "src_0d636761baaf947b",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "sealed",
+   "chars": 4203
+  },
+  {
+   "id": "src_09778ae8d7b1888a",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 3047
+  },
+  {
+   "id": "src_421e586ec269e4eb",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 764
+  },
+  {
+   "id": "src_ae85f67c3ae69e91",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 5093
+  },
+  {
+   "id": "src_39e88ac5018b5ad9",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 427
+  },
+  {
+   "id": "src_1483dae00f53c32e",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 7798
+  },
+  {
+   "id": "src_e8869d8ee8f5b50d",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 423
+  },
+  {
+   "id": "src_4de68a05084fa74b",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "sealed",
+   "chars": 4712
+  },
+  {
+   "id": "src_ee5151545ff59492",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "sealed",
+   "chars": 2220
+  },
+  {
+   "id": "src_f9391270e5b5a740",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "sealed",
+   "chars": 1436
+  },
+  {
+   "id": "src_f850a7250c2fcea4",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "sealed",
+   "chars": 917
+  },
+  {
+   "id": "src_32084e2fa04f6a19",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 9914
+  },
+  {
+   "id": "src_e8c0910e0dcf9687",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 2904
+  },
+  {
+   "id": "src_c06ced1e897f7b18",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 2893
+  },
+  {
+   "id": "src_6a6550dee016ed74",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 33820
+  },
+  {
+   "id": "src_83ad8d51954f246a",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 1608
+  },
+  {
+   "id": "src_53631d379cd76a36",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 9262
+  },
+  {
+   "id": "src_4d25600f6fd43bf6",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 1544
+  },
+  {
+   "id": "src_707d2e379030d8fa",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "sealed",
+   "chars": 7890
+  },
+  {
+   "id": "src_6d4ef7b9e6614e3c",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 6730
+  },
+  {
+   "id": "src_8e89f6a78d7b24e3",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 15760
+  },
+  {
+   "id": "src_7f0f5aa651254cf3",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 1855
+  },
+  {
+   "id": "src_8e9c39006e885623",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 3715
+  },
+  {
+   "id": "src_4dfe4773e963e9b9",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 5992
+  },
+  {
+   "id": "src_b4df17a11b4ab81f",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 3180
+  },
+  {
+   "id": "src_b909a6bbdd655e65",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 16763
+  },
+  {
+   "id": "src_edc19a86c1567fc9",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 19844
+  },
+  {
+   "id": "src_774a53510c78e068",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "sealed",
+   "chars": 1601
+  },
+  {
+   "id": "src_356130b7c507ef1c",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "sealed",
+   "chars": 1233
+  },
+  {
+   "id": "src_9b3fe76d6f315750",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 9053
+  },
+  {
+   "id": "src_2bf97647de8030c7",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "open",
+   "chars": 15084
+  },
+  {
+   "id": "src_07012a0c8eeb8b0e",
+   "language": "en",
+   "stratum": "en / web page / before 2010",
+   "part": "sealed",
+   "chars": 14778
+  },
+  {
+   "id": "src_170f7041ebcc9da8",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 18026
+  },
+  {
+   "id": "src_ccd3ed433e7e5c65",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 1631
+  },
+  {
+   "id": "src_331573d837743612",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 5612
+  },
+  {
+   "id": "src_c0dbde99e41d2943",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 3277
+  },
+  {
+   "id": "src_fafbbbbeda4cabd5",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 6256
+  },
+  {
+   "id": "src_fc7ee696ab357335",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 3269
+  },
+  {
+   "id": "src_f25737741ea6bb8c",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 1698
+  },
+  {
+   "id": "src_ce07899caa5ead68",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 38198
+  },
+  {
+   "id": "src_b638f3bcf5d3fc43",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 18325
+  },
+  {
+   "id": "src_974a7b1c3bbc1897",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "sealed",
+   "chars": 1240
+  },
+  {
+   "id": "src_2c996fc712bd99e1",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 10607
+  },
+  {
+   "id": "src_cd045078be30b765",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 3191
+  },
+  {
+   "id": "src_8379d62e632c143c",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 5490
+  },
+  {
+   "id": "src_4c893a477aa15b6c",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "sealed",
+   "chars": 813
+  },
+  {
+   "id": "src_253f11cc3e6f6171",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 576
+  },
+  {
+   "id": "src_d394395c74964c0f",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 21657
+  },
+  {
+   "id": "src_b8662f1269d38467",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "sealed",
+   "chars": 3599
+  },
+  {
+   "id": "src_c8b1c422940574f5",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 1693
+  },
+  {
+   "id": "src_f03d1b165bddb8ba",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 4121
+  },
+  {
+   "id": "src_fb65d362a44235b9",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 523
+  },
+  {
+   "id": "src_8c8165c9b7952a57",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 361
+  },
+  {
+   "id": "src_0e6841d1faf4959f",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 767
+  },
+  {
+   "id": "src_525d9785025bf4bf",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "sealed",
+   "chars": 88840
+  },
+  {
+   "id": "src_608af02ef40c65cc",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 3441
+  },
+  {
+   "id": "src_cb8b1c03f3fa2c9e",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 1624
+  },
+  {
+   "id": "src_fe291b3201bfba85",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "sealed",
+   "chars": 2588
+  },
+  {
+   "id": "src_3e66c684ed8faa38",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 6394
+  },
+  {
+   "id": "src_a390c39da0cfbd81",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "sealed",
+   "chars": 374
+  },
+  {
+   "id": "src_1c0c5e2e310b0060",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 951
+  },
+  {
+   "id": "src_565f8d7476d975a4",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 87203
+  },
+  {
+   "id": "src_4d98c23bc70a8790",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "sealed",
+   "chars": 8515
+  },
+  {
+   "id": "src_c75277a5fc94f091",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 977
+  },
+  {
+   "id": "src_7fd7dea1cafc6ec9",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "sealed",
+   "chars": 411
+  },
+  {
+   "id": "src_bd0c96bd0e90bae3",
+   "language": "en",
+   "stratum": "en / web page / undated",
+   "part": "open",
+   "chars": 1377
+  },
+  {
+   "id": "src_f62e86f2fa98adb0",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 2134
+  },
+  {
+   "id": "src_cc8540f76b628449",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 9348
+  },
+  {
+   "id": "src_849ffed97bd514f6",
+   "language": "es",
+   "stratum": "es",
+   "part": "sealed",
+   "chars": 15771
+  },
+  {
+   "id": "src_ee9123b5295ef0cf",
+   "language": "es",
+   "stratum": "es",
+   "part": "sealed",
+   "chars": 2852
+  },
+  {
+   "id": "src_5d9bd90262d2f0a6",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 19229
+  },
+  {
+   "id": "src_8b71290888b98f9c",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 8834
+  },
+  {
+   "id": "src_12b42f5529001f98",
+   "language": "es",
+   "stratum": "es",
+   "part": "sealed",
+   "chars": 8716
+  },
+  {
+   "id": "src_8de38ea5132acb69",
+   "language": "es",
+   "stratum": "es",
+   "part": "sealed",
+   "chars": 998
+  },
+  {
+   "id": "src_5db8854759736d7c",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 1543
+  },
+  {
+   "id": "src_4364e8211b3ab6c5",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 16060
+  },
+  {
+   "id": "src_661133be109f1ef8",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 4321
+  },
+  {
+   "id": "src_6b38f0b2afd82ac1",
+   "language": "es",
+   "stratum": "es",
+   "part": "sealed",
+   "chars": 2982
+  },
+  {
+   "id": "src_be5c48616d1de940",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 5044
+  },
+  {
+   "id": "src_b42fbe4c8e513355",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 292176
+  },
+  {
+   "id": "src_2f58af876d8e9223",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 8746
+  },
+  {
+   "id": "src_0254365e4bea7466",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 2556
+  },
+  {
+   "id": "src_0c88588ecdd21bf7",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 989
+  },
+  {
+   "id": "src_84c3d472952bc6c7",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 1134
+  },
+  {
+   "id": "src_800f7dcad4470c93",
+   "language": "es",
+   "stratum": "es",
+   "part": "sealed",
+   "chars": 34839
+  },
+  {
+   "id": "src_3f450f16c9a9f53c",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 11831
+  },
+  {
+   "id": "src_29206f9a98ff7f64",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 10793
+  },
+  {
+   "id": "src_84112187a4492141",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 4105
+  },
+  {
+   "id": "src_37500fbbe05dea8f",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 20088
+  },
+  {
+   "id": "src_bd2fa618dbc0794f",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 13019
+  },
+  {
+   "id": "src_b430f2686518ebc1",
+   "language": "es",
+   "stratum": "es",
+   "part": "sealed",
+   "chars": 2427
+  },
+  {
+   "id": "src_dcee2415ebc737fb",
+   "language": "es",
+   "stratum": "es",
+   "part": "sealed",
+   "chars": 10873
+  },
+  {
+   "id": "src_42edbc8cef3a4525",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 1247
+  },
+  {
+   "id": "src_0e2081b5ce8fc5a8",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 19854
+  },
+  {
+   "id": "src_87fc65687505a8b5",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 1807
+  },
+  {
+   "id": "src_c3c843b974ce95d3",
+   "language": "es",
+   "stratum": "es",
+   "part": "open",
+   "chars": 2085
+  },
+  {
+   "id": "src_0146b400c53a378d",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 256
+  },
+  {
+   "id": "src_6f07d02a8e6026c3",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 8382
+  },
+  {
+   "id": "src_916fa63c9035fb23",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 3922
+  },
+  {
+   "id": "src_980c407e34929c7f",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 605
+  },
+  {
+   "id": "src_cc30730ecae6a583",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 1292
+  },
+  {
+   "id": "src_dd0d185b3da2d909",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 17349
+  },
+  {
+   "id": "src_c9357495921b37db",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "sealed",
+   "chars": 19520
+  },
+  {
+   "id": "src_0da224a16e23cf86",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 157959
+  },
+  {
+   "id": "src_9126bac0d58ff10d",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 282
+  },
+  {
+   "id": "src_376179c673932778",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "sealed",
+   "chars": 430
+  },
+  {
+   "id": "src_3cf82865336d4b68",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 1811
+  },
+  {
+   "id": "src_18e8c99425e2e901",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 3372
+  },
+  {
+   "id": "src_d6ea9473f9fe5975",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "sealed",
+   "chars": 234
+  },
+  {
+   "id": "src_cbb9f66607a0fb3c",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 3493
+  },
+  {
+   "id": "src_04a307aeb16e350f",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 4638
+  },
+  {
+   "id": "src_7a0b5554013fef6c",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "sealed",
+   "chars": 14877
+  },
+  {
+   "id": "src_2ab49570ed86d1ff",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 4266
+  },
+  {
+   "id": "src_16a521546967deec",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 1691
+  },
+  {
+   "id": "src_79df526fa858d689",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "sealed",
+   "chars": 16220
+  },
+  {
+   "id": "src_3faa1a36173ab95a",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 2877
+  },
+  {
+   "id": "src_983d72a680ea83f5",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "sealed",
+   "chars": 2358
+  },
+  {
+   "id": "src_28ead23f9a5796a5",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 2602
+  },
+  {
+   "id": "src_a494ef9476b954a0",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 11388
+  },
+  {
+   "id": "src_bc8c0a3e3605a868",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 4525
+  },
+  {
+   "id": "src_6d5de9b6344dd036",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 5770
+  },
+  {
+   "id": "src_fcce526359f225ed",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 3759
+  },
+  {
+   "id": "src_649d7ed7d58a9c0f",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 6553
+  },
+  {
+   "id": "src_7690f5d4fc28c639",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "sealed",
+   "chars": 4374
+  },
+  {
+   "id": "src_1614a0012b1ad1f0",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "open",
+   "chars": 15771
+  },
+  {
+   "id": "src_897685be85e6c88b",
+   "language": "fr",
+   "stratum": "fr",
+   "part": "sealed",
+   "chars": 4942
+  },
+  {
+   "id": "src_6beb3de7d1f3357c",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 2492
+  },
+  {
+   "id": "src_b3da71082426e4b2",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 28360
+  },
+  {
+   "id": "src_845d5538a8096081",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 504
+  },
+  {
+   "id": "src_55b1659fb197d9dd",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 3828
+  },
+  {
+   "id": "src_e8ecf1f55032d069",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "sealed",
+   "chars": 685
+  },
+  {
+   "id": "src_50b5d81c9a86e86e",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 3007
+  },
+  {
+   "id": "src_9fa20ff3512418ad",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 708
+  },
+  {
+   "id": "src_333749105a1e9ec2",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 3568
+  },
+  {
+   "id": "src_332d7f7dafce0499",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 6078
+  },
+  {
+   "id": "src_59d59530ea1d3c72",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 6354
+  },
+  {
+   "id": "src_eb922cfd09d09263",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "sealed",
+   "chars": 15501
+  },
+  {
+   "id": "src_b66cdd74a428fd19",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "sealed",
+   "chars": 1130
+  },
+  {
+   "id": "src_48b8be59bc378ef5",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 20683
+  },
+  {
+   "id": "src_5fcb9372f126d78d",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 7293
+  },
+  {
+   "id": "src_eb536e55b176c609",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 17161
+  },
+  {
+   "id": "src_74925647ef62f99b",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 1098
+  },
+  {
+   "id": "src_8cc9e4c6156d5d3c",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 1287
+  },
+  {
+   "id": "src_61df776b7cdcba7c",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "sealed",
+   "chars": 10186
+  },
+  {
+   "id": "src_d219a0ba93f7088f",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 843
+  },
+  {
+   "id": "src_b8b6d9c0a91f5010",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "sealed",
+   "chars": 21403
+  },
+  {
+   "id": "src_07acaa0d0f636c6b",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 8673
+  },
+  {
+   "id": "src_64a6b37c062d1049",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 678
+  },
+  {
+   "id": "src_20bd73d199875ce7",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 112139
+  },
+  {
+   "id": "src_49e032035f32f93c",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "sealed",
+   "chars": 53728
+  },
+  {
+   "id": "src_e3d08b6036658511",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 36266
+  },
+  {
+   "id": "src_e425180fe6d192ab",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "sealed",
+   "chars": 4066
+  },
+  {
+   "id": "src_34369ec18b97d2fb",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 15389
+  },
+  {
+   "id": "src_0c4a91aa564374be",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 1150
+  },
+  {
+   "id": "src_9ae4418349f2f4b9",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "sealed",
+   "chars": 8492
+  },
+  {
+   "id": "src_2afb89cdb6714991",
+   "language": "pt",
+   "stratum": "pt",
+   "part": "open",
+   "chars": 12811
+  }
+ ]
+}
