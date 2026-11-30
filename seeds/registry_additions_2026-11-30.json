@@ -1,0 +1,261 @@
+{
+ "schema_version": "registry-additions-v1",
+ "decided_by": "Sérgio Galvão Roxo (researcher)",
+ "decided_on": "2026-11-30",
+ "review_state": "confirmed",
+ "evidence": "D34: acronym sheet 2 (acronyms-02-2026-11-26.md, drawn 2026-11-26), answered by Sérgio; from the acronym check (rule acronyms/v1, docs/ACRONYMS.md), report data/reports/acronyms-20261126-192557.md. Each wording is a full form the sources give the acronym; 'sources' counts them. Pre-answered by Claude (Claude Code, claude-opus-5-5) on 2026-11-26; 'claude' on an entry gives Claude's ruling and whether Sérgio's answer is the same.",
+ "entities": [
+  {
+   "kind": "organization",
+   "labels": [
+    "ILGA Asia"
+   ],
+   "decision": "D34",
+   "sources": 3,
+   "claude": {
+    "answer": "branch",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   },
+   "note": "named with ILGA beside organization:international-lesbian-gay-bisexual-trans-and-intersex-association"
+  },
+  {
+   "kind": "organization",
+   "labels": [
+    "Metropolitan Community Churches",
+    "Universal Fellowship of Metropolitan Community Churches",
+    "Metropolitan Community Church",
+    "MCC"
+   ],
+   "decision": "D34",
+   "sources": 22,
+   "claude": {
+    "answer": "organisation (Metropolitan Community Churches / Universal Fellowship of Metropolitan Community Churches / Metropolitan Community Church)",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "kind": "organization",
+   "labels": [
+    "Pan American Health Organization",
+    "Pan American Health Organisation",
+    "PAHO"
+   ],
+   "decision": "D34",
+   "sources": 20,
+   "claude": {
+    "answer": "organisation (Pan American Health Organization / Pan American Health Organisation)",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "kind": "publication",
+   "labels": [
+    "European Convention on Human Rights",
+    "ECHR"
+   ],
+   "decision": "D34",
+   "sources": 19,
+   "note": "Sérgio 30 Nov (decisions doc D3): a publication, as ICD was.",
+   "claude": {
+    "answer": "publication (European Convention on Human Rights)",
+    "confidence": "low",
+    "filled_in": false,
+    "same": true
+   }
+  },
+  {
+   "kind": "organization",
+   "labels": [
+    "North American Man/Boy Love Association",
+    "NAMBLA"
+   ],
+   "decision": "D34",
+   "sources": 19,
+   "claude": {
+    "answer": "organisation (North American Man/Boy Love Association)",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "kind": "organization",
+   "labels": [
+    "Equality and Human Rights Commission",
+    "EHRC"
+   ],
+   "decision": "D34",
+   "sources": 18,
+   "claude": {
+    "answer": "organisation (Equality and Human Rights Commission)",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  }
+ ],
+ "variants": [
+  {
+   "entity": "organization:nclr",
+   "label": "National Centre for Lesbian Rights",
+   "kind": "alt",
+   "decision": "D34",
+   "sources": 2,
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:nclr",
+   "label": "National Center of Lesbian Rights",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 2,
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:world-professional-association-for-transgender-health",
+   "label": "World Professional Association for Transgender Healthcare",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 2,
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:world-professional-association-for-transgender-health",
+   "label": "World Professional Association of Transgender Healthcare",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 2,
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:gender-identity-development-service",
+   "label": "Gender Identify Development Service",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 1,
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:gender-identity-development-service",
+   "label": "Gender Identity Developpement Service",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 1,
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:iftcc",
+   "label": "International Fellowship for Therapeutic & Counselling Choice",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 1,
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:iftcc",
+   "label": "International Federation for Therapeutic Counselling and Choice",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 1,
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:iftcc",
+   "label": "International Fellowship for Therapeutic & Counseling Choice",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 1,
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:iftcc",
+   "label": "International Federation for Therapy and Counselling Choice",
+   "kind": "misspelling",
+   "decision": "D34",
+   "sources": 1,
+   "claude": {
+    "answer": "yes misspelling",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:narth",
+   "label": "NARTH Institute",
+   "kind": "alt",
+   "decision": "D34",
+   "sources": 4,
+   "claude": {
+    "answer": "same (NARTH Institute)",
+    "confidence": "medium",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "entity": "organization:international-lesbian-gay-bisexual-trans-and-intersex-association",
+   "label": "ILGA Mundo",
+   "kind": "alt",
+   "decision": "D34",
+   "sources": 3,
+   "claude": {
+    "answer": "same",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  }
+ ]
+}

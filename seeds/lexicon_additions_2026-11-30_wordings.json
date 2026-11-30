@@ -1,0 +1,49 @@
+{
+ "schema_version": "lexicon-additions-v1",
+ "decided_by": "Sérgio Galvão Roxo (researcher)",
+ "decided_on": "2026-11-30",
+ "review_state": "confirmed",
+ "evidence": "Sérgio's answers of 30 Nov 2026 in the decisions doc, beside acronym sheet 2 (data/review/researcher/acronyms-02-2026-11-26.md). Item 47 (AMS, decisions doc D2): 'atracción hacia el mismo sexo' is SSA in Spanish, so its wordings go under term:ssa, which part D of the sheet cannot do. Items 1 and 2: he asked that the wordings with 'travesti' and 'transexual(es)' be included as well; these are the two found in the passages on 30 Nov (full-text index). 'sources' counts sources with the phrase on 30 Nov.",
+ "variants": [
+  {
+   "concept": "term:ssa",
+   "label": "atracción hacia el mismo sexo",
+   "language": "es",
+   "decision": "D34",
+   "sources": 42,
+   "note": "sheet 2 item 47; decisions doc D2"
+  },
+  {
+   "concept": "term:ssa",
+   "label": "atracción al mismo sexo",
+   "language": "es",
+   "decision": "D34",
+   "sources": 41,
+   "note": "sheet 2 item 47; decisions doc D2"
+  },
+  {
+   "concept": "term:ssa",
+   "label": "atracción por el mismo sexo",
+   "language": "es",
+   "decision": "D34",
+   "sources": 53,
+   "note": "sheet 2 item 47; decisions doc D2"
+  },
+  {
+   "concept": "term:gay-lesbian-bisexual-and-transgender",
+   "label": "lésbicas, gays, bissexuais, travestis e transexuais",
+   "language": "pt",
+   "decision": "D34",
+   "sources": 1,
+   "note": "sheet 2 item 1: Sérgio asked to include 'travesti' and 'transexual'; the Brazilian spelling-out of LGBT"
+  },
+  {
+   "concept": "term:lesbian-gay-bisexual-transgender-and-intersex",
+   "label": "lesbianas, gais, bisexuales, transgénero, travestis, transexuales e intersexuales",
+   "language": "es",
+   "decision": "D34",
+   "sources": 1,
+   "note": "sheet 2 item 2: Sérgio asked to include 'transexuales'"
+  }
+ ]
+}

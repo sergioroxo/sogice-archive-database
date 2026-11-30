@@ -181,6 +181,8 @@ Found while drawing it:
   - P.A.T.H: 7 more, in the same 37 sources.
 - **One glossary counts as many sources.** Eight D items take most of their sources from one glossary: the Immigration and Refugee Board of Canada's SOGIESC list for interpreters, in about 20 language versions (WSW and SGL on sheet 1 were the same). Each version counts as a source, both on the sheet and in the rule that brings back declined items.
 
+**Applied 30 November.** Sérgio answered in the decisions doc: the 56 pre-answers kept but one (EMDR: a counted term, "a practice"), #12 no (a term of its own, a candidate), #47 no (its wordings go to `term:ssa`), #54 publication, #55 term reference, part E as suggested with the bare "Department of Health and Human Services" held under `context_required`. Seeds: `lexicon_additions_2026-11-30_acronyms.json`, `registry_additions_2026-11-30.json`, `registry_additions_2026-11-30_part-e.json` and `lexicon_additions_2026-11-30_wordings.json` (the Spanish SSA wordings, and the Portuguese and Spanish umbrella wordings with "travesti" and "transexual(es)" he asked for). The tally: 55 filled rulings kept, 1 changed. Until 30 Nov it counted "term reference" answered "term" as the same; for a filled-in ruling, reference or not now counts, because it decides whether a term counts for the gate.
+
 ## Not done yet
 
 - **Other ways of spelling out:** "SSA stands for …", "SSA, or same-sex attraction" and "SSA – same-sex attraction" are not found yet. Nor is a full form that runs straight on into the next words in a glossary.

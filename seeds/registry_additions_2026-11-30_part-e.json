@@ -1,0 +1,53 @@
+{
+ "schema_version": "registry-additions-v1",
+ "decided_by": "Sérgio Galvão Roxo (researcher)",
+ "decided_on": "2026-11-30",
+ "review_state": "confirmed",
+ "evidence": "D34: acronym sheet 2, part E (registry names noticed on 26 Nov; data/review/researcher/acronyms-02-2026-11-26.md), answered by Sérgio on 30 Nov 2026 in the decisions doc (D5, then 'D5 again'). E1: the bare 'Department of Health and Human Services' is stored but held: in at least 5 of the 50 sources with only the bare name it means another government (Michigan, North Carolina, Tasmania, Victoria), so it is listed under context_required in seeds/match_rules.json and settled on review with the context ('They go to the review page, where human context is needed'). 'US Department of Health and Human Services' (15 sources, all the federal department) is a name of the record. E2 and E3 as suggested on the sheet. 'sources' counts sources on 26 Nov.",
+ "entities": [
+  {
+   "kind": "organization",
+   "labels": [
+    "Bundesstiftung Magnus Hirschfeld",
+    "Federal Foundation Magnus Hirschfeld",
+    "Magnus Hirschfeld Federal Foundation",
+    "Magnus Hirschfeld Foundation"
+   ],
+   "country": "DE",
+   "decision": "D34",
+   "sources": 5,
+   "description": "German federal foundation; accompanied the commission on Germany's planned ban on conversion treatments (2019).",
+   "note": "sheet 2 part E2; BMH (three letters) is not matched on its own"
+  },
+  {
+   "kind": "organization",
+   "labels": [
+    "Bundesärztekammer",
+    "German Medical Association"
+   ],
+   "country": "DE",
+   "decision": "D34",
+   "sources": 8,
+   "description": "German Medical Association; its 2014 resolution rejected 'conversion' or 'reparative' procedures.",
+   "note": "sheet 2 part E3; 'Federal Medical Association' left out (one report; could mean another country's body); BÄK not matched on its own"
+  }
+ ],
+ "variants": [
+  {
+   "entity": "organization:u-s-department-of-health-and-human-services",
+   "label": "US Department of Health and Human Services",
+   "kind": "alt",
+   "decision": "D34",
+   "sources": 15,
+   "note": "sheet 2 part E1"
+  },
+  {
+   "entity": "organization:u-s-department-of-health-and-human-services",
+   "label": "Department of Health and Human Services",
+   "kind": "alt",
+   "decision": "D34",
+   "sources": 137,
+   "note": "sheet 2 part E1: held, under context_required in seeds/match_rules.json; not matched automatically"
+  }
+ ]
+}

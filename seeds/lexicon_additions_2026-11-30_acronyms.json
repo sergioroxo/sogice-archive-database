@@ -1,0 +1,373 @@
+{
+ "schema_version": "lexicon-additions-v1",
+ "decided_by": "Sérgio Galvão Roxo (researcher)",
+ "decided_on": "2026-11-30",
+ "review_state": "confirmed",
+ "evidence": "D34: acronym sheet 2 (acronyms-02-2026-11-26.md, drawn 2026-11-26), answered by Sérgio; from the acronym check (rule acronyms/v1, docs/ACRONYMS.md), report data/reports/acronyms-20261126-192557.md. Each wording is a full form the sources give the acronym; 'sources' counts them. Pre-answered by Claude (Claude Code, claude-opus-5-5) on 2026-11-26; 'claude' on an entry gives Claude's ruling and whether Sérgio's answer is the same.",
+ "concepts": [
+  {
+   "id": "term:sexually-transmitted-disease",
+   "pref_label": "sexually transmitted disease",
+   "labels": [
+    "sexually transmitted diseases",
+    "STD"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 23,
+   "claude": {
+    "answer": "term reference (sexually transmitted disease / sexually transmitted diseases)",
+    "confidence": "medium",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "id": "term:queer-and-trans-people-of-colour",
+   "pref_label": "Queer and Trans People of Colour",
+   "labels": [
+    "queer and trans people of color",
+    "QTPOC"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 22,
+   "claude": {
+    "answer": "term reference (Queer and Trans People of Colour / queer and trans people of color)",
+    "confidence": "medium",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "id": "term:eye-movement-desensitization-and-reprocessing",
+   "pref_label": "eye movement desensitization and reprocessing",
+   "labels": [
+    "eye movement desensitisation and reprocessing",
+    "Eye Movement Desensitization Reprocessing",
+    "EMDR"
+   ],
+   "language": "en",
+   "decision": "D34",
+   "sources": 21,
+   "note": "Sérgio 30 Nov: a practice, so it counts (term, not reference).",
+   "claude": {
+    "answer": "term reference (eye movement desensitization and reprocessing / eye movement desensitisation and reprocessing / Eye Movement Desensitization Reprocessing)",
+    "confidence": "medium",
+    "filled_in": true,
+    "same": false
+   }
+  },
+  {
+   "id": "term:gender-and-sexual-minorities",
+   "pref_label": "gender and sexual minorities",
+   "labels": [
+    "sexual and gender minorities",
+    "sexual and gender minority",
+    "GSM"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 21,
+   "claude": {
+    "answer": "term reference (gender and sexual minorities / sexual and gender minorities / sexual and gender minority)",
+    "confidence": "medium",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "id": "term:queer-people-of-colour",
+   "pref_label": "Queer People of Colour",
+   "labels": [
+    "queer people of color",
+    "QPOC"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 21,
+   "claude": {
+    "answer": "term reference (Queer People of Colour / queer people of color)",
+    "confidence": "medium",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "id": "term:diverse-sexuality-and-gender",
+   "pref_label": "Diverse Sexuality and Gender",
+   "labels": [
+    "DSG"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 20,
+   "claude": {
+    "answer": "term reference (Diverse Sexuality and Gender)",
+    "confidence": "medium",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "id": "term:female-to-male",
+   "pref_label": "female to male",
+   "labels": [
+    "F2M"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 20,
+   "claude": {
+    "answer": "term reference (female to male)",
+    "confidence": "medium",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "id": "term:lesbian-gay-bisexual-transgender-intersex-queer-or-questioning-2-spirit",
+   "pref_label": "Lesbian, Gay, Bisexual, Transgender, Intersex, Queer or Questioning, 2-spirit",
+   "labels": [
+    "LGBTIQ2"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 20,
+   "claude": {
+    "answer": "term reference (Lesbian, Gay, Bisexual, Transgender, Intersex, Queer or Questioning, 2-spirit)",
+    "confidence": "medium",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "id": "term:male-to-female",
+   "pref_label": "male to female",
+   "labels": [
+    "M2F"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 20,
+   "claude": {
+    "answer": "term reference (male to female)",
+    "confidence": "medium",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "id": "term:gay-straight-alliances",
+   "pref_label": "Gay Straight Alliances",
+   "labels": [
+    "GSA"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 19,
+   "note": "Sérgio 30 Nov (decisions doc D4): a term reference.",
+   "claude": {
+    "answer": "term reference (gay-straight alliance / gay-straight alliances / gender and sexuality alliance / gender sexuality alliance)",
+    "confidence": "low",
+    "filled_in": false,
+    "same": true
+   }
+  },
+  {
+   "id": "term:childhood-sexual-abuse",
+   "pref_label": "childhood sexual abuse",
+   "labels": [
+    "child sexual abuse",
+    "CSA"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 18,
+   "claude": {
+    "answer": "term reference (childhood sexual abuse / child sexual abuse)",
+    "confidence": "medium",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "id": "term:transgender-and-gender-diverse",
+   "pref_label": "transgender and gender diverse",
+   "labels": [
+    "trans and gender diverse",
+    "TGD"
+   ],
+   "language": "en",
+   "notation": "reference",
+   "decision": "D34",
+   "sources": 18,
+   "claude": {
+    "answer": "term reference (transgender and gender diverse / trans and gender diverse)",
+    "confidence": "medium",
+    "filled_in": true,
+    "same": true
+   }
+  }
+ ],
+ "variants": [
+  {
+   "concept": "term:gay-lesbian-bisexual-and-transgender",
+   "label": "gay, lesbian, bisexual, and transgendered",
+   "language": "en",
+   "decision": "D34",
+   "sources": 4,
+   "note": "Sérgio 30 Nov: yes; also include the wordings with 'transexual' and 'travesti' (Portuguese 'lésbicas, gays, bissexuais, travestis e transexuais', seeds/lexicon_additions_2026-11-30_wordings.json).",
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "concept": "term:lesbian-gay-bisexual-transgender-and-intersex",
+   "label": "lesbianas, gays, bisexuales, transgénero e intersex",
+   "language": "es",
+   "decision": "D34",
+   "sources": 3,
+   "note": "Sérgio 30 Nov: yes; also 'transexuales' (Spanish 'lesbianas, gais, bisexuales, transgénero, travestis, transexuales e intersexuales', same seed).",
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "concept": "term:safe-t",
+   "label": "Sexual Attraction Fluidity Exploration in Therapies",
+   "language": "en",
+   "decision": "D34",
+   "sources": 2,
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "concept": "term:sga",
+   "label": "same-gender-attracted",
+   "language": "en",
+   "decision": "D34",
+   "sources": 2,
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "concept": "term:terf",
+   "label": "Trans-Exclusionary Radical Feminism",
+   "language": "en",
+   "decision": "D34",
+   "sources": 2,
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "concept": "term:terf",
+   "label": "Trans-Exclusive Radical Feminist",
+   "language": "en",
+   "decision": "D34",
+   "sources": 2,
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "concept": "term:gay-lesbian-bisexual-and-transgender",
+   "label": "gay, lesbiche, bisessuali e transessuali",
+   "language": "it",
+   "decision": "D34",
+   "sources": 1,
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "concept": "term:gay-lesbian-bisexual-and-transgender",
+   "label": "gay, lesbian, bisexual, transgendered",
+   "language": "en",
+   "decision": "D34",
+   "sources": 1,
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "concept": "term:lesbian-gay-bisexual-transgender-and-intersex",
+   "label": "Lesbiana, Gay, Bisexual, Trans y/o Intersex",
+   "language": "es",
+   "decision": "D34",
+   "sources": 1,
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  },
+  {
+   "concept": "term:lesbian-gay-bisexual-transgender-and-intersex",
+   "label": "lesbianas, gays, bisexuales, trans e intersexuales",
+   "language": "es",
+   "decision": "D34",
+   "sources": 1,
+   "claude": {
+    "answer": "yes",
+    "confidence": "high",
+    "filled_in": true,
+    "same": true
+   }
+  }
+ ],
+ "held": [
+  {
+   "concept": "term:gid",
+   "label": "gender identity dysphoria",
+   "language": "en",
+   "decision": "D34",
+   "sources": 1,
+   "note": "Sérgio 30 Nov: it has to be checked in context; this is where the confidence level matters.",
+   "claude": {
+    "answer": "held",
+    "confidence": "medium",
+    "filled_in": true,
+    "same": true
+   }
+  }
+ ]
+}

@@ -184,3 +184,17 @@ def test_part_d_takes_a_publication_a_reference_term_and_a_related_term(conn):
     assert lexicon["concepts"][0]["notation"] == "reference" and lexicon["concepts"][0]["related"] == ["term:ssa"]
     assert problems == ["item 3: after term, only 'reference' and term ids (term:nothing)"]
     assert lexicon["concepts"][1]["claude"]["same"]             # 'term reference' is the leaning 'term'
+
+
+def test_a_filled_in_reference_answered_as_a_counted_term_is_a_change(conn):
+    # Sheet 2, 30 Nov: Claude filled in 'term reference' for EMDR (medium); Sérgio answered 'term' (a practice,
+    # so it counts for the gate). That is a change of Claude's ruling, and the tally must say so.
+    item = {"n": 44, "part": "D", "acronym": "EMDR", "label": "eye movement desensitization and reprocessing",
+            "sources": 21, "memory": "D|EMDR",
+            "claude": {"answer": "term reference", "confidence": "medium",
+                       "name": "eye movement desensitization and reprocessing"}}
+    name = "eye movement desensitization and reprocessing"
+    counted = sheet.seeds_from(conn, {"items": [item]}, {44: {"answer": "term", "extra": "", "name": name}})[0]
+    kept = sheet.seeds_from(conn, {"items": [item]}, {44: {"answer": "term", "extra": "reference", "name": name}})[0]
+    assert "notation" not in counted["concepts"][0] and counted["concepts"][0]["claude"]["same"] is False
+    assert kept["concepts"][0]["notation"] == "reference" and kept["concepts"][0]["claude"]["same"] is True

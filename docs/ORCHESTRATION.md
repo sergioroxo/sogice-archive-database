@@ -74,19 +74,32 @@ doc numbered its items C, D and T; those are not the plan's D numbers.
 | Acronym sheet 2 | #47 AMS: its wordings go under `term:ssa` in a new lexicon seed. #54 ECHR: a publication. #55 GSA: a term reference. E2 and E3 as suggested (see below) | The sheet waits: `--apply` counts every answer on it as his, and he wants to see the 56 pre-answers first |
 | Training-data search (D35) | Method changed. Search people with a public role too, and no name list needs his approval ("just send the names"). A name hit counts only when the person's organisation or a change-effort term is near it; hits stay leads, never attached automatically; names many people share are flagged. Every vocabulary is searchable (tag lists, the candidate terms, acronyms), through the specificity test. For corpora without addresses (the Pile), keep the snippets and everything known about each document, so agents can try to find the page later | Passed to the OLMo trial session. Name lists and results stay under `data/` (D33) |
 
-Still open after 30 Nov:
-- **Acronym #12:** he answered "Change" with "Gender Identity Disorder
-  (GID)". Is the one source's "Gender Identity Delusion (GID)" a wording
-  of GID, not one, or a coinage of its own? To ask.
-- **Part E1:** he wrote that the bare "Department of Health and Human
-  Services" and the US department are the same organisation, and that the
-  question was unclear. In at least 5 of the 50 sources with only the bare
-  name, it means another government (Michigan, North Carolina, Tasmania,
-  Victoria). To explain, then ask again. "US Department of Health and
-  Human Services" (15 sources, all federal) can be added either way.
-- **The 56 pre-answers on sheet 2:** later; he asked to see them.
-- **A study of Dolma's metadata and a small checking model (D35):**
-  later; he leans yes and asked whether Claude thinks it worthwhile.
+Answered later on 30 Nov (the doc's follow-up and its sheet-2 tab):
+- **Acronym #12:** "Gender Identity Delusion" is not a wording of GID but a
+  term of its own, a pejorative coinage (1 source): a candidate term.
+- **Part E1:** the bare "Department of Health and Human Services" is
+  stored but held (`context_required` in `seeds/match_rules.json`): "they
+  go to the review page, where human context is needed". The US name is
+  added; E2 and E3 as suggested.
+- **The 56 pre-answers:** kept, with one change: EMDR is a counted term, not
+  a reference ("a practice, so it should count"). On #1 and #2 he asked for
+  the wordings with "travesti" and "transexual(es)"; the two the passages
+  hold are added (`seeds/lexicon_additions_2026-11-30_wordings.json`, with
+  the Spanish wordings of SSA from #47).
+- **Applied 30 Nov:** `acronym_sheet.py --apply 2` (55 of Claude's filled
+  rulings kept, 1 changed, the 4 open ones answered as they leaned), the
+  part E seed, and `archive seed`. Wave 1's own `match` step uses them. A
+  trial match on a copy: EMDR 302 uses, US HHS 10 → 147, the bare name 0.
+- **T5:** after G3 (18 Dec), unless he says otherwise.
+
+Still open:
+- **Same-name twins in the registry.** A record that a seed adds beside a
+  reader-made record of the same name (`ent_…`) stays a second record: the
+  reader's resolver keeps the older one, and `match` fills the new one. US
+  HHS had such a twin already; sheet 2 adds three (PAHO, EHRC, the Magnus
+  Hirschfeld Foundation; 3 to 23 reader uses each). Exact names may attach,
+  so this wants a step that attaches the reader-made twin to the curated
+  record as a recorded decision.
 
 - The Ollama server: keep 0.40.12 through the demo set and the pilot, so
   the two sets are read alike; restart and decide the app's updates before

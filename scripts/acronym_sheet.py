@@ -294,8 +294,11 @@ def _claude(item: dict, a: dict) -> dict | None:
         return None
     words = c["answer"].lower().split()
     same = (a.get("answer") or "") == words[0]
-    if item["part"] != "D":                              # a registry kind or record counts; D's extras do not
+    if item["part"] != "D":                              # a registry kind or record counts
         same = same and (a.get("extra") or "").lower() == " ".join(words[1:])
+    elif c["confidence"] != "low":   # D: 'reference' decides whether a term counts for the gate, so it counts where
+        same = same and (("reference" in (a.get("extra") or "").lower().split())   # Claude filled it in; linked
+                         == ("reference" in words[1:]))                              # term ids do not
     if item["part"] in ("C", "D") and c["confidence"] != "low":   # a name counts only where Claude filled it in
         same = same and a.get("name", "") == (c.get("name") or item["label"])
     return {"answer": c["answer"] + (f" ({c['name']})" if c.get("name") else ""), "confidence": c["confidence"],

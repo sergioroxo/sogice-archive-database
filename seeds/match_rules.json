@@ -8,6 +8,7 @@
     "GID": "Gender Identity Disorder, obsolete DSM category, common in older sources."
   },
   "context_required": {
+    "Department of Health and Human Services": "Bare name: mostly the US federal department, but in at least 5 of the 50 sources with only the bare name another government (Michigan, North Carolina, Tasmania, Victoria). Sérgio, 30 Nov 2026 (D34, sheet 2 part E1): held, settled on review with the context.",
     "gay": "Identity word (GOV.UK reference list); everywhere in the corpus.",
     "lesbian": "Identity word.", "bisexual": "Identity word.", "heterosexual": "Identity word.",
     "homosexual": "Identity word; used by all sides.", "queer": "Identity word.", "transgender": "Identity word.",

@@ -313,7 +313,8 @@ def test_the_real_lexicon_additions_load(tmp_path):
             assert conn.execute("SELECT 1 FROM concept_label WHERE concept_id = ? AND normalized_label = ?",
                                 (item["concept"], normalize_label(item["label"]))).fetchone(), item
         for item in data.get("concepts", []):
-            assert conn.execute("SELECT notation FROM concept WHERE id = ?", (item["id"],)).fetchone()[0] == item["notation"]
+            notation = conn.execute("SELECT notation FROM concept WHERE id = ?", (item["id"],)).fetchone()[0]
+            assert notation == item.get("notation"), item      # none for a counted term (EMDR, sheet 2, 30 Nov)
             assert not conn.execute("SELECT 1 FROM concept_relation WHERE concept_id = ? AND relation <> 'related'"
                                     " AND target_concept_id IS NOT NULL", (item["id"],)).fetchone()   # never merged
         for item in data.get("links", []):                                    # the address only, never their label
