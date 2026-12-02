@@ -459,12 +459,20 @@ def _blank(value) -> str | None:
 
 
 class EntityResolver:
-    """Exact normalised label or variant; otherwise a new proposed entity."""
+    """Exact normalised label or variant; otherwise a new proposed entity.
+
+    Labels come before variants. When a label belongs to more than one record, a curated record (a seed's,
+    ``organization:…``) comes before a reader-made one (``ent_…``), and a live record before a rejected or
+    superseded one: new readings attach to the curated twin, and rule registry-twins/v1
+    (``archive/registry_twins.py``) attaches the older readings. A name that is only a curated record's
+    variant keeps its reader-made record (the bare "Department of Health and Human Services" is held).
+    """
 
     def __init__(self, conn: sqlite3.Connection):
         self.conn = conn
         self.index: dict[str, str] = {}
-        for row in conn.execute("SELECT id, normalized_label FROM entity"):
+        for row in conn.execute("SELECT id, normalized_label FROM entity ORDER BY review_state IN"
+                                " ('rejected', 'superseded'), id LIKE 'ent\\_%' ESCAPE '\\', rowid"):
             self.index.setdefault(row[1], row[0])
         for row in conn.execute("SELECT entity_id, normalized_label FROM entity_variant"):
             self.index.setdefault(row[1], row[0])

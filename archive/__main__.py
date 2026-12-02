@@ -35,6 +35,9 @@
     python -m archive notes [--sources-file F] [--source ID …] [--testset [--split dev]] [--read] [--dry-run]
     python -m archive notes --undo RUN_ID --reason "why"
                                    # the note a marker "[3]" after a reader's statement points at, no model (notes/v1)
+    python -m archive registry-twins [--dry-run]
+    python -m archive registry-twins --undo DECISION_ID --reason "why"
+                                   # reader-made records attached to the curated record of the same name (also run by seed)
 """
 from __future__ import annotations
 
@@ -198,7 +201,38 @@ def cmd_seed(args: argparse.Namespace) -> int:
     path = queue_import.write_report(result, paths.reports_dir(), f"seed-{time.strftime('%Y%m%d-%H%M%S')}.json")
     print(json.dumps(result["stats"], indent=2))
     print(f"placeholder concepts (cross-references without an entry): {result['placeholders']}")
+    twins = result["registry_twins"]
+    print(f"registry twins ({twins['rule']}): {len(twins['decisions'])} decision(s), rows moved"
+          f" {twins['totals']['attach']['rows']}; {len(twins['held'])} held (python -m archive registry-twins"
+          f" --dry-run lists them)")
     print(f"report: {path}")
+    return 0
+
+
+def cmd_registry_twins(args: argparse.Namespace) -> int:
+    from . import registry_twins
+    conn = db.connect(args.db)
+    db.init_db(conn)
+    conn.execute("PRAGMA busy_timeout = 30000")
+    if args.undo:
+        if not args.reason:
+            print("--undo needs --reason", file=sys.stderr)
+            return 2
+        with conn:
+            rows = registry_twins.undo_twin(conn, args.undo, reason=args.reason, actor_id=args.actor)
+        conn.close()
+        print(json.dumps([{k: r[k] for k in ("id", "target_id", "reverts_decision_id", "new_state")} for r in rows],
+                         indent=1))
+        return 0
+    data = registry_twins.run_twins(conn, dry_run=args.dry_run)
+    conn.close()
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    folder = paths.reports_dir()
+    queue_import.write_report(data, folder, f"registry-twins-{stamp}.json")
+    markdown = registry_twins.to_markdown(data)
+    (folder / f"registry-twins-{stamp}.md").write_text(markdown, encoding="utf-8")
+    print(markdown)
+    print(f"report: {folder / f'registry-twins-{stamp}.md'}")
     return 0
 
 
@@ -1030,6 +1064,15 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("seed", help="load seed vocabularies, entities and merge decisions")
     p.add_argument("--db", type=Path, default=paths.database_path())
     p.set_defaults(func=cmd_seed)
+
+    p = sub.add_parser("registry-twins", help="attach reader-made records to the curated record of the same name"
+                                              " and kind, as recorded decisions (rule registry-twins/v1)")
+    p.add_argument("--db", type=Path, default=paths.database_path())
+    p.add_argument("--dry-run", action="store_true", help="list the attachments and the held names, change nothing")
+    p.add_argument("--undo", metavar="DECISION_ID", help="reverse one attachment (its merge and later attaches)")
+    p.add_argument("--reason", help="with --undo: why")
+    p.add_argument("--actor", default="sergio", help="with --undo: researcher id")
+    p.set_defaults(func=cmd_registry_twins)
 
     p = sub.add_parser("match", help="exact matching of seed labels across all passages, then the acronym check (D34)")
     p.add_argument("--db", type=Path, default=paths.database_path())

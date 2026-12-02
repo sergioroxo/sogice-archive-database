@@ -92,14 +92,18 @@ Answered later on 30 Nov (the doc's follow-up and its sheet-2 tab):
   trial match on a copy: EMDR 302 uses, US HHS 10 → 147, the bare name 0.
 - **T5:** after G3 (18 Dec), unless he says otherwise.
 
+Landed after wave 1 (Sérgio's yes of 2 Dec):
+- **Same-name twins in the registry.** Rule registry-twins/v1 (branch
+  `claude/relaxed-fermat-7af5d1`) attaches a reader-made record (`ent_…`)
+  to the curated record of the same name and kind, as recorded, undoable
+  decisions, and the readers' resolver now prefers the curated record. It
+  runs alone and in every `archive seed` (`docs/REVIEW.md`).
+
 Still open:
-- **Same-name twins in the registry.** A record that a seed adds beside a
-  reader-made record of the same name (`ent_…`) stays a second record: the
-  reader's resolver keeps the older one, and `match` fills the new one. US
-  HHS had such a twin already; sheet 2 adds three (PAHO, EHRC, the Magnus
-  Hirschfeld Foundation; 3 to 23 reader uses each). Exact names may attach,
-  so this wants a step that attaches the reader-made twin to the curated
-  record as a recorded decision.
+- **Variant-only twins:** whether a reader-made record whose name is only
+  a variant of a curated one (ILGA Mundo, LDS Church, ECHR and others)
+  may attach too. An alternative or former name is close to exact; an
+  abbreviation is not, nor a name held for context (`docs/REVIEW.md`).
 
 - The Ollama server: keep 0.40.12 through the demo set and the pilot, so
   the two sets are read alike; restart and decide the app's updates before
