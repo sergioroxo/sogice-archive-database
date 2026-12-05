@@ -42,7 +42,7 @@ import uuid
 from collections import Counter
 from dataclasses import dataclass
 
-from .db import canonical_json, record_decision, utc_now
+from .db import canonical_json, read_copy_sql, record_decision, utc_now
 
 RULE = "relations/v1"
 ACTOR_ID = f"rule:{RULE}"
@@ -482,8 +482,9 @@ def _document_names(conn: sqlite3.Connection, source_id: str) -> list[str]:
 
 
 def _first_page(conn: sqlite3.Connection, source_id: str) -> str:
-    row = conn.execute("""SELECT p.text FROM passage p JOIN source_version v ON v.id = p.version_id
-                          WHERE v.source_id = ? ORDER BY v.created_at, p.sequence LIMIT 1""", (source_id,)).fetchone()
+    row = conn.execute(f"""SELECT p.text FROM passage p JOIN source_version v ON v.id = p.version_id
+                           WHERE v.source_id = ? AND {read_copy_sql('v')}
+                           ORDER BY v.created_at, p.sequence LIMIT 1""", (source_id,)).fetchone()
     return row[0] if row else ""
 
 

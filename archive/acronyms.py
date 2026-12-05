@@ -33,7 +33,7 @@ import uuid
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from .db import canonical_json, record_decision, utc_now
+from .db import canonical_json, read_copy_sql, record_decision, utc_now
 from .definitions import _cell, _full_key, abbreviation as glossary_abbreviation, abbreviation_key, acronym_like
 from .reconcile import _effective_last
 from .seeds import expands, is_acronym, normalize_label
@@ -143,7 +143,8 @@ def find_pairs(conn: sqlite3.Connection, *, log=print) -> dict:
         conn.execute("INSERT INTO run(id, role, inputs, started_at) VALUES (?, 'matching', ?, ?)",
                      (run_id, canonical_json({"job": "abbreviations", "rule": RULE}), now))
     rows, passages = [], 0
-    for p in conn.execute("SELECT p.id, p.text, v.source_id FROM passage p JOIN source_version v ON v.id = p.version_id"):
+    for p in conn.execute("SELECT p.id, p.text, v.source_id FROM passage p JOIN source_version v ON v.id = p.version_id"
+                          f" WHERE {read_copy_sql('v')}"):   # once per page: not the copies a vision copy stands in for
         passages += 1
         for short, s0, s1, full, f0, f1 in pairs_in(p["text"]):
             rows.append(("abb_" + short_hash(f"{p['id']}|{s0}|{f0}"), p["id"], p["source_id"], short, s0, s1,

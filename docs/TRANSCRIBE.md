@@ -121,8 +121,52 @@ For each chosen version (a scan PDF or an image file):
 
 The scan and the Tesseract copy are never replaced.
 
-After a run: `archive match`, then reading, stance and tagging of the new
-copies. That is Mac Studio time; Sérgio decides when.
+After a run, for the transcribed sources (model steps under
+`scripts/ms_job.sh`):
+
+1. Work any held copies (`data/review/transcription/open/`), then run
+   `--apply-review`. A held source is read from its OCR copy until then.
+2. `archive match`, which runs the acronym check afterwards.
+3. `archive read --both --prompt read-v4`. Sources read before from their
+   OCR copy need `--again`.
+4. `archive credits` and `archive notes`.
+5. `archive stance`, then `archive tag`, then `archive check`.
+
+That is Mac Studio time; Sérgio decides when.
+
+## Which steps take the vision copy
+
+A source's page is read and matched once. The copies a vision copy stands
+in for (`superseded_by_vision`), and a vision copy held for review
+(`vision_review`), are left out here:
+
+- **Reading** (`archive read`, `read.SKIP_FLAGS`), and so everything that
+  takes the reader's units: definitions, credit lines (`credits`) and note
+  markers (`notes`).
+- **Text reuse** (`archive/reuse.py`), which uses the same skip flags.
+- **Matching** (`archive match`): a page is matched in one copy only.
+  Matches on a superseded copy disappear at the next `match` unless a
+  relation, claim or decision points at them.
+- **The acronym scan** (what each source spells out).
+- **The relation rules' first page** (`archive/rules.py`).
+- **The `titles` step**: it reads the first page of a copy that is read.
+
+The shared test is `db.read_copy_sql()` / `db.NOT_READ_FLAGS`.
+
+Stance, tagging and the check follow the statements, so they follow the
+reading. Reviews and reports show the passage a record points at, whatever
+its copy.
+
+Kept on purpose:
+
+- **Full-text search** (`passage_fts`) finds every copy, superseded and
+  held ones included: they stay stored and searchable.
+- **`archive index`** indexes every copy.
+- **`archive report`** counts every passage.
+
+Readings made on an OCR copy before its vision copy existed stay as they
+are until the source is read again with `--again`. That reading supersedes
+them as recorded decisions.
 
 ## Review
 
@@ -171,9 +215,6 @@ the command lists what refers to it, so those can be undone first.
 - **Born-digital PDFs in two columns** (the BACP MoU) already have the
   right characters in the wrong order. There the model should give only
   the order, and software keep the text layer's own words. Not built.
-- **`archive match`** still matches every passage of every version,
-  superseded ones included. A page with both an OCR copy and a vision copy
-  is therefore matched twice.
 - **Not decided yet:** joining a hyphen across a line break in the quote
   locator, and retrying unlocated quotes when a better copy arrives.
   Neither is built.

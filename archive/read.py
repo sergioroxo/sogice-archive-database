@@ -41,7 +41,7 @@ from pathlib import Path
 from typing import Callable
 
 from .ollama import server_version
-from .db import canonical_json, record_decision, utc_now
+from .db import NOT_READ_FLAGS, canonical_json, record_decision, utc_now
 from .match import furniture_hashes
 from .passages import sha256_text
 from .quote_locator import locate_quote
@@ -72,8 +72,7 @@ STALL_MINUTES = 20   # a passage this long with no located quote is sent once mo
 DEFAULT_CHUNK_CHARS = 6000
 CARRY_CHARS = 400
 SKIP_FLAGS = {"challenge_page", "missing_object", "unreadable_object", "corrupt_object",
-              "vision_review",          # a vision copy whose two copies differ too much: read after review
-              "superseded_by_vision"}   # a scan's text or OCR copy, read from its vision copy instead (transcribe)
+              *NOT_READ_FLAGS}          # a vision copy held for review; the text a vision copy stands in for
 ATTRIBUTIONS = ("direct_quote", "reported_speech", "paraphrase_attributed",
                 "editorial_narration", "source_claim_without_named_speaker", "unknown")
 STANCES = ("endorses", "criticizes", "denies", "acknowledges", "minimizes",

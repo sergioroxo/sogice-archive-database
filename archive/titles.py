@@ -39,7 +39,7 @@ from urllib.parse import urlsplit
 
 from . import paths
 from .ollama import server_version
-from .db import canonical_json, record_decision, utc_now
+from .db import NOT_READ_FLAGS, canonical_json, record_decision, utc_now
 from .quote_locator import locate_quote
 
 RULE = "titles/v2"
@@ -212,7 +212,8 @@ def poor_sources(conn: sqlite3.Connection, source_ids: list[str] | None = None) 
         last = _effective_last(conn, "source", s["id"], skip_audits=True)
         if last and last["actor_kind"] == "researcher":
             continue
-        versions = conn.execute("""SELECT id, path, lower(mime_type) AS mime, acquisition_route, captured_at, created_at
+        versions = conn.execute("""SELECT id, path, lower(mime_type) AS mime, acquisition_route, captured_at, created_at,
+                                          quality_flags
                                    FROM source_version WHERE source_id = ?
                                    ORDER BY coalesce(captured_at, created_at) DESC""", (s["id"],)).fetchall()
         out.append({"id": s["id"], "url": s["url"], "title": s["title"], "publisher": s["publisher"],
@@ -286,7 +287,9 @@ def from_page_code(conn: sqlite3.Connection, source: dict, base: Path, copies: l
 def _text_version(conn: sqlite3.Connection, source: dict) -> tuple[dict, str] | None:
     """The copy whose first page the model reads (PDF, Word, plain text), with that page's text."""
     order = {"pdf": 0, "word": 1, "msword": 1, "plain": 2}
-    ranked = sorted((v for v in source["versions"] if any(k in (v["mime"] or "") for k in order)),
+    readable = [v for v in source["versions"]       # not a text a vision copy stands in for (archive/transcribe.py)
+                if not set(json.loads(v.get("quality_flags") or "[]")) & set(NOT_READ_FLAGS)]
+    ranked = sorted((v for v in readable if any(k in (v["mime"] or "") for k in order)),
                     key=lambda v: min(order[k] for k in order if k in (v["mime"] or "")))
     for v in ranked:
         text = first_page(conn, v["id"])
