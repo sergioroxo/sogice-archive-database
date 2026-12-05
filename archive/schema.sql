@@ -586,6 +586,8 @@ CREATE TABLE IF NOT EXISTS decision (
 CREATE INDEX IF NOT EXISTS idx_decision_target ON decision(target_table, target_id);
 CREATE INDEX IF NOT EXISTS idx_decision_actor ON decision(actor_kind, actor_id);
 CREATE INDEX IF NOT EXISTS idx_decision_run ON decision(run_id);
+-- undo looks up whether a decision was reverted (researcher.py, review.py): without it, a scan of every decision
+CREATE INDEX IF NOT EXISTS idx_decision_reverts ON decision(reverts_decision_id) WHERE reverts_decision_id IS NOT NULL;
 
 CREATE TRIGGER IF NOT EXISTS decision_no_update BEFORE UPDATE ON decision
 BEGIN

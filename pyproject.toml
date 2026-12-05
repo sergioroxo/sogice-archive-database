@@ -17,7 +17,7 @@ dev = ["pytest"]
 packages = ["archive"]
 
 [tool.setuptools.package-data]
-archive = ["schema.sql"]
+archive = ["schema.sql", "static/*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "archive.__version__" }

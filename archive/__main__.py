@@ -22,6 +22,8 @@
     python -m archive review prepare|apply|status|undo   # the review queue (data/review/)
                                    # prepare takes --sources-file, --source, --testset and --limit too
     python -m archive speakers SOURCE [--set "Name=role" …] [--note TEXT]   # who speaks in a recording
+    python -m archive serve [--port 8766] [--db PATH] [--folder data/review] [--origin URL …]
+                                   # the researcher interface on 127.0.0.1 (S7; archive/server.py)
     python -m archive queue-add URL … [--file F] [--origin NAME]        # add pages to the source queue
     python -m archive fingerprints [--again] [--source ID …] [--queue-sites [--skip-site S …]]
                                    # identifiers in page code shared by several sites (report)
@@ -873,6 +875,28 @@ def cmd_review(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_serve(args: argparse.Namespace) -> int:
+    """The researcher interface (S7): a local web app on 127.0.0.1."""
+    from urllib.parse import urlsplit
+    from . import server
+    from .config import load_models_config
+    origins = tuple(o.rstrip("/") for o in args.origin or [])
+    for o in origins:
+        if urlsplit(o).scheme not in ("http", "https") or not urlsplit(o).netloc:
+            print(f"not an origin: {o}", file=sys.stderr)
+            return 2
+    if args.port == 8765:
+        print("8765 is the review page's port: choose another", file=sys.stderr)
+        return 2
+    try:
+        primary = load_models_config().model_for("reading")
+    except Exception:
+        primary = None
+    server.serve(server.App(db_path=args.db, folder=args.folder or paths.data_dir() / "review", port=args.port,
+                            origins=origins, primary_model=primary))
+    return 0
+
+
 def cmd_speakers(args: argparse.Namespace) -> int:
     """The researcher's list of who speaks in a recording without speaker labels (read-v5 header)."""
     conn = db.connect(args.db)
@@ -1237,6 +1261,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--remove", action="append", metavar="NAME", help="remove a speaker")
     p.add_argument("--note", help="a note for the readers (e.g. 'the host tells her own story at 12:00')")
     p.set_defaults(func=cmd_speakers)
+
+    p = sub.add_parser("serve", help="the researcher interface: a local web app on 127.0.0.1 (S7)")
+    p.add_argument("--db", type=Path, default=paths.database_path())
+    p.add_argument("--folder", type=Path, help="review folder (default data/review)")
+    p.add_argument("--port", type=int, default=8766)
+    p.add_argument("--origin", action="append", metavar="URL",
+                   help="another address the pages are opened at, e.g. the Tailscale one; saves from it are accepted")
+    p.set_defaults(func=cmd_serve)
 
     p = sub.add_parser("queue-add", help="add pages (live URLs or Wayback captures) to the source queue")
     p.add_argument("urls", nargs="*", help="URLs to add")
