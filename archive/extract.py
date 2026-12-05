@@ -209,6 +209,22 @@ def _pdftotext_version() -> str:
     return match.group(1) if match else "?"
 
 
+def _join_pages(pages: list[str]) -> tuple[str, list[int]]:
+    """Canonical pages joined with PAGE_BREAK, and the offset where each starts (page 1 = index 0)."""
+    starts, parts, offset = [], [], 0
+    for number, page in enumerate(pages):
+        if number:
+            parts.append(PAGE_BREAK)
+            offset += len(PAGE_BREAK)
+        starts.append(offset)
+        parts.append(page)
+        offset += len(page)
+    text = "".join(parts)
+    if not text.strip():
+        text = ""                        # only page breaks: no text at all
+    return text, starts
+
+
 def extract_pdf(data: bytes) -> Extraction:
     with tempfile.TemporaryDirectory(prefix="sogice-pdf-") as tmp:
         path = Path(tmp) / "in.pdf"
@@ -221,17 +237,7 @@ def extract_pdf(data: bytes) -> Extraction:
         pages.pop()                      # pdftotext ends the last page with \f too
     pages = [canonicalize(page) for page in pages] or [""]
     pdf_images["pages"] = len(pages)
-    starts, parts, offset = [], [], 0
-    for number, page in enumerate(pages):
-        if number:
-            parts.append(PAGE_BREAK)
-            offset += len(PAGE_BREAK)
-        starts.append(offset)
-        parts.append(page)
-        offset += len(page)
-    text = "".join(parts)
-    if not text.strip():
-        text = ""                        # only page breaks: no text at all
+    text, starts = _join_pages(pages)
     flags = []
     thin = sum(1 for page in pages if sum(ch.isalpha() for ch in page) < MIN_PAGE_CHARS)
     if thin and thin / len(pages) > OCR_PAGE_SHARE:
@@ -303,10 +309,18 @@ def extract_doc(data: bytes) -> Extraction:
 
 
 def extract_txt(data: bytes) -> Extraction:
+    """Plain text. Pages separated by form feeds (a vision transcription, archive/transcribe.py) keep their
+    numbers, as in a PDF."""
     try:
         text, flags = data.decode("utf-8"), []
     except UnicodeDecodeError:
         text, flags = data.decode("cp1252", "replace"), ["decoded_cp1252"]
+    if "\f" in text:
+        pages = text.split("\f")
+        if len(pages) > 1 and not pages[-1].strip():
+            pages.pop()                  # a form feed ends the last page too, as pdftotext writes it
+        joined, starts = _join_pages([canonicalize(page) for page in pages])
+        return _finish(Extraction(text=joined, tool="plain text", flags=flags, page_starts=starts))
     return _finish(Extraction(text=canonicalize(text), tool="plain text", flags=flags))
 
 

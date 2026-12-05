@@ -1,10 +1,12 @@
 """Small Ollama HTTP client (standard library only).
 
-Two calls are all the pipeline needs:
+The calls the pipeline needs:
 
 * ``chat_json`` — one structured reading call. Output is constrained by a JSON
   schema (Ollama ``format``), output tokens are always capped (a 31B call once
   looped for 14 minutes in October) and "thinking" is switched off unless asked.
+* ``chat_text`` — the same call with a plain-text reply, for verbatim
+  transcription of a page image (``image_message``; a trial, docs/MODELS.md).
 * ``embed`` — EmbeddingGemma 2 vectors for text, images and audio. Each input
   is a string or a ``media_input(...)`` object. Ollama does not accept video:
   embed sampled frames and the audio track instead.
@@ -69,6 +71,14 @@ def media_input(*, text: str | None = None, image: bytes | None = None,
     if not item:
         raise ValueError("media_input needs text, image or audio")
     return item
+
+
+def image_message(text: str, images: Sequence[bytes]) -> dict:
+    """One user chat message with page images (PNG or JPEG bytes) for a vision model."""
+    if not images:
+        raise ValueError("image_message needs at least one image")
+    return {"role": "user", "content": text,
+            "images": [base64.b64encode(image).decode("ascii") for image in images]}
 
 
 def cosine(a: Sequence[float], b: Sequence[float]) -> float:
@@ -150,6 +160,21 @@ class OllamaClient:
         models without that capability); a level ("low", "medium", "high") is
         for models that always reason (gpt-oss ignores ``False``).
         """
+        return self._chat(model, messages, schema if schema is not None else "json",
+                          temperature=temperature, num_predict=num_predict, num_ctx=num_ctx,
+                          think=think, keep_alive=keep_alive, parse=True)
+
+    def chat_text(self, model: str, messages: list[dict], *, temperature: float | None = 0,
+                  num_predict: int = DEFAULT_NUM_PREDICT, num_ctx: int | None = None,
+                  think: bool | str | None = False,
+                  keep_alive: int | str = DEFAULT_KEEP_ALIVE) -> ChatResult:
+        """One non-streaming chat call with a free-text reply (``data`` is None)."""
+        return self._chat(model, messages, None, temperature=temperature, num_predict=num_predict,
+                          num_ctx=num_ctx, think=think, keep_alive=keep_alive, parse=False)
+
+    def _chat(self, model: str, messages: list[dict], fmt: Any, *, temperature: float | None,
+              num_predict: int, num_ctx: int | None, think: bool | str | None,
+              keep_alive: int | str, parse: bool) -> ChatResult:
         if num_predict <= 0:
             raise ValueError("num_predict must be positive: output is always capped")
         options: dict[str, Any] = {"num_predict": num_predict}
@@ -159,19 +184,22 @@ class OllamaClient:
             options["num_ctx"] = num_ctx
         body: dict[str, Any] = {
             "model": model, "messages": messages, "stream": False,
-            "format": schema if schema is not None else "json",
             "options": options, "keep_alive": keep_alive,
         }
+        if fmt is not None:
+            body["format"] = fmt
         if think is not None:
             body["think"] = think
         started = time.monotonic()
         reply = self._request("/api/chat", body)
         seconds = time.monotonic() - started
         text = (reply.get("message") or {}).get("content", "")
-        try:
-            data = json.loads(text)
-        except ValueError:
-            data = None
+        data = None
+        if parse:
+            try:
+                data = json.loads(text)
+            except ValueError:
+                data = None
         return ChatResult(
             data=data, text=text, model=reply.get("model", model), seconds=seconds,
             prompt_tokens=reply.get("prompt_eval_count"), output_tokens=reply.get("eval_count"),

@@ -71,6 +71,18 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
 
 
+# Copies that are not the source's text for reading and matching (archive/transcribe.py): a scan's text or OCR copy
+# read from its vision copy instead, and a vision copy held for review (its scan's text is read meanwhile). Both
+# stay stored and searchable (passage_fts).
+NOT_READ_FLAGS = ("superseded_by_vision", "vision_review")
+
+
+def read_copy_sql(alias: str = "v") -> str:
+    """SQL condition: the version ``alias`` is one a source is read and matched from."""
+    flags = ", ".join(f"'{f}'" for f in NOT_READ_FLAGS)
+    return f"NOT EXISTS (SELECT 1 FROM json_each({alias}.quality_flags) nr WHERE nr.value IN ({flags}))"
+
+
 def canonical_json(value: Any) -> str:
     """Deterministic JSON: sorted keys, no spaces, UTF-8 kept, no NaN."""
     return json.dumps(value, ensure_ascii=False, sort_keys=True,

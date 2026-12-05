@@ -29,6 +29,10 @@ teaching material. Some of that work is not planned yet. So:
    Dates come only from explicit page metadata (certainty 'inferred');
    scanned PDFs are flagged so their OCR text is treated with care;
    `archive ocr` gives them a text layer as a new copy (OCRmyPDF, Tesseract).
+   Hard pages (posters, image files, columns and boxes, typescripts) get a
+   vision copy with `archive transcribe` (5 Dec 2026): the two readers copy
+   each page, software compares the copies, and the first is stored as a new
+   copy (`docs/TRANSCRIBE.md`).
    YouTube: metadata and description from the watch page (yt-dlp, no
    media) plus captions in the spoken language (never translations).
    YouTube's robots.txt disallows /api/, where captions live; Sérgio decided

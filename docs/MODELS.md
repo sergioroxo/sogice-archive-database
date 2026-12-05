@@ -717,3 +717,355 @@ and `inkling-2-mini` from the Ollama library.
 OLMo's training data, and other open corpora, searched for the lexicon's
 terms, and an estimate of how much of each is SOGICE material:
 `docs/TRAINING_DATA.md`.
+
+## Vision: the readers copying hard pages (5 December)
+
+Sérgio asked on 5 Dec whether the readers could have vision. They already
+have it: `/api/show` lists `vision` for both readers, so nothing was
+downloaded. This trial asks a narrower question. Does a reader looking at
+a page image make better text than Tesseract, which `archive ocr` has used
+since 26 Nov? And for which kinds of document?
+
+**How it fits the rule.** Models quote and software locates, so a model
+reading an image cannot quote from it. Vision fits as a step before that.
+The model copies the page word for word, and the copy is stored as a new
+version of the source with route `transcription`, as `archive ocr` stores
+its copies. That copy is then read like any other text. Nothing was stored
+in this trial.
+
+**Method.** 18 pages from 15 documents, listed in the table below. PDF pages
+were rendered with `pdftoppm` at 150 dpi; the two small journal pages were
+rendered at 200 dpi, so the long side is about 1,700 pixels. Image files
+were used as they are. Each reader copied each page once with prompt
+`transcribe-v1`: thinking off, temperature 0, at most 4,096 output tokens
+(the longest reply was 1,065). The jobs went through `scripts/ms_job.sh`
+on the readers' server (0.40.12).
+
+The "Tesseract" column is the text the archive has for that page now:
+
+- the page of the stored OCR copy (OCRmyPDF with Tesseract);
+- for the BACP MoU, its born-digital text (pdftotext);
+- for the three image files, which are not sources yet, Tesseract run on
+  the image.
+
+**How errors were counted.** A Claude agent made a reference copy of each
+page from the page image. Where all three versions agree, those words were
+taken as right. Every disagreement was looked up on the image, zoomed in.
+Words were compared in lower case, without punctuation, with hyphenated
+words joined (so a line-end hyphen is not an error) and with fill-in
+blanks left out. An error is a wrong, missing or invented word.
+
+A *jump* is a place where a version's text moves to another part of the
+page or comes back. Two jumps on a poster or a spread can be a fair order
+of its blocks. Many jumps mean that lines from different columns were
+mixed together.
+
+The script is `scripts/transcribe_trial.py` (`baseline`, `run`, `score`).
+Pages, copies and references are in `data/scratch/vision-2026-12-05/`
+(not committed).
+
+**What the material turned out to be.**
+
+- **The ILGA-Europe Ukraine report** (`src_e07ae4d9089770ad`) is not a
+  scan. The Wayback capture stored on 30 Nov (taken 29 May 2022) is exactly
+  1,048,576 bytes. The file it comes from is a 56-page linearised PDF of
+  2.9 MB, so the capture stops at 1 MiB. Poppler, qpdf and Ghostscript
+  find no page in it. Neither OCR nor vision can help: it
+  needs a complete copy (another capture, or ILGA-Europe's current site).
+  That is a fetch, and Sérgio's call.
+- **The "3 OCR copies still poor" are two files.** pfox.org's `couple.pdf`
+  (`src_81af1814071f63fa`) and Squarespace's `Marriage-poster.pdf`
+  (`src_4a9f807c8fd93cb1`) are the same bytes: a banner. The third is
+  pfox.org's `rainbow.pdf` (`src_fb1fd7204e4a5810`), a small graphic.
+  Tesseract's copies have 72 letters and none.
+- **Two columns.** The BACP MoU is the case the test set names. Two
+  journal scans first taken for two-column pages are one column; they are
+  kept as clean-scan controls. Three scans with columns or boxes were
+  added from the OCR copies: a Desert Stream magazine page, a Spanish Love
+  in Action testimony and a leaflet spread from the Smithsonian folders.
+
+Each cell gives errors, with jumps in brackets. Seconds are per page,
+without the model's one-time load (6-11 s).
+
+| Page | Words | Tesseract | 31B | Qwen 3.8 | Seconds: Tesseract / 31B / Qwen |
+|---|---:|---:|---:|---:|---|
+| Banner, photo and display type (`couple.pdf` = `Marriage-poster.pdf`) | 17 | 7 (0) | 0 (0) | 0 (0) | 0.2 / 4.8 / 5.8 |
+| Graphic with a slogan (`rainbow.pdf`) | 3 | 3 (0) | 0 (0) | 0 (0) | 0.1 / 4.6 / 4.2 |
+| Film advert (`src_094dc17b117df22b`) | 67 | 12 (0) | 0 (0) | 1 (0) | 0.2 / 6.5 / 6.7 |
+| Course certificate, script title, signatures (`src_d347d5d64992ab5e`) | 70 | 20 (0) | 0 (0) | 1 (0) | 0.5 / 10.1 / 11.8 |
+| Magazine: pull quote in display type over a photo (`src_ca6f02f340ff0441` p. 2) | 34 | 24 (0) | 0 (0) | 0 (0) | 0.3 / 9.6 / 10.7 |
+| Web graphic with a prayer script (image file) | 185 | 15 (0) | 0 (0) | 0 (0) | 0.7 / 12.4 / 21.0 |
+| Infographic (image file) | 232 | 14 (6) | 0 (0) | 1 (2) | 0.8 / 16.1 / 11.7 |
+| Policy bulletin with photos (image file) | 367 | 52 (0) | 0 (0) | 0 (2) | 1.2 / 19.1 / 39.1 |
+| BACP MoU p. 2: two columns, born digital (`src_197078b61306148c`) | 566 | 0 (3) | 0 (0) | 0 (0) | 1.4 / 22.3 / 18.4 |
+| Magazine: title over a photo, pull quote, column (`src_ca6f02f340ff0441` p. 1) | 294 | 23 (0) | 0 (2) | 2 (0) | 0.8 / 19.7 / 16.0 |
+| Leaflet spread, columns and boxes (`src_7ef644f7e74e5911` p. 2) | 405 | 21 (16) | 1 (1) | 3 (2) | 1.1 / 26.7 / 30.6 |
+| Spanish testimony in two columns (`src_3bbab1803afda990` p. 3) | 764 | 2 (50) | 4 (0) | 6 (0) | 1.8 / 38.9 / 30.0 |
+| Typescript outline, handwritten date (`src_4475c979cb3c1081` p. 2) | 368 | 11 (2) | 0 (0) | 2 (0) | 1.0 / 19.7 / 27.8 |
+| Typescript, handwritten date (`src_4475c979cb3c1081` p. 4) | 111 | 3 (0) | 0 (0) | 0 (0) | 0.4 / 10.8 / 23.0 |
+| Journal scan, one column, 1977, bleed-through (`src_2bab7404d99c86ba` p. 2) | 316 | 16 (4) | 0 (0) | 0 (0) | 0.8 / 15.9 / 14.8 |
+| Journal scan, one column, 1982 (`src_9a3fec6229ccbe10` p. 2) | 382 | 3 (0) | 0 (0) | 2 (0) | 1.1 / 22.0 / 17.5 |
+| Journal scan, one column, 1983 (`src_0956cf3b58dc80a1` p. 3) | 292 | 0 (0) | 0 (0) | 0 (0) | 0.9 / 16.0 / 14.2 |
+| Typeset report saved as images (`src_a17aa09d7452e21e` p. 7) | 457 | 5 (0) | 0 (0) | 0 (0) | 1.1 / 20.5 / 16.4 |
+| **All 18 pages** | **4,930** | **231 (4.7%)** | **5 (0.1%)** | **18 (0.4%)** | median 0.8 / 16.1 / 16.2 |
+
+On the leaflet, the 31B also copied a book's title from its cover in a
+photo. Those 4 words are not counted, because the prompt asks for text in
+pictures.
+
+**What goes wrong.**
+
+- **Tesseract with display type and text on pictures.** It finds nothing
+  on the slogan graphic. It gets 10 of the banner's 17 words and 10 of the
+  pull quote's 34. It drops the certificate's script title. In one
+  sans-serif graphic it reads "I" as "|" seven times.
+- **Tesseract with reading order.** It reads the Spanish testimony across
+  both columns, line by line (50 jumps). It mixes lines from the leaflet's
+  two pages (16 jumps). It puts the magazine's pull quote inside the body
+  text. On the 1977 journal page it reads two lines out of order, one of
+  them backwards.
+- **Tesseract on clean one-column type** (two journal scans, the FRC
+  report) is nearly perfect: 0 to 5 errors a page, mostly footnote numbers
+  turned into quote marks. It also keeps the source's own spelling.
+- **The BACP MoU's own text** has every word right but in the wrong order
+  (3 jumps): the right column's first lines and the item numbers come
+  before the left column.
+- **The 31B** keeps every page complete and in order. That includes the
+  handwritten dates and page numbers on the typescripts, small print in
+  logos, and text on a screen in a photo. Its 5 errors are one letter in a
+  web address and four on the Spanish page. There it corrected the source
+  three times (an accent added, an accent removed, *calló* made *cayó*) and
+  added an article.
+- **Qwen 3.8** is just as complete and in order, but makes more wrong
+  words:
+  - real words where the page has others ("unflinching" for "unfailing");
+  - misreadings ("salom", "copien", "unfulled", "IDOEEXIST");
+  - the page's own spellings corrected (6 on the Spanish page, among them
+    four accents taken off *dí*);
+  - the signed "Andrew" written as the printed "Andy";
+  - an extra "The" in a title.
+
+  On large images it uses many more image tokens than the 31B (up to 6,754
+  against about 1,400) and more time (39 s for the bulletin).
+- **Neither model** summarised, added sentences or ran into the output
+  cap. Their jumps are blocks put in another order, with every sentence
+  whole (the spread's right page first, a byline after the pull quote).
+- **The kind of error changes.** A Tesseract error usually looks like an
+  error (`changeis`, `Apublisationof`). A model error is a real word or a
+  correct spelling, and only the page shows that it is wrong. On the
+  Spanish page both models made the same two corrections, and Tesseract
+  had the source's spelling both times. Every other model error was made
+  by one model only.
+
+**Speed.** Tesseract takes 0.1-1.8 s a page (median 0.8). That is the
+command line on the rendered page; OCRmyPDF adds work of its own. Each
+reader takes 4-39 s a page: median 16.1 s for the 31B and 16.2 s for
+Qwen, about 10 s per 1,000 characters copied. For scale:
+
+- the 58 OCR copies have 1,164 pages: about 5 hours per reader;
+- all 2,428 pages of the PDFs marked scanned: about 11 hours per reader.
+
+**Recommendation (Sérgio decides).** An `archive transcribe` step is worth
+building beside `archive ocr`, not instead of it.
+
+- **Use it for** posters, banners, adverts, certificates, infographics,
+  screenshots and other images: the PDFs that Tesseract leaves poor, and
+  image files once they are sources. Also for scans laid out in columns,
+  boxes or pull quotes (magazines, newsletters, leaflets), and for
+  typescripts with handwriting. On these, Tesseract loses many words or
+  their order, and the 31B lost almost none.
+- **Not for** clean one-column typeset scans (journal articles, reports).
+  There Tesseract is within a few errors, twenty times faster, and keeps
+  the source's spelling.
+- **Born-digital PDFs in two columns** (the BACP MoU) already have the
+  right characters; only the order is wrong. Here the model should supply
+  only the order. Software would store the text layer's own words in the
+  model's order, and leave the layer as it is wherever the two do not
+  match. Docling (`docs/RELATED_TOOLS.md`) is the other candidate for this
+  job.
+- **Transcriber: the 31B.** It made 5 errors against Qwen's 18, and on
+  large images it uses a fifth to a third of Qwen's image tokens. To keep the
+  two-reader discipline, Qwen can copy the page too, and software compares
+  the two copies word by word. Where they differ, Tesseract's word is a
+  third vote when there is an OCR copy, and pages with many differences go
+  to review. In this trial that check would have flagged 19 of the 23
+  model errors. The 4 it misses are the two corrections both models made,
+  and Tesseract had those right.
+- **Storage.** Store the copy as route `transcription` with a flag
+  `vision` and the model, prompt and server. Never replace the scan or the
+  Tesseract copy with it. Record that the copy is a model's, because its
+  errors look like ordinary words.
+- **Spelling.** Prompt `transcribe-v1` already says to keep mistakes, yet
+  both models corrected Spanish spellings. Before Portuguese or Spanish
+  sources are transcribed, a `transcribe-v2` should say it more strongly
+  and be tested on these pages.
+- **Limits.** 18 pages, one run each, all English but one Spanish page.
+  The only handwriting was dates and signatures. No newspaper-size pages
+  were tried: the 31B's fixed image budget (about 1,400 tokens) may be too
+  small for their print, and such pages may need to be cut into parts.
+
+### Added the same day: reading with the image, and quotes shown on the page
+
+Sérgio widened the trial on 5 Dec ("Yes, add it"): there are quite a few
+files that would benefit from vision. Quotes from such files keep to the
+core rule if each one is located in a text version of the same page before
+it counts. Script: `scripts/vision_read_trial.py` (`read`, `compare`,
+`boxes`). Results are in `data/scratch/vision-2026-12-05/read/` and
+`boxes_extra/` (not committed).
+
+**A. Reading with the page image as well as the text.** Four pages where
+layout carries meaning:
+
+- a Brothers Road webinar slide (`src_3984d1403b9a596d`, slide 10). Its
+  quote is a picture, with the speaker's name in script underneath; the
+  PDF's own text for the slide is just "to in";
+- the Desert Stream magazine page: author photo, byline, pull quote and
+  column;
+- the LGB Alliance bulletin: logo, photos, named speakers;
+- the Reintegrative Therapy infographic: the publisher's logo, and claims
+  attributed to the APA.
+
+The shared text is the 31B's transcription; it copied the slide first, in
+19 s. Each reader read every page with read-v4 and the reading settings
+twice:
+
+- once on the transcription alone;
+- once with the page image attached as well, plus one paragraph: use the
+  image for layout only, and quote only from the units' text.
+
+Software located every quote in the same transcription, so both readers'
+quotes, with or without the image, point into one text and can still be
+reconciled. Nothing was stored, and the readers of record were not
+changed.
+
+| | 31B, text | 31B, text + image | Qwen, text | Qwen, text + image |
+|---|---:|---:|---:|---:|
+| Statements | 28 | 30 | 31 | 33 |
+| Located | 26 | 29 | 30 | 32 |
+| Seconds, 4 pages | 89 | 120 (+35%) | 90 | 123 (+38%) |
+| Input tokens | 9,827 | 13,941 | 9,703 | 21,460 |
+
+- **Speakers and stances hardly change.** Of 54 statements read in both
+  conditions (the same quote span), one speaker and two stances changed.
+  - The 31B gave the bulletin's sentence about Dr Az Hakeem to Hakeem
+    instead of LGB Alliance. Nothing on the image supports the change, so
+    it is not clearly better.
+  - Qwen turned the Desert Stream title from "criticizes" to "endorses".
+    That is better: it is a change ministry's headline.
+  - Qwen turned LGB Alliance's "already illegal" from "criticizes" to
+    "reports". Either can be argued.
+- **What the image added was mostly more quotes.** The 31B added two (an
+  activists' chant, the bulletin's blue call-out box). Qwen added four;
+  three of them are the infographic's title, web address and logo. Without
+  the image, Qwen quoted the slide's John C. Maxwell saying twice; with
+  it, Qwen judged the slide not to be about the subject, as the 31B did
+  both times.
+- **No quote was text seen only in the image.** 5 of 122 quotes did not
+  locate:
+  - four are the same pull quote, under both readers and both conditions.
+    The transcription kept its printed lines, including "change-" at a
+    line end, and the quote locator does not join a hyphen across a line
+    break. Without the line break the quote is found;
+  - one is a copying slip ("of" for "on").
+- **Why so little changes.** The vision transcription already carries what
+  the image adds: logo names, the byline, the slide's attribution and the
+  call-out box are all in the text. The image could matter where the text
+  loses the link between words and a person, such as a caption that sits
+  away from its photo, or a name that appears only in a picture. None of
+  these pages needed that, and the readers cannot name people from faces
+  anyway.
+
+**What A means.** Adding the image to reading costs a third more time (on
+large images Qwen's input more than doubles) for no clear gain on these
+pages. Keep reading on text. If layout needs to reach the readers, the
+cheaper test is a `transcribe-v2` that labels blocks in the copy (caption,
+pull quote, logo), on lines of their own so quotes still locate.
+
+**Not yet located.** A quote software cannot find is already kept, as a
+usage with `evidence_state = 'unlocated'` and a recorded decision, and it
+counts nowhere as located evidence. A shows no need for a new state: no
+quote came from text seen only in the image. Two smaller things would
+help, for Sérgio to decide:
+
+- Locate a quote across a line-end hyphen ("change-⏎friendly",
+  "conver-⏎sion"). This affects OCR copies and PDF text as much as vision
+  copies.
+- When a better copy of a source is stored (for example a vision
+  transcription in place of a poor OCR copy), try its unlocated quotes
+  again.
+
+**B. Located quotes highlighted on the page.** Tesseract gives each word
+it reads a box (`tesseract … tsv`, kept per page). A located quote's
+character span in the 31B's transcription becomes boxes by text alignment:
+
+- the quote's words are matched to Tesseract's words, each quote on its
+  own, so Tesseract's reading order does not matter;
+- leftover runs of three words or more get a second look;
+- if less than half of a quote is found, it gets no box. Before this rule,
+  3 quotes put a stray box on a common word elsewhere;
+- the boxes of matched words are joined per printed line and drawn as a
+  highlighter mark.
+
+The Spanish page needs Tesseract in Spanish as well (`spa+eng`, as
+`archive ocr` does). Otherwise accented words get no box.
+
+| Quotes | Pages | Fully boxed (90%+ of words) | Partly | No box | Box on the wrong text |
+|---|---|---:|---:|---:|---:|
+| 44 real ones, from part A | slide, magazine, bulletin, infographic | 39 | 2 | 3 | 0 |
+| 49 stand-ins (every 2nd or 3rd sentence) | Spanish two-column, BACP MoU, 1977 journal, typescript outline | 44 | 5 | 0 | 0 |
+
+Each mark was checked on the drawn page. Of 1,535 quote words, 1,484
+(97%) have a box.
+
+- **No box:** text that Tesseract does not read. Here that was the script
+  title, white text in a blue box, and the logo. Models give no positions
+  (and by the rule they do not compute offsets), so such quotes stay
+  without a mark.
+- **Partly boxed:** an outline label or line number on the next line,
+  words Tesseract misread, or a word the 31B had "corrected". So a quote
+  word with no box on a page Tesseract reads well flags a possible
+  transcription error. On the Spanish page the unboxed words were exactly
+  the 31B's corrections.
+
+**What B means.** Highlighting located quotes on the page works wherever
+Tesseract can read the words, which covers ordinary text, columns and
+scans. It is a cheap check on vision copies as well as a display feature.
+It needs Tesseract's word boxes kept with each page image, made in the
+text's own language.
+
+### Prompt transcribe-v2 (5 December, for `archive transcribe`)
+
+Sérgio approved `archive transcribe` on 5 Dec ("Yes, build it");
+`docs/TRANSCRIBE.md` describes it. Its prompt, `transcribe-v2`, says more
+strongly than v1:
+
+- keep the page's own spelling, accents and mistakes;
+- never add a word, not even a small one;
+- write a word broken at a line end whole, but keep a word's own hyphen.
+
+Its examples are not taken from the trial pages. The same 18 pages were
+copied again by both readers and counted against the same references (the
+book-cover title on the leaflet not counted).
+
+| | v1 errors | v2 errors | Spanish page, v1 → v2 | Median s a page, v1 → v2 |
+|---|---:|---:|---|---|
+| 31B | 5 | 5 | 4 → 3 | 16.1 → 17.4 |
+| Qwen 3.8 | 18 | 20 | 6 → 6 | 16.2 → 16.8 |
+
+- **Accents are still "corrected".** On the Spanish page, both readers
+  still make the same accent corrections under v2. The 31B no longer adds
+  an article, but makes one new misreading elsewhere ("adnit"). Telling
+  the model more firmly does not stop it. Because both models make the
+  same correction, comparing the two copies cannot catch it. So
+  `archive transcribe` also records, for each page, the words Tesseract
+  read with other accents. That is a pointer for a reviewer, not a vote:
+  Tesseract drops accents too ("escribi" for "escribí").
+- **Line breaks are fixed.** Under v2 the 31B joins printed lines: none of
+  its copies has a hyphen at a line end (v1: two). The pull quote that did
+  not locate in part A ("change-⏎friendly") now comes as one line, so it
+  would be found. Qwen still keeps printed lines.
+- **Signatures.** Qwen now leaves the two signatures out instead of
+  guessing a name. That is more cautious, but counts as 4 missing words.
+
+`transcribe-v2` is the default. The 31B's copy is the one stored; Qwen's
+copy is only compared with it.

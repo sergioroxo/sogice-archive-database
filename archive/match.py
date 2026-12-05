@@ -39,7 +39,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from .db import canonical_json, utc_now
+from .db import canonical_json, read_copy_sql, utc_now
 from .passages import sha256_text
 from .seeds import SEEDS, is_acronym, normalize_label
 from .urls import short_hash
@@ -172,9 +172,10 @@ def find_matches(conn: sqlite3.Connection, specs: list[LabelSpec]) -> dict[str, 
     for spec in specs:
         pattern = label_pattern(spec)
         try:
-            rows = conn.execute(
-                "SELECT p.id, p.text FROM passage_fts f JOIN passage p ON p.pk = f.rowid"
-                " WHERE passage_fts MATCH ?", (fts_query(spec),)).fetchall()
+            rows = conn.execute(                        # a page is matched once: not in the copies a vision
+                "SELECT p.id, p.text FROM passage_fts f JOIN passage p ON p.pk = f.rowid"   # copy stands in for
+                " JOIN source_version v ON v.id = p.version_id"
+                f" WHERE passage_fts MATCH ? AND {read_copy_sql('v')}", (fts_query(spec),)).fetchall()
         except sqlite3.OperationalError:
             continue                                    # a label FTS cannot parse
         for row in rows:
