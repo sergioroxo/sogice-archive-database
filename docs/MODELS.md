@@ -903,3 +903,132 @@ building beside `archive ocr`, not instead of it.
   The only handwriting was dates and signatures. No newspaper-size pages
   were tried: the 31B's fixed image budget (about 1,400 tokens) may be too
   small for their print, and such pages may need to be cut into parts.
+
+### Added the same day: reading with the image, and quotes shown on the page
+
+Sérgio widened the trial on 5 Dec ("Yes, add it"): there are quite a few
+files that would benefit from vision. Quotes from such files keep to the
+core rule if each one is located in a text version of the same page before
+it counts. Script: `scripts/vision_read_trial.py` (`read`, `compare`,
+`boxes`). Results are in `data/scratch/vision-2026-12-05/read/` and
+`boxes_extra/` (not committed).
+
+**A. Reading with the page image as well as the text.** Four pages where
+layout carries meaning:
+
+- a Brothers Road webinar slide (`src_3984d1403b9a596d`, slide 10). Its
+  quote is a picture, with the speaker's name in script underneath; the
+  PDF's own text for the slide is just "to in";
+- the Desert Stream magazine page: author photo, byline, pull quote and
+  column;
+- the LGB Alliance bulletin: logo, photos, named speakers;
+- the Reintegrative Therapy infographic: the publisher's logo, and claims
+  attributed to the APA.
+
+The shared text is the 31B's transcription; it copied the slide first, in
+19 s. Each reader read every page with read-v4 and the reading settings
+twice:
+
+- once on the transcription alone;
+- once with the page image attached as well, plus one paragraph: use the
+  image for layout only, and quote only from the units' text.
+
+Software located every quote in the same transcription, so both readers'
+quotes, with or without the image, point into one text and can still be
+reconciled. Nothing was stored, and the readers of record were not
+changed.
+
+| | 31B, text | 31B, text + image | Qwen, text | Qwen, text + image |
+|---|---:|---:|---:|---:|
+| Statements | 28 | 30 | 31 | 33 |
+| Located | 26 | 29 | 30 | 32 |
+| Seconds, 4 pages | 89 | 120 (+35%) | 90 | 123 (+38%) |
+| Input tokens | 9,827 | 13,941 | 9,703 | 21,460 |
+
+- **Speakers and stances hardly change.** Of 54 statements read in both
+  conditions (the same quote span), one speaker and two stances changed.
+  - The 31B gave the bulletin's sentence about Dr Az Hakeem to Hakeem
+    instead of LGB Alliance. Nothing on the image supports the change, so
+    it is not clearly better.
+  - Qwen turned the Desert Stream title from "criticizes" to "endorses".
+    That is better: it is a change ministry's headline.
+  - Qwen turned LGB Alliance's "already illegal" from "criticizes" to
+    "reports". Either can be argued.
+- **What the image added was mostly more quotes.** The 31B added two (an
+  activists' chant, the bulletin's blue call-out box). Qwen added four;
+  three of them are the infographic's title, web address and logo. Without
+  the image, Qwen quoted the slide's John C. Maxwell saying twice; with
+  it, Qwen judged the slide not to be about the subject, as the 31B did
+  both times.
+- **No quote was text seen only in the image.** 5 of 122 quotes did not
+  locate:
+  - four are the same pull quote, under both readers and both conditions.
+    The transcription kept its printed lines, including "change-" at a
+    line end, and the quote locator does not join a hyphen across a line
+    break. Without the line break the quote is found;
+  - one is a copying slip ("of" for "on").
+- **Why so little changes.** The vision transcription already carries what
+  the image adds: logo names, the byline, the slide's attribution and the
+  call-out box are all in the text. The image could matter where the text
+  loses the link between words and a person, such as a caption that sits
+  away from its photo, or a name that appears only in a picture. None of
+  these pages needed that, and the readers cannot name people from faces
+  anyway.
+
+**What A means.** Adding the image to reading costs a third more time (on
+large images Qwen's input more than doubles) for no clear gain on these
+pages. Keep reading on text. If layout needs to reach the readers, the
+cheaper test is a `transcribe-v2` that labels blocks in the copy (caption,
+pull quote, logo), on lines of their own so quotes still locate.
+
+**Not yet located.** A quote software cannot find is already kept, as a
+usage with `evidence_state = 'unlocated'` and a recorded decision, and it
+counts nowhere as located evidence. A shows no need for a new state: no
+quote came from text seen only in the image. Two smaller things would
+help, for Sérgio to decide:
+
+- Locate a quote across a line-end hyphen ("change-⏎friendly",
+  "conver-⏎sion"). This affects OCR copies and PDF text as much as vision
+  copies.
+- When a better copy of a source is stored (for example a vision
+  transcription in place of a poor OCR copy), try its unlocated quotes
+  again.
+
+**B. Located quotes highlighted on the page.** Tesseract gives each word
+it reads a box (`tesseract … tsv`, kept per page). A located quote's
+character span in the 31B's transcription becomes boxes by text alignment:
+
+- the quote's words are matched to Tesseract's words, each quote on its
+  own, so Tesseract's reading order does not matter;
+- leftover runs of three words or more get a second look;
+- if less than half of a quote is found, it gets no box. Before this rule,
+  3 quotes put a stray box on a common word elsewhere;
+- the boxes of matched words are joined per printed line and drawn as a
+  highlighter mark.
+
+The Spanish page needs Tesseract in Spanish as well (`spa+eng`, as
+`archive ocr` does). Otherwise accented words get no box.
+
+| Quotes | Pages | Fully boxed (90%+ of words) | Partly | No box | Box on the wrong text |
+|---|---|---:|---:|---:|---:|
+| 44 real ones, from part A | slide, magazine, bulletin, infographic | 39 | 2 | 3 | 0 |
+| 49 stand-ins (every 2nd or 3rd sentence) | Spanish two-column, BACP MoU, 1977 journal, typescript outline | 44 | 5 | 0 | 0 |
+
+Each mark was checked on the drawn page. Of 1,535 quote words, 1,484
+(97%) have a box.
+
+- **No box:** text that Tesseract does not read. Here that was the script
+  title, white text in a blue box, and the logo. Models give no positions
+  (and by the rule they do not compute offsets), so such quotes stay
+  without a mark.
+- **Partly boxed:** an outline label or line number on the next line,
+  words Tesseract misread, or a word the 31B had "corrected". So a quote
+  word with no box on a page Tesseract reads well flags a possible
+  transcription error. On the Spanish page the unboxed words were exactly
+  the 31B's corrections.
+
+**What B means.** Highlighting located quotes on the page works wherever
+Tesseract can read the words, which covers ordinary text, columns and
+scans. It is a cheap check on vision copies as well as a display feature.
+It needs Tesseract's word boxes kept with each page image, made in the
+text's own language.
