@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from archive.ollama import OllamaClient, OllamaError, cosine, media_input
+from archive.ollama import OllamaClient, OllamaError, cosine, image_message, media_input
 
 
 class FakeOllama:
@@ -78,6 +78,26 @@ def test_chat_json_non_json_reply_and_truncation(fake):
     assert result.data is None and result.truncated
     _, body = fake.requests[-1]
     assert "think" not in body and body["format"] == "json"
+
+
+def test_chat_text_sends_images_without_format(fake):
+    fake.replies["/api/chat"] = (200, {"model": "v", "message": {"content": "A page.\n\n{not json"},
+                                       "eval_count": 4, "done_reason": "stop"})
+    message = image_message("Copy the text.", [b"\x89PNG", b"\xff\xd8"])
+    result = OllamaClient(fake.url).chat_text("v", [message], num_predict=300, num_ctx=4096,
+                                              keep_alive="10m")
+    assert result.text == "A page.\n\n{not json" and result.data is None and not result.truncated
+    _, body = fake.requests[-1]
+    assert "format" not in body and body["think"] is False and body["keep_alive"] == "10m"
+    assert body["options"] == {"num_predict": 300, "temperature": 0, "num_ctx": 4096}
+    sent = body["messages"][0]
+    assert sent["role"] == "user" and sent["content"] == "Copy the text."
+    assert [base64.b64decode(i) for i in sent["images"]] == [b"\x89PNG", b"\xff\xd8"]
+
+
+def test_image_message_needs_an_image():
+    with pytest.raises(ValueError):
+        image_message("text", [])
 
 
 def test_chat_json_requires_output_cap():
