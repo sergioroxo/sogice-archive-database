@@ -125,6 +125,15 @@ def test_docx_paragraphs_tables_footnotes():
         extract_docx(b"PK\x03\x04 broken")
 
 
+def test_txt_with_form_feeds_keeps_page_numbers():
+    got = extract_txt("First page.\n\n\fSecond  page\n\f\fFourth".encode())
+    assert got.text == "First page.\n\f\nSecond  page\n\f\n\n\f\nFourth"
+    assert [got.page_of(got.text.index(w)) for w in ("First", "Second", "Fourth")] == [1, 2, 4]
+    assert extract_txt(b"no pages here").page_starts is None
+    one = extract_txt(b"Only one page.\n\f")
+    assert one.text == "Only one page." and one.page_of(0) == 1
+
+
 def test_txt_and_flags():
     assert extract_txt("café".encode("cp1252")).flags == ["decoded_cp1252", "short_text"]
     assert extract_txt(b"   ").flags == ["no_text"]

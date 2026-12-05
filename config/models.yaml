@@ -142,6 +142,17 @@ roles:
   definitions_second:
     model: qwen3.8:27b-mlx   # digest 5642e97495e1; second, independent definitions reading with the definitions settings
     description: Second definitions reading; compared with the first by the rule definitions/v1 (archive/definitions.py)
+  transcription:
+    model: gemma4:31b-mlx    # digest 637cc0ff1570; copies hard pages from their images (archive/transcribe.py; Sérgio 5 Dec: "Yes, build it")
+    description: Copies each page of a hard scan or image word for word (vision); software compares it with the second copy and stores it as a new version of the source
+    temperature: 0
+    num_predict: 4096
+    num_ctx: 32768
+    keep_alive: 10m
+    seconds_per_page: 16     # vision trial, 5 Dec: median 16.1 s a page for either reader (docs/MODELS.md)
+  transcription_second:
+    model: qwen3.8:27b-mlx   # digest 5642e97495e1; the second copy, with the transcription settings
+    description: Second copy of each page; compared word by word with the first, it decides which pages go to review (archive/transcribe.py)
   audit:
     model: gemma4:31b-mlx    # digest 637cc0ff1570; hard cases and the audit pass
     description: Hard cases and the per-source audit verdict

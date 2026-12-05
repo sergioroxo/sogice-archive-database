@@ -24,8 +24,9 @@ records of its earlier reading runs (one recorded, undoable decision per
 run).
 
 Not read: merged duplicates (their keeper is read), versions flagged
-``challenge_page`` or with a missing/unreadable file, and passages that
-repeat across sources (page furniture).
+``challenge_page`` or with a missing/unreadable file, a vision copy held for
+review and the text a vision copy stands in for (archive/transcribe.py), and
+passages that repeat across sources (page furniture).
 """
 from __future__ import annotations
 
@@ -70,7 +71,9 @@ MIN_CEILING_SECONDS = 600
 STALL_MINUTES = 20   # a passage this long with no located quote is sent once more on its own
 DEFAULT_CHUNK_CHARS = 6000
 CARRY_CHARS = 400
-SKIP_FLAGS = {"challenge_page", "missing_object", "unreadable_object", "corrupt_object"}
+SKIP_FLAGS = {"challenge_page", "missing_object", "unreadable_object", "corrupt_object",
+              "vision_review",          # a vision copy whose two copies differ too much: read after review
+              "superseded_by_vision"}   # a scan's text or OCR copy, read from its vision copy instead (transcribe)
 ATTRIBUTIONS = ("direct_quote", "reported_speech", "paraphrase_attributed",
                 "editorial_narration", "source_claim_without_named_speaker", "unknown")
 STANCES = ("endorses", "criticizes", "denies", "acknowledges", "minimizes",

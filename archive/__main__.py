@@ -35,6 +35,11 @@
     python -m archive notes [--sources-file F] [--source ID …] [--testset [--split dev]] [--read] [--dry-run]
     python -m archive notes --undo RUN_ID --reason "why"
                                    # the note a marker "[3]" after a reader's statement points at, no model (notes/v1)
+    python -m archive transcribe --candidates [--sources-file F] [--source ID …]   # read-only: pages that need vision
+    python -m archive transcribe (--sources-file F | --source ID …) [--limit N] [--dry-run] [--prompt transcribe-v2]
+    python -m archive transcribe --undo DECISION_ID --reason "why"
+    python -m archive transcribe --apply-review [--reviewer NAME]
+                                   # vision copies of hard pages: two models copy, software compares (docs/TRANSCRIBE.md)
     python -m archive registry-twins [--dry-run]
     python -m archive registry-twins --undo DECISION_ID --reason "why"
                                    # reader-made records attached to the curated record of the same name (also run by seed)
@@ -173,6 +178,78 @@ def cmd_ocr(args: argparse.Namespace) -> int:
                      {"done": len(summary["done"]), "failed": len(summary["failed"])} |
                      ({"kept": len(summary["kept"])} if "kept" in summary else {}), indent=2))
     print(f"report: {path}" + ("; run `archive match` to match the new text" if summary["done"] else ""))
+    return 0 if not summary["failed"] else 1
+
+
+def cmd_transcribe(args: argparse.Namespace) -> int:
+    """Vision copies of hard pages (docs/TRANSCRIBE.md): candidates (read-only), a run, an undo, or the review."""
+    import dataclasses
+    import sqlite3
+    from . import transcribe
+    from .config import load_models_config
+    from .ollama import OllamaClient
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    log = lambda line: print(line, flush=True)  # noqa: E731
+    cfg = load_models_config()
+    first = cfg.role(transcribe.FIRST_ROLE)
+    if not transcribe.have_tools():
+        print("pdftoppm, pdfinfo, tesseract and magick are needed (brew install poppler tesseract-lang imagemagick)")
+        return 2
+    if args.candidates:            # read-only: the database is opened for reading only
+        conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+        chosen = select_sources(conn, args) if (args.sources_file or args.source) else None
+        per_page = 2 * float(first.extra.get("seconds_per_page", transcribe.DEFAULT_SECONDS_PER_PAGE))
+        result = transcribe.candidates(conn, Depot(paths.data_dir()), log=log, seconds_per_page=per_page,
+                                       source_ids=[read.keeper(conn, s) for s in chosen] if chosen else None,
+                                       cache_path=paths.data_dir() / "transcribe" / "candidates-cache.json")
+        conn.close()
+        folder = paths.reports_dir()
+        json_path = queue_import.write_report(result, folder, f"transcribe-candidates-{stamp}.json")
+        (folder / f"transcribe-candidates-{stamp}.md").write_text(transcribe.candidates_markdown(result), encoding="utf-8")
+        listing = folder / f"transcribe-candidates-{stamp}.txt"
+        listing.write_text("".join(f"{r['source_id']}  # {r['kind']}, {r['pages']} pages\n" for r in result["candidates"]),
+                           encoding="utf-8")
+        print(json.dumps({"by_kind": result["by_kind"], "pages": result["pages"], "hours": result["hours"],
+                          "left_out": len(result["left_out"]), "failed": len(result["failed"])}, indent=2))
+        print(f"report: {json_path.with_suffix('.md')}; sources file for a run: {listing}")
+        return 0
+    conn = db.connect(args.db)
+    db.init_db(conn)
+    if args.undo:
+        if not args.reason:
+            print("--undo needs --reason", file=sys.stderr)
+            return 2
+        try:
+            print(json.dumps(transcribe.undo(conn, args.undo, reason=args.reason, actor_id=args.actor), indent=2))
+        except transcribe.TranscribeError as exc:
+            print(f"not undone: {exc}", file=sys.stderr)
+            return 1
+        return 0
+    if args.apply_review:
+        # A Claude Code session works the queue as the review model (config); --reviewer names a researcher.
+        result = transcribe.apply_review(conn, reviewer=args.reviewer or cfg.review_model or "reviewer",
+                                         actor_kind="researcher" if args.reviewer else "model")
+        print(json.dumps(result, indent=2))
+        return 0 if not result["problems"] else 1
+    if not (args.sources_file or args.source):
+        print("nothing to transcribe: give --sources-file or --source (see --candidates)", file=sys.stderr)
+        return 2
+    chosen = [read.keeper(conn, s) for s in select_sources(conn, args)]
+    second = dataclasses.replace(first, name=transcribe.SECOND_ROLE, model=cfg.model_for(transcribe.SECOND_ROLE))
+    depot = Depot(paths.data_dir())
+    summary = transcribe.run(conn, depot, OllamaClient(cfg.base_url, cfg.timeout_seconds), first, second,
+                             source_ids=chosen, dry_run=args.dry_run, prompt=args.prompt, log=log)
+    new = {d["version_id"] for d in summary["done"] + summary["held"]}
+    if new:
+        indexer = TextIndexer(conn, depot)
+        summary["indexed"] = dict(Counter(indexer.index(v).status for v in pending_versions(conn) if v["id"] in new))
+    conn.close()
+    path = queue_import.write_report(summary, paths.reports_dir(), f"transcribe-{stamp}{'-dry' if args.dry_run else ''}.json")
+    print(json.dumps({k: summary.get(k) for k in ("versions", "pages", "estimated_hours", "indexed")} |
+                     {"done": len(summary["done"]), "held": len(summary["held"]), "failed": len(summary["failed"])},
+                     indent=2))
+    print(f"report: {path}" + ("; then `archive match`, and read the new copies" if new else ""))
     return 0 if not summary["failed"] else 1
 
 
@@ -1048,6 +1125,24 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--redo-poor", action="store_true",
                    help="read again, every page re-rendered, the scans whose OCR copy has little or garbled text")
     p.set_defaults(func=cmd_ocr)
+
+    p = sub.add_parser("transcribe", help="vision copies of hard pages: two models copy each page, software compares"
+                                          " them; a new copy of each source (docs/TRANSCRIBE.md)")
+    p.add_argument("--db", type=Path, default=paths.database_path())
+    p.add_argument("--candidates", action="store_true",
+                   help="read-only: rank the scans and images that need vision, with pages and hours")
+    p.add_argument("--source", action="append", help="this source (repeatable)")
+    add_selection_arguments(p)
+    p.add_argument("--dry-run", action="store_true", help="list the versions, pages and hours; change nothing")
+    p.add_argument("--prompt", default="transcribe-v2")
+    p.add_argument("--undo", metavar="DECISION_ID", help="take out the vision copy this decision stored")
+    p.add_argument("--reason", help="with --undo: why")
+    p.add_argument("--actor", default="sergio", help="with --undo: researcher id")
+    p.add_argument("--apply-review", action="store_true",
+                   help="record the verdicts in data/review/transcription/verdicts/")
+    p.add_argument("--reviewer", help="with --apply-review: the researcher who ruled (default: the review model in"
+                                      " config, for a Claude Code session)")
+    p.set_defaults(func=cmd_transcribe, testset=False)
 
     p = sub.add_parser("report", help="gate figure, targets by kind, failures by domain")
     p.add_argument("--db", type=Path, default=paths.database_path())

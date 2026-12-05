@@ -1032,3 +1032,40 @@ Tesseract can read the words, which covers ordinary text, columns and
 scans. It is a cheap check on vision copies as well as a display feature.
 It needs Tesseract's word boxes kept with each page image, made in the
 text's own language.
+
+### Prompt transcribe-v2 (5 December, for `archive transcribe`)
+
+Sérgio approved `archive transcribe` on 5 Dec ("Yes, build it");
+`docs/TRANSCRIBE.md` describes it. Its prompt, `transcribe-v2`, says more
+strongly than v1:
+
+- keep the page's own spelling, accents and mistakes;
+- never add a word, not even a small one;
+- write a word broken at a line end whole, but keep a word's own hyphen.
+
+Its examples are not taken from the trial pages. The same 18 pages were
+copied again by both readers and counted against the same references (the
+book-cover title on the leaflet not counted).
+
+| | v1 errors | v2 errors | Spanish page, v1 → v2 | Median s a page, v1 → v2 |
+|---|---:|---:|---|---|
+| 31B | 5 | 5 | 4 → 3 | 16.1 → 17.4 |
+| Qwen 3.8 | 18 | 20 | 6 → 6 | 16.2 → 16.8 |
+
+- **Accents are still "corrected".** On the Spanish page, both readers
+  still make the same accent corrections under v2. The 31B no longer adds
+  an article, but makes one new misreading elsewhere ("adnit"). Telling
+  the model more firmly does not stop it. Because both models make the
+  same correction, comparing the two copies cannot catch it. So
+  `archive transcribe` also records, for each page, the words Tesseract
+  read with other accents. That is a pointer for a reviewer, not a vote:
+  Tesseract drops accents too ("escribi" for "escribí").
+- **Line breaks are fixed.** Under v2 the 31B joins printed lines: none of
+  its copies has a hyphen at a line end (v1: two). The pull quote that did
+  not locate in part A ("change-⏎friendly") now comes as one line, so it
+  would be found. Qwen still keeps printed lines.
+- **Signatures.** Qwen now leaves the two signatures out instead of
+  guessing a name. That is more cautious, but counts as 4 missing words.
+
+`transcribe-v2` is the default. The 31B's copy is the one stored; Qwen's
+copy is only compared with it.
