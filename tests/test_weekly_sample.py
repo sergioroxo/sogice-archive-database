@@ -151,3 +151,24 @@ def test_an_item_he_ruled_on_comes_back_unannounced_and_his_consistency_is_measu
     results = (folder / "researcher" / "week-02-results.md").read_text()
     assert f"- Item {n} was week 1 item {repeat[0]['repeat_of']['n']}" in results and ", now **" in results
     assert "different." in results and "So far: 0% (0 of 1" in results
+
+
+def test_a_week_answered_in_the_interface_has_its_results_without_recording(conn, tmp_path):
+    from archive import researcher
+    _setup(conn, tmp_path)
+    conn.commit()
+    folder = tmp_path / "review"
+    base = ["--db", str(tmp_path / "a.db"), "--folder", str(folder), "--testset", str(tmp_path / "x.json")]
+    assert ws.main(["--week", "1"] + base) == 0
+    key = json.loads((folder / "keys" / "researcher-week-01.json").read_text())
+    run = researcher.weekly_run(conn, 1)
+    answered = [i for i in key["items"] if len(i["ids"]) == 1][:2]
+    for item in answered:
+        researcher.answer(conn, run, item["table"], item["ids"], "agree", key=f"week-01#{item['n']}",
+                          reason=f"Weekly sample, week 1, item {item['n']}: agree", note_text="fine")
+    assert ws.main(["--week", "1", "--results"] + base) == 0
+    results = (folder / "researcher" / "week-01-results.md").read_text()
+    assert f"run `{run}`" in results and "not answered yet" in results
+    assert f"| {answered[0]['n']} |" in results          # his note is listed
+    rows = [line for line in results.splitlines() if line.startswith("| ") and "100% (" in line]
+    assert rows                                         # agreed items count as right as recorded

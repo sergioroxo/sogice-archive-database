@@ -1,9 +1,9 @@
 """Sérgio's weekly sample (D9, S6 step 5): a blind file of records to check, and a separate key.
 
-Until the researcher interface exists (S7), the weekly sample is a Markdown file in
-``data/review/researcher/``. Sérgio writes a verdict and a line under each item; a session then records
-them as researcher decisions. This script writes the file and its key; it opens the database read-only
-and calls no model.
+The weekly sample is a Markdown file in ``data/review/researcher/`` and its key. Sérgio answers it either in
+the researcher interface (``python -m archive serve``, S7: each answer is recorded at once as his decision)
+or on the file (a verdict and a line under each item; a session then records them with ``--record``). This
+script writes the file and its key; it opens the database read-only and calls no model.
 
 What is drawn (``MIX``, 40 items by default, D9): records the pipeline produced and nobody has ruled on,
 by kind and by how sure the pipeline is, so each kind's error rate can be measured against his judgement:
@@ -37,6 +37,8 @@ each one a researcher ruling (``archive/researcher.py``), all in one run that ``
   both rejected.
 
 It then writes ``week-NN-results.md``: how often each kind was right as recorded, with a 95% interval.
+A week answered in the interface needs no recording: ``--results`` reads his answers from the decisions
+(``archive/researcher.py``, ``answers``) and writes the same file.
 """
 from __future__ import annotations
 
@@ -256,8 +258,19 @@ def _passage_of(conn, table: str, record_id: str) -> str | None:
     return row[0] if row else None
 
 
-def repeat_candidates(folder: Path, week: int) -> list[dict]:
-    """Items of earlier weeks he gave a verdict on (never a repeat of a repeat), with the block he saw."""
+def interface_verdicts(conn, week: int) -> dict:
+    """{item: {"verdict", "said", "note"}} from his answers in the interface (standing decisions)."""
+    if conn is None:
+        return {}
+    out = {}
+    for key, a in researcher.answers(conn, f"week-{week:02d}#").items():
+        out[int(key.split("#")[1])] = {"verdict": a["verdict"], "said": a["verdict"], "note": a.get("note") or ""}
+    return out
+
+
+def repeat_candidates(folder: Path, week: int, conn=None) -> list[dict]:
+    """Items of earlier weeks he gave a verdict on (never a repeat of a repeat), with the block he saw: verdicts
+    from the filled-in file and, with ``conn``, his answers in the interface."""
     out = []
     for path in sorted((folder / "keys").glob("researcher-week-*.json")):
         key = json.loads(path.read_text(encoding="utf-8"))
@@ -265,7 +278,7 @@ def repeat_candidates(folder: Path, week: int) -> list[dict]:
         if key["week"] >= week or not sample.exists():
             continue
         text = sample.read_text(encoding="utf-8")
-        verdicts = read_verdicts(text)
+        verdicts = {**read_verdicts(text), **interface_verdicts(conn, key["week"])}
         blocks = {int(re.match(r"## (\d+)", b).group(1)): b for b in re.split(r"\n(?=## \d+ · )", text)[1:]}
         for item in key["items"]:
             v = verdicts.get(item["n"])
@@ -385,32 +398,13 @@ def plan(key: dict, verdicts: dict, corrections: dict, primary_model: str | None
         reason = f"Weekly sample, week {key['week']}, item {n}: {v['said']}" + (f". Note: {v['note']}" if v["note"] else "")
         base = {"n": n, "table": table, "reason": reason, "verdict": v["verdict"], "kind": item["kind"],
                 "stratum": item["stratum"]}
-        if len(ids) == 2:
-            picks = {"a": ("confirm", "reject"), "b": ("reject", "confirm"), "both": ("confirm", "confirm"),
-                     "neither": ("reject", "reject")}.get(v["verdict"])
-            if picks is None:
-                left.append({"n": n, "why": f"two readings need A, B, both or neither, not {v['verdict']!r}"})
-                continue
-            if table == "usage" and v["verdict"] == "both":   # one statement, two copies: keep the first reader's
-                models = [item["readings"].get(label) for label in "AB"]
-                keep = models.index(primary_model) if primary_model in models else 0
-                rulings += [{**base, "id": ids[keep], "action": "confirm"},
-                            {**base, "id": ids[1 - keep], "action": "merge", "note": {"merged_into": ids[keep]}}]
-                continue
-            rulings += [{**base, "id": i, "action": a} for i, a in zip(ids, picks)]
+        try:   # the same mapping as an answer given in the interface (archive/researcher.py)
+            made = researcher.rulings_for(table, ids, v["verdict"], fields=c.get("fields"), note=c.get("note"),
+                                          readings=item.get("readings"), primary_model=primary_model)
+        except researcher.ResearcherError as exc:
+            left.append({"n": n, "why": f"{exc} (corrections file)" if v["verdict"] == "correct" else str(exc)})
             continue
-        record = {**base, "id": ids[0], "fields": c.get("fields"), "note": c.get("note")}
-        if v["verdict"] == "agree":
-            rulings.append({**record, "action": "confirm"})
-        elif v["verdict"] == "correct":
-            if not (c.get("fields") or c.get("note")):
-                left.append({"n": n, "why": "a correction needs its fields or a note in the corrections file"})
-                continue
-            rulings.append({**record, "action": "edit" if c.get("fields") else "dispute"})
-        elif v["verdict"] == "disagree":
-            rulings.append({**record, "action": "dispute" if table == "usage" else "reject"})
-        else:
-            left.append({"n": n, "why": f"one record needs agree, disagree or correct, not {v['verdict']!r}"})
+        rulings += [{**base, **r} for r in made]
     return rulings, left
 
 
@@ -429,7 +423,7 @@ def effective(verdicts: dict, corrections: dict) -> dict:
     return out
 
 
-def consistency(folder: Path, upto: int) -> list[dict]:
+def consistency(folder: Path, upto: int, conn=None) -> list[dict]:
     """Every repeated item up to this week: his verdict then and now (a later word on the first one noted)."""
     out = []
     for path in sorted((folder / "keys").glob("researcher-week-*.json")):
@@ -437,7 +431,7 @@ def consistency(folder: Path, upto: int) -> list[dict]:
         sample = folder / "researcher" / f"week-{key['week']:02d}-{key['date']}.md"
         if key["week"] > upto or not sample.exists():
             continue
-        now = read_verdicts(sample.read_text(encoding="utf-8"))
+        now = {**read_verdicts(sample.read_text(encoding="utf-8")), **interface_verdicts(conn, key["week"])}
         for item in key["items"]:
             if item.get("part") != "repeat" or not (now.get(item["n"]) or {}).get("verdict"):
                 continue
@@ -537,6 +531,23 @@ def record(db_path: Path, folder: Path, week: int, *, dry_run: bool, items: list
     return 0
 
 
+def results_from_interface(db_path: Path, folder: Path, week: int) -> int:
+    """``week-NN-results.md`` for a week answered in the interface (his answers are already decisions)."""
+    key = json.loads((folder / "keys" / f"researcher-week-{week:02d}.json").read_text(encoding="utf-8"))
+    conn = open_read_only(db_path)
+    verdicts = interface_verdicts(conn, week)
+    left = [{"n": i["n"], "why": "not answered yet"} for i in key["items"]
+            if i["n"] not in verdicts and i.get("part") != "repeat"]
+    runs = [r[0] for r in conn.execute("SELECT id FROM run WHERE json_extract(inputs, '$.job') = 'weekly sample'"
+                                       " AND json_extract(inputs, '$.week') = ? AND json_extract(inputs, '$.via') = 'interface'",
+                                       (week,))]
+    out = folder / "researcher" / f"week-{week:02d}-results.md"
+    out.write_text(results(key, verdicts, left, ", ".join(runs) or None, consistency(folder, week, conn)), encoding="utf-8")
+    conn.close()
+    print(f"{len(verdicts)} of {len(key['items'])} items answered in the interface; results: {out}")
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--week", type=int, required=True)
@@ -548,6 +559,8 @@ def main(argv=None) -> int:
     p.add_argument("--dry-run", action="store_true", help="with --record: show the rulings, write nothing to the database")
     p.add_argument("--undo", metavar="RUN_ID", help="reverse the rulings of one recorded week")
     p.add_argument("--items", type=int, nargs="+", help="with --record: only these items, as a run of their own")
+    p.add_argument("--results", action="store_true",
+                   help="write the results of a week answered in the researcher interface (read-only)")
     args = p.parse_args(argv)
     if args.undo:
         conn = db.connect(args.db)
@@ -557,6 +570,8 @@ def main(argv=None) -> int:
         return 0
     if args.record:
         return record(args.db, args.folder, args.week, dry_run=args.dry_run, items=args.items)
+    if args.results:
+        return results_from_interface(args.db, args.folder, args.week)
     seed = args.seed if args.seed is not None else 2026 * 100 + args.week
     date = time.strftime("%Y-%m-%d")
     out = args.folder / "researcher" / f"week-{args.week:02d}-{date}.md"
@@ -568,7 +583,7 @@ def main(argv=None) -> int:
     items = draw(conn, seed=seed, exclude_sources=excluded_sources(args.testset),
                  exclude_ids=drawn_before(args.folder / "keys"))
     rng = random.Random(seed + 1)
-    earlier = repeat_candidates(args.folder, args.week)
+    earlier = repeat_candidates(args.folder, args.week, conn)
     for again in rng.sample(earlier, min(REPEATS, len(earlier))):
         items.insert(rng.randrange(len(items) + 1), again)
     out.parent.mkdir(parents=True, exist_ok=True)
