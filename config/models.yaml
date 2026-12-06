@@ -147,7 +147,7 @@ roles:
     description: Copies each page of a hard scan or image word for word (vision); software compares it with the second copy and stores it as a new version of the source
     temperature: 0
     num_predict: 4096
-    num_ctx: 32768
+    num_ctx: 16384           # 5 Dec: a page needs at most 5,709 tokens (image, prompt and a copy up to the cap); 32768 held ~50 GB
     keep_alive: 10m
     seconds_per_page: 16     # vision trial, 5 Dec: median 16.1 s a page for either reader (docs/MODELS.md)
   transcription_second:

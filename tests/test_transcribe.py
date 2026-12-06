@@ -43,14 +43,19 @@ def add_passage(conn, vid, text, n=1):
 class FakeClient:
     """Copies by model and page (the fake renders put the page number in the image bytes)."""
 
-    def __init__(self, copies, fail=(), cut=()):
-        self.copies, self.fail, self.cut, self.calls = copies, list(fail), list(cut), []
+    def __init__(self, copies, fail=(), cut=(), loops=()):
+        # cut: always cut off at the cap; loops: cut off unless the retry lines are in the prompt
+        self.copies, self.fail, self.cut, self.loops, self.calls = copies, list(fail), list(cut), list(loops), []
 
     def chat_text(self, model, messages, **options):
         page = int(base64.b64decode(messages[0]["images"][0]).decode().split()[-1])
-        self.calls.append((model, page, options))
+        retry = transcribe.load_prompt(transcribe.RETRY_PROMPT).strip() in messages[0]["content"]
+        self.calls.append((model, page, options) + (("retry",) if retry else ()))
         if (model, page) in self.fail:
             raise OllamaError("busy")
+        if (model, page) in self.loops and not retry:
+            return ChatResult(data=None, text="AIDS" + " " * 5000, model=model, seconds=60.0, prompt_tokens=1400,
+                              output_tokens=4096, done_reason="length")
         return ChatResult(data=None, text=self.copies[(model, page)], model=model, seconds=2.0, prompt_tokens=1400,
                           output_tokens=100, done_reason="length" if (model, page) in self.cut else "stop")
 
@@ -304,14 +309,74 @@ def test_command_line_candidates_are_read_only_and_a_run_needs_a_selection(setup
     assert '"estimated_hours"' in capsys.readouterr().out
 
 
-def test_a_page_cut_off_at_the_output_cap_holds_the_copy(setup):
+def test_a_page_still_cut_off_after_its_retry_is_taken_from_the_second_copy_when_tesseract_backs_it(setup):
     conn, depot, data = setup
-    summary = transcribe.run(conn, depot, FakeClient(copies(), cut=[("vision-a:31b", 1)]), FIRST, SECOND,
+    looped = {**copies(), ("vision-a:31b", 1): "AIDS" + " " * 3000}
+    client = FakeClient(looped, cut=[("vision-a:31b", 1)])
+    summary = transcribe.run(conn, depot, client, FIRST, SECOND, log=lambda _: None)
+    assert not summary["held"] and summary["done"][0]["from_second"] == [1]
+    state = json.loads(conn.execute("SELECT new_state FROM decision WHERE id = ?",
+                                    (summary["done"][0]["decision"],)).fetchone()[0])
+    assert state["second_copy_pages"] == [1] and state["fallback_rule"] == transcribe.FALLBACK_RULE
+    assert state["pages"][0]["from_second"] is True and state["pages"][0]["second_backing"] == 1.0
+    assert state["pages"][0]["retried"] is True and state["pages"][0]["review"] is None
+    assert state["pages"][1]["from_second"] is False
+    reason = conn.execute("SELECT reason FROM decision WHERE id = ?", (summary["done"][0]["decision"],)).fetchone()[0]
+    assert "pages 1 taken from the second copy" in reason
+    stored = depot.absolute(conn.execute("SELECT path FROM source_version WHERE id = ?",
+                                         (summary["done"][0]["version_id"],)).fetchone()[0]).read_text()
+    assert stored.startswith(PAGE1) and "AIDS" not in stored
+
+
+def test_a_page_cut_off_holds_the_copy_when_the_second_copy_is_not_backed_or_also_cut_off(setup):
+    conn, depot, data = setup
+    unbacked = {**copies(), ("vision-b:27b", 1): PAGE2}          # Tesseract read page 1's words, not these
+    summary = transcribe.run(conn, depot, FakeClient(unbacked, cut=[("vision-a:31b", 1)]), FIRST, SECOND,
                              log=lambda _: None)
     held = summary["held"][0]
-    assert held["review_pages"] == [1]
+    assert held["review_pages"] == [1] and held["from_second"] == []
     state = json.loads(conn.execute("SELECT new_state FROM decision WHERE id = ?", (held["decision"],)).fetchone()[0])
     assert state["pages"][0]["review"] == "the copy was cut off at the output cap"
+    assert state["pages"][0]["retried"] is True     # tried once more with the retry lines, cut off again
+    assert transcribe.take_second({"done_reason": "length"}, {"done_reason": "length"}, PAGE1,
+                                  transcribe.words(PAGE1)) is None                    # both cut off
+    assert transcribe.take_second({"done_reason": "length"}, {"done_reason": "stop"}, PAGE1,
+                                  transcribe.words(PAGE1)[:10]) is None               # Tesseract read too little
+
+
+def test_a_looping_page_is_copied_once_more_with_the_retry_lines(setup):
+    conn, depot, data = setup
+    client = FakeClient(copies(), loops=[("vision-a:31b", 1)])
+    summary = transcribe.run(conn, depot, client, FIRST, SECOND, log=lambda _: None)
+    assert not summary["held"] and len(summary["done"]) == 1
+    page1 = [c for c in client.calls if c[:2] == ("vision-a:31b", 1)]
+    assert len(page1) == 2 and "retry" not in page1[0] and "retry" in page1[1]
+    assert page1[0][2]["num_predict"] == 4096 and page1[1][2]["num_predict"] == 8192   # the retry may write more
+    assert sum(1 for c in client.calls if "retry" in c) == 1          # no other page is retried
+    meta = transcribe.page_meta(transcribe.work_dir("vscan") / "page-001.first.txt")
+    assert meta["done_reason"] == "stop" and meta["retry"]["prompt"] == transcribe.RETRY_PROMPT
+    assert meta["retry"]["cut_output_tokens"] == 4096
+    state = json.loads(conn.execute("SELECT new_state FROM decision WHERE id = ?",
+                                    (summary["done"][0]["decision"],)).fetchone()[0])
+    assert [p["retried"] for p in state["pages"]] == [True, False]
+    assert state["retry_prompt"] == transcribe.RETRY_PROMPT
+    assert (transcribe.work_dir("vscan") / "page-001.first.txt").read_text() == PAGE1   # the retry's copy is kept
+
+
+def test_a_page_cut_off_before_the_doubled_cap_is_copied_again_with_the_retry_lines_only(setup):
+    conn, depot, data = setup
+    folder = transcribe.work_dir("vscan")
+    folder.mkdir(parents=True)
+    out = folder / "page-001.first.txt"                                 # as a page copied on 5 Dec was left
+    out.write_text("AIDS" + " " * 5000)
+    out.with_suffix(".json").write_text(json.dumps({"model": "vision-a:31b", "done_reason": "length",
+                                                    "retry": {"prompt": "transcribe-retry-v1"}}))   # no cap: 4096
+    client = FakeClient(copies())
+    summary = transcribe.run(conn, depot, client, FIRST, SECOND, log=lambda _: None)
+    page1 = [c for c in client.calls if c[:2] == ("vision-a:31b", 1)]
+    assert len(page1) == 1 and "retry" in page1[0]
+    assert transcribe.page_meta(out)["retry"]["because"] == "cut off at the output cap"
+    assert not summary["held"] and out.read_text() == PAGE1
 
 
 def test_one_scan_per_source_the_newest(setup):

@@ -56,6 +56,10 @@ from .ollama import OllamaError, image_message, server_version
 from .urls import short_hash
 
 PROMPT = "transcribe-v2"
+RETRY_PROMPT = "transcribe-retry-v1"   # added when a copy was cut off at the output cap: the model looped (5 Dec)
+RETRY_CAP = 2                          # a retry may write this many times the output cap (a page that is simply long)
+FALLBACK_RULE = "transcribe-fallback/v1"   # Sérgio, 5 Dec: "Yes, use Qwen's page"
+FALLBACK_BACKING = 0.9                 # share of the second copy's words that Tesseract read too
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
 FIRST_ROLE, SECOND_ROLE = "transcription", "transcription_second"
 JOB = "transcribe"
@@ -383,6 +387,24 @@ def compare(first: str, second: str, tesseract: list[str] | None) -> dict:
             "tesseract_words": len(tesseract) if tesseract is not None else None, "places": places}
 
 
+def tesseract_backing(copy: str, tesseract: list[str]) -> float:
+    """The share of a copy's words that Tesseract read too (each word as often as Tesseract read it)."""
+    own, tess = Counter(words(copy)), Counter(tesseract)
+    return sum(min(n, tess[w]) for w, n in own.items()) / max(1, sum(own.values()))
+
+
+def take_second(first_meta: dict, second_meta: dict, second: str, tesseract: list[str]) -> float | None:
+    """Rule transcribe-fallback/v1: the page is taken from the second copy when the first is still cut off after
+    its retry, the second is whole, and Tesseract (with 20 words or more on the page) read 90% of the second's
+    words. Returns the backing when the rule applies, else None."""
+    if first_meta.get("done_reason") != "length" or second_meta.get("done_reason") == "length":
+        return None
+    if len(tesseract) < EMPTY_BUT_TESSERACT or not words(second):
+        return None
+    backing = tesseract_backing(second, tesseract)
+    return round(backing, 3) if backing >= FALLBACK_BACKING else None
+
+
 def needs_review(counts: dict, *, truncated: bool = False) -> str | None:
     """Why a page holds its copy for review, or None."""
     if truncated:
@@ -441,37 +463,85 @@ def prepare_pages(depot: Depot, version, folder: Path) -> list[Page]:
     return pages
 
 
+def page_meta(copy: Path) -> dict:
+    """What was recorded about one page's copy (beside it, as JSON); empty when nothing was."""
+    meta = copy.with_suffix(".json")
+    return json.loads(meta.read_text(encoding="utf-8")) if meta.exists() else {}
+
+
+def _cap(role) -> int:
+    return int(role.extra.get("num_predict", 4096))
+
+
+def _copy_once(client, role, text: str, page: Page, keep_alive, *, cap: int | None = None) -> tuple[object | None, str | None]:
+    """One page, one prompt; a failed call is tried once more. Returns (result, None) or (None, error)."""
+    extra, error = role.extra, None
+    for _attempt in (1, 2):
+        try:
+            return client.chat_text(role.model, [image_message(text, [page.image.read_bytes()])],
+                                    temperature=role.temperature, num_predict=cap or _cap(role),
+                                    num_ctx=extra.get("num_ctx"), think=False, keep_alive=keep_alive), None
+        except OllamaError as exc:
+            error = str(exc)
+    return None, error
+
+
 def copy_pages(client, role, prompt_text: str, jobs: list[tuple[str, Page]], suffix: str, *,
                log: Callable[[str], None] = print) -> dict:
     """One model copies every page not copied yet (``page-NNN.<suffix>.txt`` beside the image); a failed page is
-    tried once more. The model stays loaded between pages and is unloaded after the last."""
-    extra = role.extra
-    todo = [(vid, p) for vid, p in jobs if not p.image.with_name(f"page-{p.number:03d}.{suffix}.txt").exists()]
-    stats = {"pages": len(todo), "seconds": 0.0, "failed": [], "truncated": []}
-    for number, (vid, page) in enumerate(todo, 1):
-        message = image_message(prompt_text, [page.image.read_bytes()])
-        error = None
-        for _attempt in (1, 2):
-            try:
-                result = client.chat_text(role.model, [message], temperature=role.temperature,
-                                          num_predict=int(extra.get("num_predict", 4096)), num_ctx=extra.get("num_ctx"),
-                                          think=False, keep_alive=0 if number == len(todo) else extra.get("keep_alive", "10m"))
-                break
-            except OllamaError as exc:
-                error = str(exc)
-        else:
+    tried once more. The model stays loaded between pages and is unloaded after the last.
+
+    A copy cut off at the output cap is a loop: the model wrote spaces to place a word at the margin, or
+    repeated a sentence, until the cap (5 Dec: 43 of 704 pages, every one a loop). It is copied once more with
+    the retry lines (``RETRY_PROMPT``) added to the prompt and ``RETRY_CAP`` times the output cap (a page can
+    also be simply long), and the meta records the retry. A page cut off before retries existed, or retried with
+    a lower cap, is copied again that way only. Still cut off, it goes to review, unless rule
+    transcribe-fallback/v1 takes the second copy's page (``take_second``)."""
+    retry_cap = RETRY_CAP * _cap(role)
+    retry_text = prompt_text.rstrip() + "\n\n" + load_prompt(RETRY_PROMPT).strip()
+    todo = []
+    for vid, p in jobs:
+        out = p.image.with_name(f"page-{p.number:03d}.{suffix}.txt")
+        earlier = page_meta(out) if out.exists() else None
+        if earlier is None or (earlier.get("done_reason") == "length"
+                               and (earlier.get("retry") or {}).get("num_predict", 0) < retry_cap):
+            todo.append((vid, p, earlier))
+    stats = {"pages": len(todo), "seconds": 0.0, "failed": [], "truncated": [], "retried": []}
+    for number, (vid, page, earlier) in enumerate(todo, 1):
+        keep_alive = 0 if number == len(todo) else role.extra.get("keep_alive", "10m")
+        out = page.image.with_name(f"page-{page.number:03d}.{suffix}.txt")
+        cut = earlier                          # the cut-off copy a retry replaces
+        result, error, note = None, None, ""
+        if earlier is None:
+            result, error = _copy_once(client, role, prompt_text, page, keep_alive)
+            if result is not None:
+                stats["seconds"] += result.seconds
+                if result.truncated:
+                    cut = {"seconds": round(result.seconds, 2), "output_tokens": result.output_tokens}
+                    note = f"{result.seconds:.1f} s, cut off; "
+        if cut is not None:
+            retried, error = _copy_once(client, role, retry_text, page, keep_alive, cap=retry_cap)
+            if retried is not None:
+                stats["seconds"] += retried.seconds
+                stats["retried"].append({"version_id": vid, "page": page.number, "done_reason": retried.done_reason})
+                result, note = retried, note + "retried: "
+            elif result is None:               # a cached cut-off copy and a failed retry: left for the next run
+                log(f"  [{number}/{len(todo)}] retry FAILED {vid} page {page.number}: {error}")
+                continue
+        if result is None:
             stats["failed"].append({"version_id": vid, "page": page.number, "error": error})
             log(f"  [{number}/{len(todo)}] FAILED {vid} page {page.number}: {error}")
             continue
-        out = page.image.with_name(f"page-{page.number:03d}.{suffix}.txt")
         out.write_text(result.text, encoding="utf-8")
         meta = {"model": result.model, "seconds": round(result.seconds, 2), "output_tokens": result.output_tokens,
                 "image_and_prompt_tokens": result.prompt_tokens, "done_reason": result.done_reason}
+        if note.endswith("retried: "):
+            meta["retry"] = {"prompt": RETRY_PROMPT, "because": "cut off at the output cap", "num_predict": retry_cap,
+                             "cut_seconds": cut.get("seconds"), "cut_output_tokens": cut.get("output_tokens")}
         out.with_suffix(".json").write_text(json.dumps(meta), encoding="utf-8")
-        stats["seconds"] += result.seconds
         if result.truncated:
             stats["truncated"].append({"version_id": vid, "page": page.number})
-        log(f"  [{number}/{len(todo)}] {vid} page {page.number}: {result.seconds:.1f} s, {result.done_reason}")
+        log(f"  [{number}/{len(todo)}] {vid} page {page.number}: {note}{result.seconds:.1f} s, {result.done_reason}")
     return stats
 
 
@@ -610,6 +680,7 @@ def run(conn: sqlite3.Connection, depot: Depot, client, first_role, second_role,
             continue
         (summary["held"] if result["held"] else summary["done"]).append(result)
         log(f"{v['source_id']}: {result['version_id']} ({result['pages']} pages"
+            + (f"; second copy: pages {', '.join(map(str, result['from_second']))}" if result["from_second"] else "")
             + (f"; held for review: pages {', '.join(map(str, result['review_pages']))}" if result["held"] else "") + ")")
     with conn:
         conn.execute("UPDATE run SET outcome = 'succeeded', finished_at = ?, seconds = ?, error = ? WHERE id = ?",
@@ -627,15 +698,22 @@ def _finish_version(conn, depot: Depot, scan, pages: list[Page], *, run_id: str,
     seconds = [p.image.with_name(f"page-{p.number:03d}.second.txt").read_text(encoding="utf-8") for p in pages]
     language = _language_for("\n".join(firsts))
     tsvs, rows = [], []
-    for page, a, b in zip(pages, firsts, seconds):
+    for i, (page, a, b) in enumerate(zip(pages, firsts, seconds)):
         tsv = tesseract_tsv(page.image, language)
         tsvs.append(tsv)
-        counts = compare(a, b, [w["norm"] for w in tsv_words(tsv) if w["norm"]])
-        meta = page.image.with_name(f"page-{page.number:03d}.first.json")
-        cut = meta.exists() and json.loads(meta.read_text()).get("done_reason") == "length"
-        why = needs_review(counts, truncated=cut)
+        tess_words = [w["norm"] for w in tsv_words(tsv) if w["norm"]]
+        counts = compare(a, b, tess_words)
+        meta = page_meta(page.image.with_name(f"page-{page.number:03d}.first.txt"))
+        second_meta = page_meta(page.image.with_name(f"page-{page.number:03d}.second.txt"))
+        backing = take_second(meta, second_meta, b, tess_words)
+        if backing is not None:              # the first copy still loops: the page is the second copy's
+            firsts[i] = a = b
+        why = None if backing is not None else needs_review(counts, truncated=meta.get("done_reason") == "length")
         rows.append({"page": page.number, **{k: v for k, v in counts.items() if k != "places"},
+                     "retried": "retry" in meta, "second_retried": "retry" in second_meta,
+                     "from_second": backing is not None, "second_backing": backing,
                      "review": why, "places": counts["places"], "text": a.strip()})
+    from_second = [r["page"] for r in rows if r["from_second"]]
     review_pages = [r["page"] for r in rows if r["review"]]
     flags = [VISION, f"vision_of_{scan['id']}"] + ([HELD] if review_pages else [])
     second_blob = depot.put("\n\f\n".join(s.strip() for s in seconds).encode("utf-8"), "txt")
@@ -645,13 +723,18 @@ def _finish_version(conn, depot: Depot, scan, pages: list[Page], *, run_id: str,
             conn, actor_kind="model", actor_id=first_role.model, run_id=run_id, action="propose",
             target_table="source_version", target_id=version_id,
             reason=f"Vision copy of {scan['id']}, page by page (prompt {prompt}); compared with a second copy"
+                   + (f"; pages {', '.join(map(str, from_second))} taken from the second copy ({FALLBACK_RULE}:"
+                      f" the first was cut off after its retry; Tesseract backs the second)" if from_second else "")
                    + (f"; held for review: pages {', '.join(map(str, review_pages))}" if review_pages else ""),
             new_state={"job": JOB, "scan": scan["id"], "model": first_role.model, "second_model": second_role.model,
-                       "prompt": prompt, "ollama_version": server, "language": language,
+                       "prompt": prompt, "retry_prompt": RETRY_PROMPT, "ollama_version": server, "language": language,
+                       "second_copy_pages": from_second, "fallback_rule": FALLBACK_RULE if from_second else None,
                        "second_copy": second_blob.relative_path, "boxes": str(boxes_dir(version_id).relative_to(paths.data_dir())),
                        "pages": [{k: r[k] for k in ("page", "words", "second_words", "differ", "first_backed",
                                                      "second_backed", "tesseract_words", "accent_differences",
-                                                     "accent_examples", "review")} for r in rows]})
+                                                     "accent_examples", "retried", "second_retried", "from_second",
+                                                     "second_backing", "review")}
+                                 for r in rows]})
         superseded = [] if review_pages else supersede_others(conn, version_id, scan, actor_kind="model",
                                                               actor_id=first_role.model, run_id=run_id)
     folder = boxes_dir(version_id)
@@ -669,6 +752,7 @@ def _finish_version(conn, depot: Depot, scan, pages: list[Page], *, run_id: str,
     return {"source_id": scan["source_id"], "scan": scan["id"], "version_id": version_id, "decision": decision["id"],
             "pages": len(pages), "held": bool(review_pages), "review_pages": review_pages,
             "packet": str(packet) if packet else None, "superseded": superseded, "language": language,
+            "from_second": from_second,
             "differ": sum(r["differ"] for r in rows), "words": sum(r["words"] for r in rows)}
 
 

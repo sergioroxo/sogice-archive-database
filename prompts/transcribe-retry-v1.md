@@ -1,0 +1,1 @@
+Write each line once, as it is printed: never repeat a sentence, a line or a word that is printed once. Never use spaces to place text on a line: a page number, date or heading at the right margin is written on a line of its own.

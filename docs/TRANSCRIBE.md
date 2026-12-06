@@ -110,7 +110,18 @@ For each chosen version (a scan PDF or an image file):
    - its copies differ in 10 words or more;
    - or in 3 words or more that are at least 5% of the page;
    - or the first copy is empty while Tesseract read 20 words or more;
-   - or the copy was cut off at the output cap.
+   - or the copy was cut off at the output cap, even after one more try
+     (below, "Loops"), unless the second copy can stand in for that page.
+
+   **The second copy's page (rule `transcribe-fallback/v1`, Sérgio, 5 Dec:
+   "Yes, use Qwen's page").** When the first copy of a page is still cut off
+   after its retry, the second copy is whole, and Tesseract (reading 20
+   words or more on the page) read at least 90% of the second copy's words,
+   the stored page is the second copy's. The decision lists those pages
+   (`second_copy_pages`, and `from_second` with the Tesseract share,
+   `second_backing`, for each page) and its reason names the rule; undoing
+   the copy undoes them with it. Otherwise the page goes to review as
+   before.
 
    If any page goes to review, the whole copy is held (flag
    `vision_review`). The reader skips a held copy, and the scan's own text
@@ -261,3 +272,71 @@ two posters with poor OCR copies, the advert, the Smithsonian typescript
 
 After a run, the new copies also need matching, reading, stance and
 tagging.
+
+**The live run, stopped (5 December, Sérgio: "maybe we should stop it, fix
+the errors").** It ran from 11:53 to 17:19 and made the 31B's copies of
+704 of the 1,682 pages; nothing had been stored yet (a copy is stored once
+both models have copied its pages). The copies are kept in
+`data/transcribe/work/` and a resumed run reuses them.
+
+- 631 pages were copied well and 30 were blank (Tesseract reads at most
+  2 words on any of them: the backs of pages).
+- **Loops.** 43 pages (6%) were cut off at the output cap of 4,096
+  tokens, and every one was a loop, not a long page. On 39 the model wrote
+  the first heading and then spaces until the cap, apparently placing a
+  page number at the right margin (34 of them in the Exodus hotline manual,
+  `src_5605d83bda4761fb`, a clean typed page). On 4 it repeated one
+  sentence until the cap. Each loop took about 68 s instead of 20.
+- **The fix.** A page cut off at the cap is copied once more with two
+  lines added to the prompt (`prompts/transcribe-retry-v1.md`: write each
+  line once; never use spaces to place text, a page number or heading at
+  the right margin goes on its own line), and twice the output cap (8,192
+  tokens; added after the small run, for pages that are simply long). The
+  page's meta records the
+  retry, and the decision records `retried` for each page and
+  `retry_prompt`. A page cut off before retries existed is copied again
+  with the added lines only. Still cut off, it goes to review as before.
+  Tried by hand first: the space loops all came out whole (5 of 5, about
+  21 s a page), the sentence loops in 2 of 4. A repeat penalty did not
+  help.
+- **Memory.** The context was 32,768 tokens, and Ollama held the 31B at
+  52.6 GB (about 50 GB in Activity Monitor). A page needs at most 5,709
+  tokens (image and prompt 1,618, the copy up to the cap), so the context
+  is now 16,384: the same model then held 21.1 GB.
+- **A small run first** (Sérgio: "maybe we need to do small run to fix
+  mistakes first"): the seven scans with a cut-off page, 117 pages, both
+  models, on the live database (`data/reports/transcribe-small-run-2026-12-05.log`).
+
+  Result (17:35–18:2x, `data/reports/transcribe-20261205-173527.json`):
+  - Of the 43 cut-off pages, 35 came out whole on the retry (81%); 8 still
+    looped. Qwen cut off one page of 117, a single page of about 3,400
+    words, which is longer than the cap (the 31B's copy of it also ran to
+    the cap); its retry was cut off again.
+  - All 7 copies were stored and held. Five are held only for the loops
+    (in the Exodus manual: pages 9, 10, 58, 60 and 61, each a "(continued)"
+    page with a page number at the right margin; Qwen's copies of all five
+    are whole and Tesseract backs nearly every word). Two are held for
+    ordinary differences (7 to 16 words a page), and the Czech one for
+    differences of about 10% on each page.
+  - Apart from those five pages, the manual's two copies differ in 9 words
+    over 56 pages. The index line Sérgio asked about is in the vision copy:
+    "4/ Friend of Homosexual WITNESS 51".
+  - A held copy can only be kept or withdrawn whole, so the loops kept the
+    manual on its old OCR text. Sérgio answered the proposal "Yes, use
+    Qwen's page": rule `transcribe-fallback/v1` (above), and a retry now
+    doubles the output cap. The four copies held only for loops were undone
+    and made again (`data/reports/transcribe-redo-2026-12-05.log`); the
+    three held for ordinary differences stay in review.
+
+  Redo (18:2x–19:00, `data/reports/transcribe-20261205-185756.json`): the
+  Exodus manual is stored whole and read from now on, with pages 9, 10, 58,
+  60 and 61 from Qwen's copy (Tesseract backs 94–99% of their words; the
+  31B still looped on them at 8,192 tokens). So are the AC1428-B006-F003
+  scan (page 6 from Qwen) and the one-page report of about 3,400 words
+  (Qwen's retry finished it at the doubled cap; Tesseract backs 92%). On
+  "New Perspectives on Homosexuality" the 31B's retry came out whole, and
+  the page is held for 14 differing words, as any page would be.
+
+**The live run, resumed (5 December, 19:0x):** the other 73 scans, 1,565
+pages, reusing the 31B's 587 copies already made
+(`data/reports/transcribe-run-2026-12-05b.log`).
