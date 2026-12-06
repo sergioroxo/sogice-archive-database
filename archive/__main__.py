@@ -23,6 +23,7 @@
                                    # prepare takes --sources-file, --source, --testset and --limit too
     python -m archive speakers SOURCE [--set "Name=role" …] [--note TEXT]   # who speaks in a recording
     python -m archive serve [--port 8766] [--db PATH] [--folder data/review] [--origin URL …]
+                            [--training-page INDEX_HTML --training-sheet SHEET]
                                    # the researcher interface on 127.0.0.1 (S7; archive/server.py)
     python -m archive queue-add URL … [--file F] [--origin NAME]        # add pages to the source queue
     python -m archive fingerprints [--again] [--source ID …] [--queue-sites [--skip-site S …]]
@@ -1003,8 +1004,15 @@ def cmd_serve(args: argparse.Namespace) -> int:
         primary = load_models_config().model_for("reading")
     except Exception:
         primary = None
+    if bool(args.training_page) != bool(args.training_sheet):
+        print("--training-page and --training-sheet go together", file=sys.stderr)
+        return 2
+    training = None
+    if args.training_page:
+        from .training_view import TrainingView
+        training = TrainingView(index=Path(args.training_page), sheet=Path(args.training_sheet))
     server.serve(server.App(db_path=args.db, folder=args.folder or paths.data_dir() / "review", port=args.port,
-                            origins=origins, primary_model=primary))
+                            origins=origins, primary_model=primary, training=training))
     return 0
 
 
@@ -1406,6 +1414,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--port", type=int, default=8766)
     p.add_argument("--origin", action="append", metavar="URL",
                    help="another address the pages are opened at, e.g. the Tailscale one; saves from it are accepted")
+    p.add_argument("--training-page", metavar="INDEX_HTML",
+                   help="the training-data review page (D35), served at /training-data/; corpora in sites.json beside it")
+    p.add_argument("--training-sheet", metavar="SHEET", help="its review sheet, where the ticks are saved")
     p.set_defaults(func=cmd_serve)
 
     p = sub.add_parser("queue-add", help="add pages (live URLs or Wayback captures) to the source queue")

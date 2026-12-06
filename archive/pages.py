@@ -69,9 +69,11 @@ NAV = (("overview", "/", "Overview"), ("week", "/week", "Weekly sample"), ("pack
        ("decisions", "/decisions", "Your decisions"))
 
 
-def layout(title: str, body: str, *, nav: str = "", db_label: str = "", live: bool = True, wide: bool = False) -> str:
+def layout(title: str, body: str, *, nav: str = "", db_label: str = "", live: bool = True, wide: bool = False,
+           training: bool = False) -> str:
+    items = NAV + ((("training", "/training-data/compare", "Training data"),) if training else ())
     links = "".join(f'<a href="{href}"{CURRENT if key == nav else ""}>{e(label)}</a>'
-                    for key, href, label in NAV)
+                    for key, href, label in items)
     badge = "" if live else f'<span class="db-badge" title="Not the live database">{e(db_label)}</span>'
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -472,7 +474,24 @@ def answered_block(conn: sqlite3.Connection, answer: dict, *, record_links: list
 
 # --------------------------------------------------------------------------- overview
 
-def overview(conn: sqlite3.Connection, folder: Folder) -> str:
+def training_panel(summary: dict | None) -> str:
+    """The training-data review pages (D35): one row per corpus, with its entries and ticks."""
+    if not summary:
+        return ""
+    rows = []
+    for p in summary["pages"]:
+        items = f"{p['items']:,} entries" if isinstance(p.get("items"), int) else "entries"
+        status = "read only" if p.get("ticks") is False else (
+            f"{p['ticked']} ticked" if p.get("ticked") is not None else "open →")
+        rows.append(f'<a class="row-link" href="{e(p["url"])}"><span class="row-title">{e(p["title"])}</span>'
+                    f'<span class="row-meta">{e(items)} found in its training data</span>'
+                    f'<span class="row-status">{e(status)}</span></a>')
+    return (f'<section class="panel"><h2>Training data</h2><p class="muted">What the open models were trained on '
+            f'that touches the topic; tick what is worth preserving (D35). '
+            f'<a href="/training-data/compare">Compare the sources →</a></p>{"".join(rows)}</section>')
+
+
+def overview(conn: sqlite3.Connection, folder: Folder, training: dict | None = None) -> str:
     weeks = folder.weeks()
     rows = []
     for key in weeks:
@@ -498,6 +517,7 @@ Every answer is a decision in your name and can be undone.</p></section>
 <span class="row-meta">packets the reviewers could not settle · {len(packets) - len(open_packets)} answered</span>
 <span class="row-status">open the list →</span></a></section>
 </div>
+{training_panel(training)}
 <section class="panel"><h2>Your last decisions</h2>{recent}</section>"""
 
 

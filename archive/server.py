@@ -21,6 +21,9 @@ POST /api/answer             {"what": "week"|"packet", "week", "n" | "issue", "v
 POST /api/clear              {"key"}: undo an answer
 POST /api/undo               {"decision", "reason"}: undo one decision
 POST /api/rule               {"table", "id", "action": confirm|reject|dispute, "reason"}
+GET|POST /training-data/…    the training-data review pages and their ticks (``archive/training_view.py``;
+                             with ``--training-page`` and ``--training-sheet``)
+GET  /training-data/compare  the sources side by side: their sheets, concept counts and sites, each or together
 """
 from __future__ import annotations
 
@@ -35,11 +38,14 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from . import db, pages, paths, researcher
+from .training_view import KINDS, PAGE_CSP, PREFIX as TRAINING, TOPS, VIEWS, TrainingView, compare_html, read_ticks, \
+    write_ticks
 
 DEFAULT_PORT = 8766
 STATIC = Path(__file__).with_name("static")
 STATIC_TYPES = {".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml"}
 MAX_BODY = 200_000
+MAX_TICKS_BODY = 2_000_000             # a training-data page saves every tick at once
 SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self';"
                                " base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -56,6 +62,7 @@ class App:
     port: int = DEFAULT_PORT
     origins: tuple = ()
     primary_model: str | None = None
+    training: TrainingView | None = None
     allowed: set = field(default_factory=set)
     hosts: set = field(default_factory=set)
 
@@ -71,7 +78,8 @@ class App:
         return conn
 
     def layout(self, title: str, body: str, **kw) -> str:
-        return pages.layout(title, body, db_label=self.db_label, live=self.live, **kw)
+        return pages.layout(title, body, db_label=self.db_label, live=self.live, training=self.training is not None,
+                            **kw)
 
 
 class ClientError(Exception):
@@ -179,14 +187,15 @@ class Handler(BaseHTTPRequestHandler):
     def host_ok(self) -> bool:
         return (self.headers.get("Host") or "").lower() in self.app.hosts
 
-    def send(self, code: int, body, ctype: str = "text/html; charset=utf-8", cache: str = "no-store") -> None:
+    def send(self, code: int, body, ctype: str = "text/html; charset=utf-8", cache: str = "no-store",
+             csp: str | None = None) -> None:
         data = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body)).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", cache)
         for k, v in SECURITY_HEADERS.items():
-            self.send_header(k, v)
+            self.send_header(k, csp if csp and k == "Content-Security-Policy" else v)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(data)
@@ -217,11 +226,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.static(path[len("/static/"):])
         if path == "/favicon.ico":
             return self.static("favicon.svg")
+        if self.app.training and (hit := self.app.training.route(path)):
+            return self.training_get(path, *hit, query=query)
         conn = self.app.connect()
         try:
             folder = pages.Folder(self.app.folder)
             if path == "/":
-                return self.html("Overview", pages.overview(conn, folder), nav="overview")
+                training = self.app.training.summary() if self.app.training else None
+                return self.html("Overview", pages.overview(conn, folder, training=training), nav="overview")
             if path in ("/week", "/week/"):
                 weeks = folder.weeks()
                 if not weeks:
@@ -258,6 +270,38 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             conn.close()
 
+    def training_get(self, path: str, kind: str, page: dict | None, query: dict | None = None) -> None:
+        if kind == "menu":
+            return self.send_json(200, self.app.training.menu())
+        if kind == "compare":
+            return self.training_compare(query or {})
+        if kind == "slash":
+            return self.redirect(path + "/")
+        if page is None:
+            return self.send_json(404, {"error": "not found"})
+        try:
+            if kind == "ticks":
+                return self.send_json(200, {"urls": read_ticks(Path(page["sheet"])) if page.get("ticks", True) else []})
+            return self.send(200, self.app.training.html(page), csp=PAGE_CSP)
+        except OSError as exc:
+            return self.send_json(503, {"error": f"the page is not there ({exc.__class__.__name__})"})
+
+    def training_compare(self, query: dict) -> None:
+        """The sources side by side; the form sends f=1, so no source ticked is not a first visit."""
+        def one(name, allowed, default):
+            value = (query.get(name) or [default])[0]
+            return value if value in allowed else default
+        view, kind = one("view", VIEWS, "together"), one("kind", KINDS, "all")
+        top = int(one("top", {str(t) for t in TOPS}, str(TOPS[0])))
+        try:
+            data = self.app.training.compare(query.get("s", []), top=top, kind=kind, none_means_all=not query.get("f"))
+            return self.html("Training data", compare_html(data, view=view, top=top, kind=kind), nav="training",
+                             wide=True)
+        except Exception:
+            traceback.print_exc()
+            self.send(500, self.app.layout("Error", '<section class="empty"><h1>Something went wrong</h1>'
+                                           '<p>The error is in the server log.</p></section>'))
+
     def redirect(self, location: str) -> None:
         self.send_response(303)
         self.send_header("Location", location)
@@ -276,15 +320,27 @@ class Handler(BaseHTTPRequestHandler):
         if not self.host_ok() or self.headers.get("Origin") not in self.app.allowed or \
                 not (self.headers.get("Content-Type") or "").startswith("application/json"):
             return self.send_json(403, {"error": "refused"})
+        training = self.app.training.route(self.path) if self.app.training else None
         try:
             n = int(self.headers.get("Content-Length") or 0)
-            if n > MAX_BODY:
+            if n > (MAX_TICKS_BODY if training else MAX_BODY):
                 return self.send_json(413, {"error": "too large"})
             body = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
             if not isinstance(body, dict):
                 raise ValueError
         except (ValueError, UnicodeDecodeError):
             return self.send_json(400, {"error": "bad request"})
+        if training:
+            kind, page = training
+            if kind != "ticks" or page is None:
+                return self.send_json(404, {"error": "not found"})
+            if not page.get("ticks", True):
+                return self.send_json(403, {"error": "read-only"})
+            urls = body.get("urls")
+            if not isinstance(urls, list):
+                return self.send_json(400, {"error": "bad request"})
+            wanted = {u for u in urls if isinstance(u, str) and re.match(r"https?://", u)}
+            return self.send_json(200, write_ticks(Path(page["sheet"]), wanted))
         conn = self.app.connect()
         try:
             if self.path == "/api/answer":
@@ -329,7 +385,9 @@ def serve(app: App) -> None:
     conn.close()
     httpd = make_server(app)
     print(f"researcher interface on http://127.0.0.1:{app.port}/ · database {app.db_path} · review folder {app.folder}"
-          f"\nsaves also accepted from: {', '.join(app.origins) or 'nowhere else'}", flush=True)
+          f"\nsaves also accepted from: {', '.join(app.origins) or 'nowhere else'}"
+          + (f"\ntraining-data pages at {TRAINING}/: {app.training.index}, ticks into {app.training.sheet}"
+             if app.training else ""), flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

@@ -18,12 +18,67 @@ server (`archive/pages.py`) with one stylesheet and one small script
 .venv/bin/python -m archive serve --db COPY.db --folder data/scratch/review   # a copy, for trying things
 ```
 
-- It listens on 127.0.0.1 only. Port 8766 by default; 8765 is the OLMo
-  review page's and is refused.
+- It listens on 127.0.0.1 only. Port 8766 by default; 8765 was the OLMo
+  review page's own server (retired 5 Dec, below) and is refused.
 - `--db` (default `data/archive.db`) and `--folder` (default `data/review`,
   where the weekly-sample keys and the packets are).
 - A yellow label in the top bar names the database when it is not the live
   one.
+
+### Always running (since 5 Dec 2026)
+
+Sérgio asked for one hub with less running ("combine the pages to have less
+stuff always running"), so the interface runs as the LaunchAgent
+`org.sogice.researcher-app` (`~/Library/LaunchAgents/`; outside the repo).
+It starts at login, restarts if it stops, logs to
+`~/Library/Logs/sogice-researcher-app.log`, and serves the training-data
+review pages too (below). The pages, packets and sheets are read on every
+request, so new weeks, packets and published corpora need no restart; a
+changed `archive/` module does:
+
+```bash
+launchctl kickstart -k gui/$(id -u)/org.sogice.researcher-app      # restart after a code change
+launchctl bootout gui/$(id -u)/org.sogice.researcher-app           # stop
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.sogice.researcher-app.plist   # start
+```
+
+### The training-data pages (D35)
+
+`--training-page INDEX_HTML --training-sheet SHEET` serves the training-data
+review pages at `/training-data/` (`archive/training_view.py`), with a
+"Training data" link in the top bar and a panel on the overview: each
+corpus, its entries and how many he has ticked. The pages themselves are
+built outside the repository, because they carry snippets of the training
+corpora (`data/scratch/training-data-view/`, with `sites.json` listing the
+other corpora); ticks are saved into each page's review sheet as before,
+through the interface's host, origin and JSON checks. These pages keep their
+own inline script and style, so they get a policy that allows those; the
+interface's own pages keep the strict one.
+
+They replaced the review page's scratch server and its LaunchAgent
+(`org.sogice.review-page`, port 8765, set aside in
+`data/scratch/training-data-view-build/retired/`) and its Tailscale entry.
+
+**Comparing the sources** (6 Dec 2026; Sérgio: "so we can see the graph of
+each and all together and I can select the sources"). The top bar's
+"Training data" opens `/training-data/compare`, an interface page with the
+strict policy. He ticks the corpora to compare and chooses all together or
+each source, which kind of concept, and how many rows. It shows three things:
+
+- **The review sheets.** Per source: entries, addresses, new sites, pages
+  already held and ticks. "Together" counts each address once; documents
+  without an address can't be matched across corpora, so they are added up.
+- **How often each concept occurs.** The count is the occurrences of the
+  concept's specific labels, as on each page. All together stacks the
+  sources in one bar per concept, which adds the counts up; the corpora
+  overlap in part, so the page says so. Each source gives one graph per
+  corpus, each on its own scale.
+- **The sites with the most pages.**
+
+Everything is read from the data each built page carries, and kept until the
+page changes. The sources keep one colour each, in the menu's order (checked
+for colour-blind separation in light and dark). Hovering or focusing a bar
+shows its numbers, and a table gives them all.
 
 ### From his other devices (Tailscale)
 

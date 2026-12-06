@@ -266,6 +266,12 @@
     if (el && el.matches("article.item") && el !== current) setCurrent(el);
   });
 
+  // ------------------------------------------------------------ charts (the training-data comparison)
+  // The page sets no inline style (the policy forbids it); the bars get their widths here.
+  document.documentElement.classList.add("js");
+  $$("[data-w]").forEach((el) => { el.style.width = el.dataset.w + "%"; });
+  $$("form[data-autosubmit]").forEach((form) => form.addEventListener("change", () => form.requestSubmit()));
+
   // ------------------------------------------------------------ start
   const fromHash = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
   const start = (fromHash && fromHash.matches("article.item") && fromHash)
