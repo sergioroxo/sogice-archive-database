@@ -389,6 +389,25 @@ the step took 3 seconds, a second run did nothing, undo put the rows back, and
 the decision chain verified. `match` recounts the evidence states on its next
 run.
 
+**Run on the live database, 3 December** (Sérgio's yes of 2 December, "after
+wave 1"; wave 1 ended at 15:39 that day). The merge landed on the working
+branch, the tests passed, a copy of the database was kept
+(`data/scratch/twins-2026-12-03/before.db`), and the step ran after a dry run:
+4 `merge` decisions under `rule:registry-twins/v1`; a second dry run found
+nothing; the decision chain verified; `match` ran after it (gate passed).
+The demo set's reading of 1 December added two usages to the EHRC twin:
+
+| Name | Usages | Relations | Claims |
+|---|---:|---:|---:|
+| U.S. Department of Health and Human Services | 11 | 9 | 0 |
+| Equality and Human Rights Commission | 10 | 3 | 0 |
+| Pan American Health Organization | 23 | 12 | 4 |
+| Bundesstiftung Magnus Hirschfeld | 3 | 2 | 0 |
+| **4 twins** | **47** | **26** | **4** |
+
+Held: the same 11 records, now 116 usages (ECHR 20, the European Convention
+on Human Rights as a law 28, NARTH Institute 4; the rest as above).
+
 Open: whether the variant-only names may attach too. An alternative or
 former name the registry lists is close to exact; an abbreviation is not
 (see `docs/ACRONYMS.md`), and neither is a name held for context.

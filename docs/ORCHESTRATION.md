@@ -1341,11 +1341,18 @@ lists, attaches his PDFs, confirms or rejects AI decisions. Every action
 is a recorded researcher decision and can be undone. No throwaway
 CLI-only flows.
 
-**State.** Not built. What exists to build on: `record_decision` with
-`actor_kind = 'researcher'`, `review.undo`, `review._set` (the allowed
-columns per table), packets as Markdown, JSON review lists.
+**State.** Steps 1 and 2 (a) and (b) built and merged 5 Dec (Sérgio:
+"Yes, set it up"; `docs/INTERFACE.md`): the actions in
+`archive/researcher.py`, each a recorded, undoable researcher decision,
+and `python -m archive serve` on 127.0.0.1:8766 with the weekly sample,
+the packets for him and the record pages. It runs on the live database
+and is reached from his devices through its own `tailscale serve` entry
+on port 8766; saves from other origins and hosts are refused. Week 2 of
+the weekly sample was drawn for it the same day (34 items: no
+definitions were left to draw). Left: screens (c)–(e), and the gate (he
+answers week 2 in it without the terminal).
 
-**Needs.** D14 (the stack). No Mac Studio beyond hosting it.
+**Needs.** D14 (the stack: a polished web app, revised 5 Dec). No Mac Studio beyond hosting it.
 
 **Steps.**
 
@@ -1384,8 +1391,11 @@ undo restores the previous state (tested).
 **Estimate.** Sessions 15 h for (a) and (b), 10 h for the rest. Sérgio
 2 h of use and comments.
 
-**Risks.** It grows into a product. Keep it local, single user, no
-login, no JavaScript framework. Writes while a model job runs: SQLite
+**Risks.** It grows into a product. Keep it single user, no login, no
+JavaScript framework and no build step; quality comes from the design,
+not from more machinery (D14, 5 Dec). Reached over Tailscale like the
+review page: add its own `tailscale serve` entry, never reset his
+others. Writes while a model job runs: SQLite
 handles one writer at a time; keep `busy_timeout`, keep transactions
 short.
 
@@ -1396,7 +1406,7 @@ short.
 > `edit`, `undo_decision`, each one transaction that changes the record
 > and appends a `decision` with `actor_kind='researcher'`,
 > `previous_state` and `new_state` (reuse `review._set` and
-> `db.record_decision`). Step 2: `python -m archive serve --port 8765`:
+> `db.record_decision`). Step 2: `python -m archive serve` (port 8766; 8765 is the review page's):
 > `http.server` on 127.0.0.1 only, server-rendered HTML, screen (a) of S7
 > first. Constraints: standard library only; no data leaves the machine;
 > nothing under `data/` committed; a reviewer's ruling is never shown as
@@ -2292,7 +2302,7 @@ Ordered by what they block. "Rec." is this session's recommendation.
 | D11 | Clean-up of `data/scratch` (21 GB) | Keep all; keep the three copies S5 needs and the newest reading trial | Keep those, delete the rest after a list he approves. **Answered 26 Nov (Sérgio):** all 47 old trial copies deleted (135 files, 20.7 GB; a copy another session was using kept), with three Ollama trial models (Qwen 3.6 35B and 27B MLX, qwen3-coder; 60 GB). Backups untouched. Free space 35 GB before, 108 GB after; list in `data/reports/space-cleanup-2026-11-26.md` | Disk |
 | D12 | Public repository: the April glossary's context quotes, the Sanity seed and registry entries naming people, the quarantined wiki copy | Keep; trim; move to `data/` | Move the quarantined file and the context quotes out of the public repository; keep names of public organisations and public figures | S15 |
 | D13 | His PDF collection | Copy to the Mac Studio, when | Before G1, so they are read with the rest | S1 |
-| D14 | Interface stack | (a) local page, Python standard library; (b) Datasette for reading plus a small write page; (c) a framework | **(a)** | S7 |
+| D14 | Interface stack | (a) local page, Python standard library; (b) Datasette for reading plus a small write page; (c) a framework | **(a)**, chosen 17 Nov. **Revised 5 Dec (Sérgio: "Polished web app")**: he wants more quality than a plain page, and no Streamlit; a Flutter app was weighed and not chosen (a second language and toolchain, and nothing needs a model on the device). So: the researcher's actions stay Python functions in `archive/researcher.py`, each a recorded researcher decision; the server stays the Python standard library; the pages are designed for quality: a consistent visual design, fast, keyboard shortcuts, plain HTML, CSS and a little JavaScript with no build step and no framework. It runs on the Mac Studio and is reached from his other devices over Tailscale, as the review page is, with saving refused from other origins and hosts | S7 |
 | D15 | Vectors | `sqlite-vec` in a separate file; plain blobs | **`sqlite-vec`, separate file** | S9 |
 | D16 | The one clip: which source, which rights | His choice | A source whose rights are clear (his own recording, or an institution's open licence) | S12 |
 | D17 | The scene: the visitor's path and what is never shown | One page from him | By 5 December, so the spike has a target | S13 |
