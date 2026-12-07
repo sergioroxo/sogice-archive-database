@@ -125,6 +125,25 @@ Still open:
 - tag-v6 (counter-sermons as ruled on 28 Nov): decide after the demo
   review shows how many the taggers miss.
 
+Answered 7 Dec in the decisions doc:
+- **P1, held transcriptions page by page: Accept.** On 6 Dec 9 of the 37
+  held English vision copies were withdrawn for wrong or missing words on
+  two or three pages each, which lost their good pages too (a 189-page
+  scan went back to a weak OCR copy). A review verdict may now take a held
+  page from the second copy or from Tesseract and keep the rest (rule
+  `transcribe-pages/v1`, `docs/TRANSCRIBE.md`). The 8 withdrawn copies
+  whose scan has no good text of its own are remade from the cached page
+  copies (no model) and reviewed page by page. Moberly 1985 stays on its
+  scan's own text, which is better. Result (7 Dec): 3 copies kept, with 6
+  pages taken from the second copy or Tesseract, and read again after the
+  6 Dec chain (`data/scratch/vision-read-2026-12-06/run3.sh`); 5 stay on
+  their earlier text, because a wrong page had no right copy (the 189-page
+  scan among them: two faint pages).
+- **G1–G6, the catalogue's genre and medium lists: Accept.** G7 (front
+  pages as "home or about page") and G8 (books and articles as "print
+  publication") he asked about; the catalogue session answers him in the
+  doc (`docs/CATALOGUE.md`, branch `claude/elegant-colden-071aa7`).
+
 **4. Parked, written down so it is not lost.** Non-English glossaries
 (62) and Portuguese and Spanish reading, after English; the UNHCR and IOM
 multilingual glossaries (to fetch); the unpreserved Oogachaga, .odt and

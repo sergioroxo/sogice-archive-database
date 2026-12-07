@@ -233,6 +233,10 @@ def cmd_transcribe(args: argparse.Namespace) -> int:
         # A Claude Code session works the queue as the review model (config); --reviewer names a researcher.
         result = transcribe.apply_review(conn, reviewer=args.reviewer or cfg.review_model or "reviewer",
                                          actor_kind="researcher" if args.reviewer else "model")
+        if result["new_versions"]:          # copies stored again with pages from another copy (transcribe-pages/v1)
+            indexer = TextIndexer(conn, Depot(paths.data_dir()))
+            result["indexed"] = dict(Counter(indexer.index(v).status for v in pending_versions(conn)
+                                             if v["id"] in set(result["new_versions"])))
         print(json.dumps(result, indent=2))
         return 0 if not result["problems"] else 1
     if not (args.sources_file or args.source):

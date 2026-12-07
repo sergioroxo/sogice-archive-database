@@ -60,6 +60,8 @@ RETRY_PROMPT = "transcribe-retry-v1"   # added when a copy was cut off at the ou
 RETRY_CAP = 2                          # a retry may write this many times the output cap (a page that is simply long)
 FALLBACK_RULE = "transcribe-fallback/v1"   # Sérgio, 5 Dec: "Yes, use Qwen's page"
 FALLBACK_BACKING = 0.9                 # share of the second copy's words that Tesseract read too
+PAGE_RULE = "transcribe-pages/v1"      # Sérgio, 7 Dec (P1): a reviewer may take a held page from the second copy
+PAGE_SOURCES = ("second", "tesseract")  # or from Tesseract, and keep the rest, instead of withdrawing the whole copy
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
 FIRST_ROLE, SECOND_ROLE = "transcription", "transcription_second"
 JOB = "transcribe"
@@ -163,6 +165,35 @@ def tsv_words(tsv: str) -> list[dict]:
         words.append({"text": text, "norm": norm(text), "conf": conf, "box": box,
                       "par": (row.get("block_num"), row.get("par_num")), "block": row.get("block_num")})
     return words
+
+
+def tsv_text(tsv: str) -> str:
+    """Tesseract's words as text, in Tesseract's order: a line per line it read, a blank line between paragraphs."""
+    out, words, line_key, par_key = [], [], None, None
+    for row in csv.DictReader(io.StringIO(tsv), delimiter="\t", quoting=csv.QUOTE_NONE):
+        text = (row.get("text") or "").strip()
+        if row.get("level") != "5" or not text:
+            continue
+        par = (row.get("block_num"), row.get("par_num"))
+        key = par + (row.get("line_num"),)
+        if key != line_key:
+            if words:
+                out.append(" ".join(words))
+                words = []
+            if par_key is not None and par != par_key:
+                out.append("")
+            line_key, par_key = key, par
+        words.append(text)
+    if words:
+        out.append(" ".join(words))
+    return "\n".join(out).strip()
+
+
+def split_pages(text: str) -> list[str]:
+    """A copy's pages. ``store_copy`` joins them with form feeds and ends the last with one; the second copy's
+    blob has no final one. Only that final form feed is dropped, so an empty last page stays a page."""
+    body = text[:-1] if text.endswith("\f") else text[:-2] if text.endswith("\f\n") else text
+    return [p.strip() for p in body.split("\f")]
 
 
 def page_signals(words: list[dict]) -> dict:
@@ -605,7 +636,11 @@ def _write_packet(conn, scan, version_id: str, pages: list[dict], images: dict[i
              "Write `data/review/transcription/verdicts/" + version_id + ".json`:",
              '`{"verdict": "keep" | "withdraw" | "needs_researcher", "reason": "…", "confidence": "high" | "low"}`.',
              "keep: the copy is read like any other text. withdraw: the copy is taken out (undone). A low confidence "
-             "or needs_researcher goes to Sérgio.", ""]
+             "or needs_researcher goes to Sérgio.",
+             'A keep may take single pages from the second copy or from Tesseract where the stored page is wrong '
+             'and that one is right (rule transcribe-pages/v1): add `"pages": {"12": "second", "40": "tesseract"}`. '
+             "The page is copied whole from that copy, never retyped. Withdraw only when a wrong page has no right "
+             "copy and its errors would misquote the source.", ""]
     for p in pages:
         image = images.get(p["page"])
         copy = root / "images" / f"{version_id}-p{p['page']:03d}{image.suffix if image else '.png'}"
@@ -620,6 +655,9 @@ def _write_packet(conn, scan, version_id: str, pages: list[dict], images: dict[i
         for place in p["places"][:60]:
             lines.append(f"| {place['first'] or '—'} | {place['second'] or '—'} | {place['tesseract'] or '—'} |")
         lines += ["", "Stored text of the page:", "", "```", p["text"][:6000], "```", ""]
+        if p.get("second_text") is not None:
+            lines += ["Second copy of the page (`\"second\"`):", "", "```", p["second_text"][:6000], "```", "",
+                      "Tesseract's page (`\"tesseract\"`):", "", "```", p.get("tesseract_text", "")[:6000], "```", ""]
     path = root / "open" / f"{version_id}.md"
     path.write_text("\n".join(lines), encoding="utf-8")
     return path
@@ -712,7 +750,8 @@ def _finish_version(conn, depot: Depot, scan, pages: list[Page], *, run_id: str,
         rows.append({"page": page.number, **{k: v for k, v in counts.items() if k != "places"},
                      "retried": "retry" in meta, "second_retried": "retry" in second_meta,
                      "from_second": backing is not None, "second_backing": backing,
-                     "review": why, "places": counts["places"], "text": a.strip()})
+                     "review": why, "places": counts["places"], "text": a.strip(), "second_text": b.strip(),
+                     "tesseract_text": tsv_text(tsv)})
     from_second = [r["page"] for r in rows if r["from_second"]]
     review_pages = [r["page"] for r in rows if r["review"]]
     flags = [VISION, f"vision_of_{scan['id']}"] + ([HELD] if review_pages else [])
@@ -826,10 +865,65 @@ def undo(conn: sqlite3.Connection, decision_id: str, *, reason: str, actor_id: s
 
 # -------------------------------------------------------------------------------------------- review
 
-def apply_review(conn: sqlite3.Connection, *, reviewer: str, actor_kind: str = "model") -> dict:
+def replace_pages(conn: sqlite3.Connection, depot: Depot, held, stored, choices: dict, *, reason: str,
+                  actor_id: str, actor_kind: str, run_id: str | None) -> dict:
+    """Rule transcribe-pages/v1 (Sérgio, 7 Dec, P1): a held copy kept with some pages taken from the second copy
+    or from Tesseract. The pages chosen replace the first copy's; the result is stored as a new vision copy (a
+    ``propose`` decision by the reviewer that names each page and where it came from, undone like any vision copy),
+    it is read instead of the scan's text and OCR copies, and the held copy is undone. The pages are copied whole
+    from what the second model or Tesseract wrote, never retyped."""
+    state = json.loads(stored["new_state"])
+    first = split_pages(depot.absolute(held["path"]).read_text(encoding="utf-8"))
+    second = split_pages(depot.absolute(state["second_copy"]).read_text(encoding="utf-8"))
+    if len(first) != len(state.get("pages") or first) or len(second) != len(first):
+        raise TranscribeError(f"{held['id']}: the copies do not have the same pages ({len(first)}, {len(second)})")
+    texts, taken = list(first), {}
+    for key, source in sorted(choices.items(), key=lambda kv: int(kv[0])):
+        number = int(key)
+        if not 1 <= number <= len(first) or source not in PAGE_SOURCES:
+            raise TranscribeError(f"page {key}: {source!r}; pages are 1 to {len(first)}, taken from "
+                                  + " or ".join(PAGE_SOURCES))
+        if source == "second":
+            texts[number - 1] = second[number - 1]
+        else:
+            tsv_path = paths.data_dir() / state["boxes"] / f"page-{number:03d}.tsv"
+            texts[number - 1] = tsv_text(tsv_path.read_text(encoding="utf-8"))
+        taken[number] = source
+    if not taken:
+        raise TranscribeError("pages names no page to take")
+    scan = conn.execute("SELECT * FROM source_version WHERE id = ?", (state["scan"],)).fetchone()
+    said = "; ".join(f"page{'s' if len(ns) > 1 else ''} {', '.join(map(str, ns))} from the {src} copy"
+                     .replace("the tesseract copy", "Tesseract")
+                     for src in PAGE_SOURCES for ns in [[n for n, s in taken.items() if s == src]] if ns)
+    with conn:
+        version_id, _ = store_copy(conn, depot, scan, texts, flags=[VISION, f"vision_of_{scan['id']}"])
+        new_state = {**state, "page_rule": PAGE_RULE, "pages_taken": {str(n): s for n, s in taken.items()},
+                     "replaces": held["id"], "reviewed_decision": stored["id"],
+                     "boxes": str(boxes_dir(version_id).relative_to(paths.data_dir()))}
+        decision = record_decision(
+            conn, actor_kind=actor_kind, actor_id=actor_id, run_id=run_id, action="propose",
+            target_table="source_version", target_id=version_id,
+            reason=f"Review ({PAGE_RULE}): the held copy {held['id']} kept with {said}; the other pages are the first "
+                   f"copy's. {reason}", new_state=new_state)
+        superseded = supersede_others(conn, version_id, scan, actor_kind=actor_kind, actor_id=actor_id, run_id=run_id)
+    old_boxes = paths.data_dir() / state["boxes"]
+    if old_boxes.is_dir():
+        shutil.copytree(old_boxes, boxes_dir(version_id), dirs_exist_ok=True)
+    undo(conn, stored["id"], reason=f"Review: replaced by {version_id} ({PAGE_RULE}: {said})", actor_id=actor_id,
+         actor_kind=actor_kind, run_id=run_id)
+    return {"version_id": version_id, "decision": decision["id"], "replaces": held["id"], "pages_taken": taken,
+            "superseded": superseded}
+
+
+def apply_review(conn: sqlite3.Connection, *, reviewer: str, actor_kind: str = "model",
+                 depot: Depot | None = None) -> dict:
     """Record the verdicts in ``data/review/transcription/verdicts/``: keep (the copy is read, the scan's text and
     OCR copies are read from it instead), withdraw (undone), needs_researcher or low confidence (to Sérgio, nothing
-    changes)."""
+    changes). A keep may name pages to take from the second copy or from Tesseract (``"pages": {"12": "second",
+    "40": "tesseract"}``, rule transcribe-pages/v1): the copy is stored again with those pages (``replace_pages``);
+    the new copies are listed under ``new_versions`` for indexing."""
+    depot = depot or Depot(paths.data_dir())
+    new_versions: list[str] = []
     root = review_dir()
     for sub in ("open", "verdicts", "done", "researcher"):
         (root / sub).mkdir(parents=True, exist_ok=True)
@@ -860,8 +954,17 @@ def apply_review(conn: sqlite3.Connection, *, reviewer: str, actor_kind: str = "
                     shutil.copyfile(packet, root / "researcher" / packet.name)
                 counts["to_researcher"] += 1
                 continue
+            pages = verdict.get("pages") or {}
+            if pages and (choice != "keep" or not isinstance(pages, dict)):
+                raise TranscribeError("pages go with a keep verdict, as {\"page number\": \"second\" | \"tesseract\"}")
             if choice == "withdraw":
                 undo(conn, stored["id"], reason=f"Review: {why}", actor_id=reviewer, actor_kind=actor_kind, run_id=run_id)
+            elif pages:
+                made = replace_pages(conn, depot, v, stored, pages, reason=why, actor_id=reviewer,
+                                     actor_kind=actor_kind, run_id=run_id)
+                new_versions.append(made["version_id"])
+                counts["keep_with_pages"] += 1
+                counts["pages_taken"] += len(made["pages_taken"])
             else:
                 scan = conn.execute("SELECT * FROM source_version WHERE id = ?",
                                     (json.loads(stored["new_state"])["scan"],)).fetchone()
@@ -877,7 +980,7 @@ def apply_review(conn: sqlite3.Connection, *, reviewer: str, actor_kind: str = "
             counts[choice] += 1
         except (TranscribeError, ValueError, KeyError, TypeError) as exc:
             problems.append({"verdict": path.name, "problem": str(exc)})
-    return {"run_id": run_id, "counts": dict(counts), "problems": problems}
+    return {"run_id": run_id, "counts": dict(counts), "problems": problems, "new_versions": new_versions}
 
 
 # -------------------------------------------------------------------------------------------- report

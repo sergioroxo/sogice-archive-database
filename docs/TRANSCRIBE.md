@@ -187,7 +187,7 @@ held page it shows:
 - why the page was held;
 - the page image (copied to `images/`);
 - a table of the places where the copies differ, with Tesseract's side;
-- the stored text.
+- the stored text, the second copy's page and Tesseract's page.
 
 A reviewer (a Claude Code session, or Sérgio) looks at the image and
 writes `data/review/transcription/verdicts/<version>.json`:
@@ -200,6 +200,16 @@ writes `data/review/transcription/verdicts/<version>.json`:
 
 - **keep:** a `confirm` decision; the hold is lifted and the scan's text
   is marked superseded;
+- **keep with pages** (rule `transcribe-pages/v1`; Sérgio, 7 Dec, P1 in
+  the decisions doc: Accept): where a held page is wrong in the stored
+  copy and right in the second copy or in Tesseract's reading, the verdict
+  names it, `"pages": {"12": "second", "40": "tesseract"}`. The page is
+  copied whole from that copy, never retyped. The copy is stored again
+  with those pages as a new vision copy: a `propose` decision by the
+  reviewer that names each page and where it came from, read instead of
+  the scan's text, undone like any vision copy. The held copy is undone.
+  Withdraw only when a wrong page has no right copy and its errors would
+  misquote the source;
 - **withdraw:** the copy is undone, as below;
 - **needs_researcher or low confidence:** the packet goes to
   `researcher/` for Sérgio, and nothing changes.
@@ -340,3 +350,28 @@ both models have copied its pages). The copies are kept in
 **The live run, resumed (5 December, 19:0x):** the other 73 scans, 1,565
 pages, reusing the 31B's 587 copies already made
 (`data/reports/transcribe-run-2026-12-05b.log`).
+
+## Review of the held copies (6–7 December)
+
+The resumed run stored 35 copies and held 38. The 37 English held copies
+were reviewed by Claude Code against the page images (6 December): 28 were
+kept and 9 withdrawn. The held copies in Dutch, Spanish, French, Czech and
+Arabic are still open.
+
+- **Why copies were withdrawn:** a sentence left out, words changed inside
+  a quotation, a name "corrected" into another name, wording made up on a
+  faint or degraded page. One was withdrawn because the scan's own text
+  layer is right and the vision copy "corrected" one term three times; it
+  is read from that text.
+- **Page-level review (7 December, rule `transcribe-pages/v1`).** The
+  other 8 withdrawn copies were made again from the pages already copied
+  (no model calls; the same version ids), and their 31 held pages were
+  checked against the images. 3 copies were kept with 6 pages taken from
+  another copy (4 from the second copy, 2 from Tesseract) and read again.
+  5 stay withdrawn: on each, a wrong page has no right copy, so they are
+  read from their earlier text.
+- **What the review shows.** Where a page is hard to read (faint, faxed,
+  a dark gutter), the two models go wrong in different words, and on some
+  pages both make the same change (for example "ex-ex-gay" written as
+  "ex-gay"), which the comparison cannot show. Tesseract, where it reads
+  at all, makes character slips but does not invent words.

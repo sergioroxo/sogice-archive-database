@@ -248,6 +248,50 @@ def test_withdraw_and_low_confidence_verdicts(setup):
     assert (undo["actor_kind"], undo["actor_id"], undo["reason"]) == ("researcher", "sergio", "Review: Page 2 is not the page.")
 
 
+def test_a_keep_verdict_can_take_a_held_page_from_the_second_copy_or_tesseract(setup):
+    conn, depot, data = setup
+    invented = "Former members praised the meetings and asked churches everywhere to hold many more of them now."
+    first = {**copies(), ("vision-a:31b", 2): invented}          # the first copy's page 2 is wrong, the second's right
+    held = transcribe.run(conn, depot, FakeClient(first), FIRST, SECOND, log=lambda _: None)["held"][0]
+    vid = held["version_id"]
+    packet = (data / "review" / "transcription" / "open" / f"{vid}.md").read_text()
+    assert "Second copy of the page" in packet and PAGE2 in packet and '"pages"' in packet
+    TextIndexer(conn, depot).index(next(x for x in pending_versions(conn) if x["id"] == vid))
+    verdicts = data / "review" / "transcription" / "verdicts"
+    (verdicts / f"{vid}.json").write_text(json.dumps({"verdict": "keep", "pages": {"2": "mine"},
+                                                      "reason": "Page 2 invents its words.", "confidence": "high"}))
+    result = transcribe.apply_review(conn, reviewer="claude-test")
+    assert result["problems"] and "vision_review" in flags(conn, vid)      # an unknown copy: nothing changes
+    (verdicts / f"{vid}.json").write_text(json.dumps({"verdict": "keep", "pages": {"2": "second"},
+                                                      "reason": "Page 2 invents its words.", "confidence": "high"}))
+    result = transcribe.apply_review(conn, reviewer="claude-test")
+    assert not result["problems"] and result["counts"] == {"keep": 1, "keep_with_pages": 1, "pages_taken": 1}
+    new = result["new_versions"][0]
+    assert new != vid and conn.execute("SELECT COUNT(*) FROM source_version WHERE id = ?", (vid,)).fetchone()[0] == 0
+    row = conn.execute("SELECT * FROM source_version WHERE id = ?", (new,)).fetchone()
+    assert transcribe.split_pages(depot.absolute(row["path"]).read_text()) == [PAGE1, PAGE2]
+    assert flags(conn, new) == ["vision", "vision_of_vscan"] and flags(conn, "vocr")[-1] == "superseded_by_vision"
+    made = conn.execute("SELECT * FROM decision WHERE target_id = ? AND action = 'propose'", (new,)).fetchone()
+    state = json.loads(made["new_state"])
+    assert (made["actor_id"], state["page_rule"], state["pages_taken"], state["replaces"]) == \
+        ("claude-test", "transcribe-pages/v1", {"2": "second"}, vid)
+    assert "page 2 from the second copy" in made["reason"]
+    assert (data / state["boxes"] / "page-002.tsv").exists()
+    TextIndexer(conn, depot).index(next(x for x in pending_versions(conn) if x["id"] == new))
+    units, _ = read.source_units(conn, "s1")
+    assert {u["version_id"] for u in units} == {new}
+    transcribe.undo(conn, made["id"], reason="test")                  # undone like any vision copy
+    assert "superseded_by_vision" not in flags(conn, "vocr")
+
+
+def test_tesseract_pages_and_page_splitting():
+    text = transcribe.tsv_text(tsv((1, 100, 100, PAGE1, 90), (2, 100, 300, "A second paragraph.", 90)))
+    assert text.split("\n")[0] == " ".join(PAGE1.split()[:10]) and text.endswith("\n\nA second paragraph.")
+    assert " ".join(text.split()) == PAGE1 + " A second paragraph."
+    assert transcribe.split_pages("one\n\f\n\n\f") == ["one", ""]                 # an empty last page stays
+    assert transcribe.split_pages("one\n\f\ntwo") == ["one", "two"]
+
+
 def test_a_page_that_fails_twice_stores_nothing(setup):
     conn, depot, data = setup
     client = FakeClient(copies(), fail=[("vision-b:27b", 2)])
