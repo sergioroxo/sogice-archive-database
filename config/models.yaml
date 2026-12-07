@@ -16,6 +16,10 @@
 ollama:
   base_url: http://127.0.0.1:11434
   timeout_seconds: 600
+  # A model that holds more than this after a call is unloaded; the next call loads it fresh. At a 32,768
+  # context Qwen holds 18-23 GB and the 31B about 35 GB; on 7 Dec the second stance model had grown to
+  # 78 GB in one load, with the machine deep in swap (docs/MODELS.md).
+  unload_above_gb: 44
 
 # The review queue (archive/review.py) is worked by a Claude Code session with the
 # /review-queue command, not through an API. Its decisions are recorded under this name.

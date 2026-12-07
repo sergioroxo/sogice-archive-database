@@ -37,7 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from archive import read  # noqa: E402
 from archive.config import load_models_config  # noqa: E402
-from archive.ollama import OllamaClient, server_version  # noqa: E402
+from archive.ollama import server_version  # noqa: E402
 from archive.quote_locator import locate_quote  # noqa: E402
 
 PROMPT = "read-v4"
@@ -295,7 +295,7 @@ def main(argv: list[str] | None = None) -> int:
         role = config.role("reading")
         if args.role == "reading_second":
             role = dataclasses.replace(role, model=config.model_for("reading_second"))
-        client = OllamaClient(config.base_url, config.timeout_seconds)
+        client = config.client()
         print(f"server {server_version(client)}, model {role.model}, prompt {PROMPT}")
         read_all(client, role, read.load_prompt(PROMPT), manifest, base, args.out)
     elif args.cmd == "compare":

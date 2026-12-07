@@ -172,6 +172,12 @@ class ModelsConfig:
     path: Path
     review_model: str | None = None   # the Claude model that works the review queue (no API)
     review_prompt: str | None = None
+    unload_above_gb: float | None = None   # a model holding more is unloaded after its call (archive/ollama.py)
+
+    def client(self):
+        """The Ollama client for the pipeline's model calls, with this config's server and memory limit."""
+        from .ollama import OllamaClient
+        return OllamaClient(self.base_url, self.timeout_seconds, unload_above_gb=self.unload_above_gb)
 
     def role(self, name: str) -> RoleConfig:
         try:
@@ -234,6 +240,9 @@ def load_models_config(path: str | Path | None = None) -> ModelsConfig:
     timeout = ollama.get("timeout_seconds", 600)
     if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
         raise ConfigError(f"{chosen}: ollama.timeout_seconds must be a positive number")
+    limit = ollama.get("unload_above_gb")
+    if limit is not None and (isinstance(limit, bool) or not isinstance(limit, (int, float)) or limit <= 0):
+        raise ConfigError(f"{chosen}: ollama.unload_above_gb must be a positive number")
 
     roles_data = data.get("roles")
     if not isinstance(roles_data, dict):
@@ -250,4 +259,5 @@ def load_models_config(path: str | Path | None = None) -> ModelsConfig:
         raise ConfigError(f"{chosen}: review.model must be a model name")
     return ModelsConfig(base_url=base_url.rstrip("/"), timeout_seconds=float(timeout),
                         roles=roles, path=chosen, review_model=review.get("model"),
-                        review_prompt=review.get("prompt"))
+                        review_prompt=review.get("prompt"),
+                        unload_above_gb=None if limit is None else float(limit))

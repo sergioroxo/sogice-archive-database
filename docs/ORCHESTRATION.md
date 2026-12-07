@@ -168,6 +168,14 @@ carry, citations, stance-v2, names in one source, printed dates and
 authors, old OCR layers, the end_not_a_name rule, whether a relation
 verdict judges its "stated by") are in the decisions doc's week-2 tab.
 
+Memory, 7 Dec evening: the second stance model had grown to 78 GB in one
+load and the Mac Studio was deep in swap. Sérgio: "Yes, build it". Every
+job's client now unloads a model holding more than 44 GB after its call,
+and the next call reloads it (`ollama.unload_above_gb`; `docs/MODELS.md`,
+the last section). The stance step already running started before the
+change, so a temporary watcher (scratch, not in the repository) unloads
+past 40 GB until that step ends.
+
 **4. Parked, written down so it is not lost.** Non-English glossaries
 (62) and Portuguese and Spanish reading, after English; the UNHCR and IOM
 multilingual glossaries (to fetch); the unpreserved Oogachaga, .odt and

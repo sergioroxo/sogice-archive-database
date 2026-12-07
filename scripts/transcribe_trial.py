@@ -37,7 +37,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from archive.config import load_models_config  # noqa: E402
-from archive.ollama import OllamaClient, OllamaError, image_message, server_version  # noqa: E402
+from archive.ollama import OllamaError, image_message, server_version  # noqa: E402
 
 PROMPTS = Path(__file__).resolve().parent.parent / "prompts"
 DEFAULT_PROMPT = "transcribe-v1"
@@ -225,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
         baseline(manifest, args.manifest.parent / "pages", args.out, base=args.manifest.parent)
     elif args.cmd == "run":
         config = load_models_config()
-        client = OllamaClient(config.base_url, config.timeout_seconds)
+        client = config.client()
         model = config.model_for(args.role)
         folder = args.out / (args.name or args.role)
         summary = transcribe_pages(client, model, load_prompt(args.prompt), page_files(args.pages), folder)

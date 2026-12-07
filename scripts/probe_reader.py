@@ -22,7 +22,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from archive import db, paths, read, testset  # noqa: E402
 from archive.config import load_models_config  # noqa: E402
-from archive.ollama import OllamaClient  # noqa: E402
 from archive.quote_locator import locate_quote  # noqa: E402
 
 
@@ -45,7 +44,7 @@ def main() -> int:
 
     cfg = load_models_config()
     role = cfg.role("reading")
-    client = OllamaClient(cfg.base_url, cfg.timeout_seconds)
+    client = cfg.client()
     conn = db.connect(paths.database_path())
     data = testset.load_testset(paths.REPO_ROOT / "evaluation" / "testset_2026-11-10.json")
     reader = read.Reader(conn, client, role, prompt=prompt, chunk_chars=args.chunk_chars)

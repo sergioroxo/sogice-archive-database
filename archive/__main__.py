@@ -191,7 +191,6 @@ def cmd_transcribe(args: argparse.Namespace) -> int:
     import sqlite3
     from . import transcribe
     from .config import load_models_config
-    from .ollama import OllamaClient
     stamp = time.strftime("%Y%m%d-%H%M%S")
     log = lambda line: print(line, flush=True)  # noqa: E731
     if args.read_again:            # read-only: the sources to read again, as a sources file
@@ -257,7 +256,7 @@ def cmd_transcribe(args: argparse.Namespace) -> int:
     chosen = [read.keeper(conn, s) for s in select_sources(conn, args)]
     second = dataclasses.replace(first, name=transcribe.SECOND_ROLE, model=cfg.model_for(transcribe.SECOND_ROLE))
     depot = Depot(paths.data_dir())
-    summary = transcribe.run(conn, depot, OllamaClient(cfg.base_url, cfg.timeout_seconds), first, second,
+    summary = transcribe.run(conn, depot, cfg.client(), first, second,
                              source_ids=chosen, dry_run=args.dry_run, prompt=args.prompt, log=log)
     new = {d["version_id"] for d in summary["done"] + summary["held"]}
     if new:
@@ -524,7 +523,6 @@ def _positive(text: str) -> int:
 
 def cmd_read(args: argparse.Namespace) -> int:
     from .config import load_models_config
-    from .ollama import OllamaClient
     conn = db.connect(args.db)
     db.init_db(conn)
     conn.execute("PRAGMA busy_timeout = 30000")
@@ -571,7 +569,7 @@ def cmd_read(args: argparse.Namespace) -> int:
         # a trial role may set its own options (a reasoning level, a larger cap) over the reading settings
         extra = {**role.extra, **other.extra} if args.model_role.startswith("trial_") else role.extra
         role = dataclasses.replace(role, model=other.model, extra=extra)
-    client = OllamaClient(cfg.base_url, cfg.timeout_seconds)
+    client = cfg.client()
     log = lambda line: print(line, flush=True)
     if args.both:  # two independent readings, batch by batch (one resident model at a time), then compare
         import dataclasses
@@ -605,7 +603,6 @@ def cmd_tag(args: argparse.Namespace) -> int:
     import dataclasses
     from . import tag
     from .config import load_models_config
-    from .ollama import OllamaClient
     conn = db.connect(args.db)
     db.init_db(conn)
     conn.execute("PRAGMA busy_timeout = 30000")
@@ -640,7 +637,7 @@ def cmd_tag(args: argparse.Namespace) -> int:
             conn.rollback()
             conn.close()
         return 0
-    client = OllamaClient(cfg.base_url, cfg.timeout_seconds)
+    client = cfg.client()
     log = lambda line: print(line, flush=True)
     results, compared = [], []
     rules_on = args.rules_only or args.actor_rules or "actor_rules" in tag.PROMPT_FEATURES.get(prompt.version, ())
@@ -670,7 +667,6 @@ def cmd_check(args: argparse.Namespace) -> int:
     """A model that tagged nothing checks the agreed excerpts and "uses" tags (docs/TAGGING.md, layer 3)."""
     from . import check
     from .config import load_models_config
-    from .ollama import OllamaClient
     if args.model_role.startswith("trial_") and Path(args.db).resolve() == paths.database_path().resolve():
         print("a trial role checks a copy of the database only (--db)", file=sys.stderr)
         return 2
@@ -688,7 +684,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         return 2
     cfg = load_models_config()
     role = cfg.role(args.model_role)
-    client = OllamaClient(cfg.base_url, cfg.timeout_seconds)
+    client = cfg.client()
     result = check.check(conn, client, role, sources, prompt=read.load_prompt(args.prompt), decoys=args.decoys,
                          held=args.held, only=only, schemes=tuple(args.schemes or check.SCHEMES),
                          log=lambda line: print(line, flush=True))
@@ -704,7 +700,6 @@ def cmd_stance(args: argparse.Namespace) -> int:
     import dataclasses
     from . import stance
     from .config import load_models_config
-    from .ollama import OllamaClient
     conn = db.connect(args.db)
     db.init_db(conn)
     conn.execute("PRAGMA busy_timeout = 30000")
@@ -721,7 +716,7 @@ def cmd_stance(args: argparse.Namespace) -> int:
     second = dataclasses.replace(first, model=cfg.model_for("stance_second"))
     roles = {"both": (first, second), "first": (first,), "second": (second,)}[args.models]
     prompt = read.load_prompt(args.prompt)
-    client = OllamaClient(cfg.base_url, cfg.timeout_seconds)
+    client = cfg.client()
     log = lambda line: print(line, flush=True)
     results = {"answers": [], "rule": []}
     for start in range(0, len(sources), args.batch):
@@ -859,7 +854,6 @@ def cmd_definitions(args: argparse.Namespace) -> int:
     import dataclasses
     from . import definitions
     from .config import load_models_config
-    from .ollama import OllamaClient
     conn = db.connect(args.db)
     db.init_db(conn)
     conn.execute("PRAGMA busy_timeout = 30000")
@@ -879,7 +873,7 @@ def cmd_definitions(args: argparse.Namespace) -> int:
     stamp = time.strftime("%Y%m%d-%H%M%S")
     results = {"readings": [], "compare": []}
     if args.kind or args.kind_rule_only:   # defines, or names as a form of (rule definitions/kind-v1)
-        client = OllamaClient(cfg.base_url, cfg.timeout_seconds)
+        client = cfg.client()
         log = lambda line: print(line, flush=True)
         results["kind"] = []
         for start in range(0, len(sources), args.batch):
@@ -895,7 +889,7 @@ def cmd_definitions(args: argparse.Namespace) -> int:
         queue_import.write_report(results, paths.reports_dir(), f"definitions-kind-{stamp}.json")
     elif not args.report_only:
         prompt = read.load_prompt(args.prompt)
-        client = OllamaClient(cfg.base_url, cfg.timeout_seconds)
+        client = cfg.client()
         log = lambda line: print(line, flush=True)
         for start in range(0, len(sources), args.batch):
             batch = sources[start:start + args.batch]
@@ -1096,13 +1090,12 @@ def cmd_fingerprints(args: argparse.Namespace) -> int:
 
 def cmd_titles(args: argparse.Namespace) -> int:
     from .config import load_models_config
-    from .ollama import OllamaClient
     conn = db.connect(args.db)
     db.init_db(conn)
     client = role = None
     if not args.no_model:
         cfg = load_models_config()
-        client, role = OllamaClient(cfg.base_url, cfg.timeout_seconds), cfg.role(titles.ROLE)
+        client, role = cfg.client(), cfg.role(titles.ROLE)
     if args.reissue:
         if client is None:
             raise SystemExit("--reissue needs the model (drop --no-model)")

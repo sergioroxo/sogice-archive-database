@@ -276,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     cfg = load_models_config()
-    client = OllamaClient(cfg.base_url, cfg.timeout_seconds)
+    client = cfg.client()
     report: dict = {"started": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
                     "host": platform.node(), "config": str(cfg.path)}
     try:

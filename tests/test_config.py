@@ -31,6 +31,15 @@ def test_repository_config_has_three_roles():
     assert "text" in embedding.modalities
 
 
+def test_the_pipeline_client_carries_the_memory_limit():
+    # 7 Dec 2026: the second stance model grew to about 75 GB in one load; every job's client unloads a model
+    # past the limit after its call (archive/ollama.py).
+    cfg = load_models_config(config.DEFAULT_PATH)
+    assert cfg.unload_above_gb and 36 <= cfg.unload_above_gb <= 48   # above the 31B's ~35 GB, far below 78
+    client = cfg.client()
+    assert client.base_url == cfg.base_url and client.unload_above_gb == cfg.unload_above_gb
+
+
 def test_model_tags_with_colons_stay_strings():
     cfg = load_models_config(config.DEFAULT_PATH)
     assert ":" in cfg.model_for("reading")  # e.g. gemma4:12b, not split as a key
@@ -98,6 +107,8 @@ def test_parser_rejects_unsupported_yaml(text):
      "  embedding:\n    model: c\n", "dimensions"),
     ("ollama:\n  base_url: http://x\nroles:\n  reading:\n    model: a\n  audit:\n    model: b\n"
      "  embedding:\n    model: c\n    dimensions: -1\n", "dimensions"),
+    ("ollama:\n  base_url: http://x\n  unload_above_gb: 0\nroles:\n  reading:\n    model: a\n", "unload_above_gb"),
+    ("ollama:\n  base_url: http://x\n  unload_above_gb: lots\nroles:\n  reading:\n    model: a\n", "unload_above_gb"),
 ])
 def test_validation_errors(tmp_path, text, message):
     path = tmp_path / "models.yaml"

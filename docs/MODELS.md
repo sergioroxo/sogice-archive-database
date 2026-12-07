@@ -11,7 +11,7 @@ under `data/model_check/`, not committed). Model names live only in
 | Machine | Mac Studio M2 Ultra, 64 GB |
 | Python | 3.14.7 (Homebrew), venv in `.venv/` |
 | Ollama server used | `http://127.0.0.1:11434`, started by the LaunchAgent `com.ollama.server` with `OLLAMA_MAX_LOADED_MODELS=1`, `OLLAMA_KEEP_ALIVE=0`, `OLLAMA_NUM_PARALLEL=1`. It runs the app's binary as it was when the agent last started: 0.40.3 until 17 Nov 2026, 0.40.12 since (restarted 17 Nov 15:57, not recorded at the time). From 26 Nov every model run stores the server's version in its inputs (`ollama_version`) |
-| Client | `archive/ollama.py` (standard library). Every call sends `keep_alive: 0`; chat calls send `think: false` and a `num_predict` cap |
+| Client | `archive/ollama.py` (standard library). Every call sends `keep_alive` (0 unless a role keeps the model for its batch); chat calls send `think: false` and a `num_predict` cap; a model past `ollama.unload_above_gb` after a call is unloaded (see the end of this file) |
 
 **The server updates itself.** The Ollama app updates its own binary, and the
 LaunchAgent's server picks up the new one at its next start (a restart or a
@@ -1069,3 +1069,34 @@ book-cover title on the leaflet not counted).
 
 `transcribe-v2` is the default. The 31B's copy is the one stored; Qwen's
 copy is only compared with it.
+
+## Memory: a model that grows while it stays loaded (7 December)
+
+On 7 December at about 20:15 the Mac Studio was deep in swap: 55.7 GB of
+the 64 GB in use and 34 GB swapped. The cause was the second stance model,
+Qwen 3.8 27B (MLX build, context 32,768). The server reported it held
+78.4 GB. It holds 18.3 GB when it is loaded. The roles keep a model loaded
+through a batch (`keep_alive: 10m`), and over the calls of the stance pass
+it kept taking memory it did not give back.
+
+The stance job was paused, the model unloaded and the job resumed. The
+model came back at 18.3 GB, and swap fell to 1.9 GB. It grew again quickly.
+At 20:32, about ten minutes after it was reloaded, it was past 40 GB, and a
+temporary watcher unloaded it once more. Unloading changes no setting: the
+next call goes to the same model with the same prompt and options.
+
+So since 7 December every job's client minds the memory
+(`archive/ollama.py`, set in `config/models.yaml` as
+`ollama.unload_above_gb: 44`):
+
+1. After each call it asks the server how much the model holds.
+2. Past 44 GB, it unloads the model and waits until the server has let it
+   go.
+3. The next call loads the model fresh, which takes seconds.
+
+Each unload is written to the job's log, e.g. "ollama: qwen3.8:27b-mlx held
+45.2 GB (limit 44); unloaded". A failed check never fails the call it
+follows. At a 32,768 context Qwen holds 18 to 23 GB and the 31B about
+35 GB (28 November), so normal work stays under the limit. With Qwen past
+40 GB at 20:32 the machine was still not swapping; at 78 GB it was.
+

@@ -85,7 +85,7 @@ def test_check_gets_keepers_in_file_order(setup, tmp_path, monkeypatch):
     seen = {}
 
     class NoClient:
-        def __init__(self, *args):
+        def __init__(self, *args, **kwargs):
             pass
 
     def fake_check(conn, client, role, sources, **kw):

@@ -14,12 +14,20 @@ The calls the pipeline needs:
 Model names come from ``config/models.yaml``; callers pass them in.
 Every call sends ``keep_alive`` (default 0) so a model is unloaded as soon as
 it finishes: one resident model at a time on the Mac Studio.
+
+A model kept loaded through a batch can grow: on 7 Dec 2026 the second stance
+model (an MLX build) reached about 75 GB on the 64 GB Mac Studio after a few
+hours of calls, and the machine was deep in swap. So a client given
+``unload_above_gb`` asks after each call how much memory the model holds and,
+past that limit, unloads it and waits until it is gone; the next call loads it
+fresh. The answers do not change, only the memory (docs/MODELS.md).
 """
 from __future__ import annotations
 
 import base64
 import json
 import math
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -102,9 +110,13 @@ def server_version(client) -> str | None:
 
 
 class OllamaClient:
-    def __init__(self, base_url: str, timeout_seconds: float = 600):
+    def __init__(self, base_url: str, timeout_seconds: float = 600, *,
+                 unload_above_gb: float | None = None, unload_wait_seconds: float = 120):
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout_seconds
+        self.unload_above_gb = unload_above_gb
+        self.unload_wait_seconds = unload_wait_seconds
+        self.memory_unloads: list[dict] = []   # each unload for memory: model, gb, gone
 
     # -- transport ---------------------------------------------------------
 
@@ -146,6 +158,37 @@ class OllamaClient:
 
     def loaded(self) -> list[str]:
         return [m["name"] for m in self._request("/api/ps", timeout=10).get("models", [])]
+
+    def held_gb(self, model: str) -> float | None:
+        """How much memory the server holds for a loaded model, in GB; None if it is not loaded."""
+        for m in self._request("/api/ps", timeout=10).get("models", []):
+            if model in (m.get("name"), m.get("model")):
+                return max(m.get("size") or 0, m.get("size_vram") or 0) / 1e9
+        return None
+
+    def _mind_memory(self, model: str) -> None:
+        """After a call: past the limit, unload the model and wait until the server has let it go.
+        Never fails the call it follows."""
+        if not self.unload_above_gb:
+            return
+        try:
+            gb = self.held_gb(model)
+            if gb is None or gb <= self.unload_above_gb:
+                return
+            self.unload(model)
+            deadline = time.monotonic() + self.unload_wait_seconds
+            gone = False
+            while time.monotonic() < deadline:
+                if self.held_gb(model) is None:
+                    gone = True
+                    break
+                time.sleep(1)
+        except OllamaError as exc:
+            print(f"ollama: could not check or free {model}'s memory: {exc}", file=sys.stderr, flush=True)
+            return
+        self.memory_unloads.append({"model": model, "gb": round(gb, 1), "gone": gone})
+        print(f"ollama: {model} held {gb:.1f} GB (limit {self.unload_above_gb:g}); unloaded"
+              + ("" if gone else f", still listed after {self.unload_wait_seconds:g} s"), file=sys.stderr, flush=True)
 
     # -- calls -------------------------------------------------------------
 
@@ -193,6 +236,7 @@ class OllamaClient:
         started = time.monotonic()
         reply = self._request("/api/chat", body)
         seconds = time.monotonic() - started
+        self._mind_memory(model)
         text = (reply.get("message") or {}).get("content", "")
         data = None
         if parse:
@@ -219,6 +263,7 @@ class OllamaClient:
         started = time.monotonic()
         reply = self._request("/api/embed", body)
         seconds = time.monotonic() - started
+        self._mind_memory(model)
         vectors = reply.get("embeddings") or []
         if len(vectors) != len(inputs):
             raise OllamaError(
