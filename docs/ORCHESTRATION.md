@@ -159,6 +159,15 @@ Answered 7 Dec in the decisions doc:
   `archive transcribe --read-again FILE`. 4 of the 5 copies still withdrawn
   came back with 6 pages left for him (205 of their 211 pages read).
 
+Week 2 answered in the app on 7 Dec (34 of 34; results
+`week-02-results.md`, findings `week-02-findings.md`, both under
+`data/review/researcher/`). No statement wrong outright; 5 of 7 agreed
+statements corrected, mostly the speaker of a cited claim. Eight questions
+from it (W1–W8: his notes on three pair answers that a pick could not
+carry, citations, stance-v2, names in one source, printed dates and
+authors, old OCR layers, the end_not_a_name rule, whether a relation
+verdict judges its "stated by") are in the decisions doc's week-2 tab.
+
 **4. Parked, written down so it is not lost.** Non-English glossaries
 (62) and Portuguese and Spanish reading, after English; the UNHCR and IOM
 multilingual glossaries (to fetch); the unpreserved Oogachaga, .odt and
