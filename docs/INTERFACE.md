@@ -141,6 +141,22 @@ the record from here too (a reason is required). "Checked by you" appears only
 when his ruling is the record's standing one; a reviewer's or a rule's never
 shows as his.
 
+**Pages to settle** (`/transcription`, `/transcription/VERSION/N`; Sérgio,
+7 Dec, P2: "it would go back into review part of the app where I could
+confirm the information and push into the queue"): the pages of vision
+copies that a reviewer left untranscribed because no copy of them was right
+(rule `transcribe-pages/v2`, `docs/TRANSCRIBE.md`). Each page is shown beside
+its scan (rendered once from the scan, kept under `data/transcribe/pages/`),
+with the first model's copy, the second model's copy and Tesseract's reading,
+and a box to type the page. *Correct this copy* puts a copy in the box to be
+corrected. He picks the copy that is right, or types the page, gives a
+reason and confirms: the copy is stored again in his name, indexed at once,
+and the copy before it is kept but no longer read. The source then waits to
+be read again: the list under the pages shows the sources whose copy changed
+since their last reading, and `python -m archive transcribe --read-again
+FILE` writes them for the next model run. The overview counts both. Undo the
+decision to read the copy before again.
+
 **Your decisions** (`/decisions`): the last 100, newest first.
 
 ## What an answer does
@@ -178,7 +194,10 @@ waits a moment at most (`busy_timeout`). Each is tested, undo included.
   it;
 - `set_speakers`: who speaks in a recording without speaker labels
   (`data/speakers/<source>.json`, as `archive speakers` writes it);
-- `answer`, `clear_answer`: his answer to a weekly-sample item or a packet.
+- `answer`, `clear_answer`: his answer to a weekly-sample item or a packet;
+- `confirm_page`: a page left untranscribed, settled from one of its copies
+  or typed from the scan (`transcribe.confirm_page`); `undo_decision` takes
+  the new copy out again (`transcribe.undo`).
 
 ## Keyboard
 

@@ -60,8 +60,11 @@ RETRY_PROMPT = "transcribe-retry-v1"   # added when a copy was cut off at the ou
 RETRY_CAP = 2                          # a retry may write this many times the output cap (a page that is simply long)
 FALLBACK_RULE = "transcribe-fallback/v1"   # Sérgio, 5 Dec: "Yes, use Qwen's page"
 FALLBACK_BACKING = 0.9                 # share of the second copy's words that Tesseract read too
-PAGE_RULE = "transcribe-pages/v1"      # Sérgio, 7 Dec (P1): a reviewer may take a held page from the second copy
-PAGE_SOURCES = ("second", "tesseract")  # or from Tesseract, and keep the rest, instead of withdrawing the whole copy
+PAGE_RULE = "transcribe-pages/v2"      # v1, Sérgio 7 Dec (P1): a reviewer may take a held page from the second copy
+PAGE_SOURCES = ("second", "tesseract", "none")   # or Tesseract and keep the rest; v2, 7 Dec (P2): a page no copy
+                                       # of which is right is left untranscribed ("none") and goes to the researcher
+UNTRANSCRIBED = "[Page {n} not transcribed: no copy of it was reliable. See the scan.]"
+CONFIRM_CHOICES = ("first", "second", "tesseract", "typed")   # what the researcher may confirm for such a page
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
 FIRST_ROLE, SECOND_ROLE = "transcription", "transcription_second"
 JOB = "transcribe"
@@ -93,9 +96,16 @@ class TranscribeError(RuntimeError):
 
 # ---------------------------------------------------------------------------------------------- pages
 
+TOOL_DIRS = "/opt/homebrew/bin:/usr/local/bin"   # Homebrew's tools, for a service started without the shell's PATH
+
+
+def _tool(name: str) -> str:
+    return shutil.which(name) or shutil.which(name, path=TOOL_DIRS) or name
+
+
 def _run(cmd: list[str], timeout: int = 300) -> str:
     try:
-        done = subprocess.run(cmd, capture_output=True, timeout=timeout, check=False)
+        done = subprocess.run([_tool(cmd[0]), *cmd[1:]], capture_output=True, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise TranscribeError(f"{cmd[0]}: {exc}") from exc
     if done.returncode != 0:
@@ -638,9 +648,10 @@ def _write_packet(conn, scan, version_id: str, pages: list[dict], images: dict[i
              "keep: the copy is read like any other text. withdraw: the copy is taken out (undone). A low confidence "
              "or needs_researcher goes to Sérgio.",
              'A keep may take single pages from the second copy or from Tesseract where the stored page is wrong '
-             'and that one is right (rule transcribe-pages/v1): add `"pages": {"12": "second", "40": "tesseract"}`. '
-             "The page is copied whole from that copy, never retyped. Withdraw only when a wrong page has no right "
-             "copy and its errors would misquote the source.", ""]
+             'and that one is right, or leave a page untranscribed where no copy of it is right (rule '
+             f'{PAGE_RULE}): add `"pages": {{"12": "second", "40": "tesseract", "41": "none"}}`. A page is copied '
+             'whole from that copy, never retyped; a page left untranscribed goes to Sérgio. Withdraw only when the '
+             "pages left untranscribed would be most of the copy.", ""]
     for p in pages:
         image = images.get(p["page"])
         copy = root / "images" / f"{version_id}-p{p['page']:03d}{image.suffix if image else '.png'}"
@@ -865,13 +876,30 @@ def undo(conn: sqlite3.Connection, decision_id: str, *, reason: str, actor_id: s
 
 # -------------------------------------------------------------------------------------------- review
 
+def _page_words(taken: dict) -> str:
+    """'pages 5, 9 from the second copy; page 70 not transcribed' for a decision's reason."""
+    parts = []
+    for src in PAGE_SOURCES:
+        ns = [n for n, s in sorted(taken.items()) if s == src]
+        if ns:
+            what = "not transcribed" if src == "none" else ("from Tesseract" if src == "tesseract" else f"from the {src} copy")
+            parts.append(f"page{'s' if len(ns) > 1 else ''} {', '.join(map(str, ns))} {what}")
+    return "; ".join(parts)
+
+
+def _tesseract_page(state: dict, number: int) -> str:
+    return tsv_text((paths.data_dir() / state["boxes"] / f"page-{number:03d}.tsv").read_text(encoding="utf-8"))
+
+
 def replace_pages(conn: sqlite3.Connection, depot: Depot, held, stored, choices: dict, *, reason: str,
                   actor_id: str, actor_kind: str, run_id: str | None) -> dict:
-    """Rule transcribe-pages/v1 (Sérgio, 7 Dec, P1): a held copy kept with some pages taken from the second copy
-    or from Tesseract. The pages chosen replace the first copy's; the result is stored as a new vision copy (a
-    ``propose`` decision by the reviewer that names each page and where it came from, undone like any vision copy),
-    it is read instead of the scan's text and OCR copies, and the held copy is undone. The pages are copied whole
-    from what the second model or Tesseract wrote, never retyped."""
+    """Rule transcribe-pages (Sérgio, 7 Dec: v1, P1; v2, P2): a held copy kept with some pages taken from the
+    second copy or from Tesseract, or left untranscribed where no copy of the page is right (``"none"``: the page
+    holds only the ``UNTRANSCRIBED`` line, nothing in it can be quoted, and it waits for the researcher,
+    ``confirm_page``). The result is stored as a new vision copy (a ``propose`` decision by the reviewer that names
+    each page and what it holds, undone like any vision copy), it is read instead of the scan's text and OCR
+    copies, and the held copy is undone. Pages are copied whole from what the second model or Tesseract wrote,
+    never retyped."""
     state = json.loads(stored["new_state"])
     first = split_pages(depot.absolute(held["path"]).read_text(encoding="utf-8"))
     second = split_pages(depot.absolute(state["second_copy"]).read_text(encoding="utf-8"))
@@ -881,23 +909,23 @@ def replace_pages(conn: sqlite3.Connection, depot: Depot, held, stored, choices:
     for key, source in sorted(choices.items(), key=lambda kv: int(kv[0])):
         number = int(key)
         if not 1 <= number <= len(first) or source not in PAGE_SOURCES:
-            raise TranscribeError(f"page {key}: {source!r}; pages are 1 to {len(first)}, taken from "
-                                  + " or ".join(PAGE_SOURCES))
+            raise TranscribeError(f"page {key}: {source!r}; pages are 1 to {len(first)}, each "
+                                  + " or ".join(repr(s) for s in PAGE_SOURCES))
         if source == "second":
             texts[number - 1] = second[number - 1]
+        elif source == "tesseract":
+            texts[number - 1] = _tesseract_page(state, number)
         else:
-            tsv_path = paths.data_dir() / state["boxes"] / f"page-{number:03d}.tsv"
-            texts[number - 1] = tsv_text(tsv_path.read_text(encoding="utf-8"))
+            texts[number - 1] = UNTRANSCRIBED.format(n=number)
         taken[number] = source
     if not taken:
         raise TranscribeError("pages names no page to take")
     scan = conn.execute("SELECT * FROM source_version WHERE id = ?", (state["scan"],)).fetchone()
-    said = "; ".join(f"page{'s' if len(ns) > 1 else ''} {', '.join(map(str, ns))} from the {src} copy"
-                     .replace("the tesseract copy", "Tesseract")
-                     for src in PAGE_SOURCES for ns in [[n for n, s in taken.items() if s == src]] if ns)
+    said = _page_words(taken)
     with conn:
         version_id, _ = store_copy(conn, depot, scan, texts, flags=[VISION, f"vision_of_{scan['id']}"])
         new_state = {**state, "page_rule": PAGE_RULE, "pages_taken": {str(n): s for n, s in taken.items()},
+                     "pages_untranscribed": [n for n, s in taken.items() if s == "none"],
                      "replaces": held["id"], "reviewed_decision": stored["id"],
                      "boxes": str(boxes_dir(version_id).relative_to(paths.data_dir()))}
         decision = record_decision(
@@ -915,13 +943,172 @@ def replace_pages(conn: sqlite3.Connection, depot: Depot, held, stored, choices:
             "superseded": superseded}
 
 
+# -------------------------------------------------------------------------------- the researcher's pages
+
+def _standing_copy(conn: sqlite3.Connection, version_id: str):
+    """A vision copy that is read (not held, not superseded) and the decision that stored it, or (None, None)."""
+    v = conn.execute("SELECT * FROM source_version WHERE id = ?", (version_id,)).fetchone()
+    if v is None:
+        return None, None
+    flags = set(json.loads(v["quality_flags"] or "[]"))
+    if VISION not in flags or flags & {HELD, SUPERSEDED}:
+        return None, None
+    d = conn.execute("SELECT * FROM decision d WHERE target_table = 'source_version' AND target_id = ?"
+                     " AND action = 'propose' AND NOT EXISTS (SELECT 1 FROM decision u WHERE u.reverts_decision_id = d.id)"
+                     " ORDER BY seq DESC LIMIT 1", (version_id,)).fetchone()
+    return (v, d) if d is not None else (None, None)
+
+
+def untranscribed_copies(conn: sqlite3.Connection) -> list[dict]:
+    """The vision copies read now with pages left untranscribed (rule transcribe-pages/v2), for the researcher."""
+    out = []
+    for d in conn.execute(
+            "SELECT d.target_id, d.created_at, json_extract(d.new_state, '$.pages_untranscribed') AS pages"
+            " FROM decision d WHERE d.action = 'propose' AND d.target_table = 'source_version'"
+            " AND json_array_length(json_extract(d.new_state, '$.pages_untranscribed')) > 0"
+            " AND NOT EXISTS (SELECT 1 FROM decision u WHERE u.reverts_decision_id = d.id) ORDER BY d.seq"):
+        v, stored = _standing_copy(conn, d["target_id"])
+        if v is None or stored["target_id"] != d["target_id"]:
+            continue
+        state = json.loads(stored["new_state"])
+        out.append({"version_id": v["id"], "source_id": v["source_id"], "scan": state["scan"],
+                    "pages": state.get("pages_untranscribed") or [], "page_count": len(state.get("pages") or []),
+                    "stored_at": stored["created_at"]})
+    return out
+
+
+def page_copies(conn: sqlite3.Connection, depot: Depot, version_id: str, number: int) -> dict:
+    """What the archive has of one page of a vision copy: the text it holds now, the first and second models'
+    copies and Tesseract's reading (each None where it is not kept)."""
+    v, stored = _standing_copy(conn, version_id)
+    if v is None:
+        raise TranscribeError(f"{version_id} is not a vision copy that is read now")
+    state = json.loads(stored["new_state"])
+    held = split_pages(depot.absolute(v["path"]).read_text(encoding="utf-8"))
+    if not 1 <= number <= len(held):
+        raise TranscribeError(f"{version_id} has pages 1 to {len(held)}")
+
+    def read(path: Path) -> str | None:
+        return path.read_text(encoding="utf-8").strip() if path.is_file() else None
+    second = None
+    if state.get("second_copy") and depot.absolute(state["second_copy"]).is_file():
+        pages = split_pages(depot.absolute(state["second_copy"]).read_text(encoding="utf-8"))
+        second = pages[number - 1] if len(pages) == len(held) else None
+    boxes = paths.data_dir() / state.get("boxes", "") / f"page-{number:03d}.tsv"
+    return {"version_id": v["id"], "source_id": v["source_id"], "scan": state["scan"], "page": number,
+            "page_count": len(held), "untranscribed": number in (state.get("pages_untranscribed") or []),
+            "held": held[number - 1],
+            "first": read(work_dir(state["scan"]) / f"page-{number:03d}.first.txt"),
+            "second": second, "tesseract": tsv_text(boxes.read_text(encoding="utf-8")) if boxes.is_file() else None}
+
+
+def confirm_page(conn: sqlite3.Connection, depot: Depot, version_id: str, number: int, choice: str, *,
+                 reason: str, text: str | None = None, actor_id: str = "sergio",
+                 actor_kind: str = "researcher") -> dict:
+    """The researcher settles a page left untranscribed (rule transcribe-pages/v2): he takes the first or second
+    model's copy or Tesseract's reading as it stands, or types the page from the scan (``typed``). The copy is
+    stored again with that page, as a new vision copy in his name (a ``propose`` decision that names the page and
+    where its words came from; undone like any vision copy). The copy it replaces is kept and searchable but no
+    longer read (``superseded_by_vision``), so the readings already made from it stay until the source is read
+    again: it joins ``read_again_queue``."""
+    if not reason or not reason.strip():
+        raise TranscribeError("a page is confirmed with a reason")
+    if choice not in CONFIRM_CHOICES:
+        raise TranscribeError(f"choice {choice!r}: one of {', '.join(CONFIRM_CHOICES)}")
+    copies = page_copies(conn, depot, version_id, number)
+    if not copies["untranscribed"]:
+        raise TranscribeError(f"page {number} of {version_id} is not a page left untranscribed")
+    page = (text or "").strip() if choice == "typed" else copies[choice]
+    if not page:
+        raise TranscribeError(f"there is no {choice} text for page {number}" if choice != "typed"
+                              else "type the page's text first")
+    if "\f" in page:
+        raise TranscribeError("one page at a time: the text holds a page break")
+    v, stored = _standing_copy(conn, version_id)
+    state = json.loads(stored["new_state"])
+    scan = conn.execute("SELECT * FROM source_version WHERE id = ?", (state["scan"],)).fetchone()
+    texts = split_pages(depot.absolute(v["path"]).read_text(encoding="utf-8"))
+    texts[number - 1] = page
+    words_from = {"first": "the first model's copy", "second": "the second model's copy",
+                  "tesseract": "Tesseract's reading", "typed": "typed from the scan"}[choice]
+    with conn:
+        new_id, _ = store_copy(conn, depot, scan, texts, flags=[VISION, f"vision_of_{scan['id']}"])
+        new_state = {**state, "page_rule": PAGE_RULE,
+                     "pages_taken": {**(state.get("pages_taken") or {}), str(number): choice},
+                     "pages_untranscribed": [n for n in state.get("pages_untranscribed") or [] if n != number],
+                     "replaces": version_id, "confirmed_page": number, "reviewed_decision": stored["id"],
+                     "boxes": str(boxes_dir(new_id).relative_to(paths.data_dir()))}
+        decision = record_decision(
+            conn, actor_kind=actor_kind, actor_id=actor_id, run_id=None, action="propose",
+            target_table="source_version", target_id=new_id,
+            reason=f"Page {number} of {version_id} confirmed ({PAGE_RULE}): {words_from}. {reason.strip()}",
+            new_state=new_state)
+        before, after = _set_flags(conn, version_id, add={SUPERSEDED})
+        record_decision(conn, actor_kind=actor_kind, actor_id=actor_id, run_id=None, action="supersede",
+                        target_table="source_version", target_id=version_id,
+                        reason=f"Read from {new_id} instead, with page {number} confirmed; kept and searchable",
+                        previous_state={"quality_flags": before},
+                        new_state={"quality_flags": after, "vision_copy": new_id})
+        supersede_others(conn, new_id, scan, actor_kind=actor_kind, actor_id=actor_id, run_id=None)
+    old_boxes = paths.data_dir() / state["boxes"]
+    if old_boxes.is_dir():
+        shutil.copytree(old_boxes, boxes_dir(new_id), dirs_exist_ok=True)
+    return {"version_id": new_id, "decision": decision["id"], "replaces": version_id, "page": number,
+            "choice": choice, "left": new_state["pages_untranscribed"]}
+
+
+def read_again_queue(conn: sqlite3.Connection) -> list[dict]:
+    """Sources read before whose vision copy was stored since their last reading: to be read again (a page taken
+    from another copy, a page confirmed by the researcher, a copy stored again)."""
+    out = []
+    for v in conn.execute(
+            "SELECT v.id, v.source_id, d.created_at FROM source_version v JOIN decision d"
+            " ON d.target_table = 'source_version' AND d.target_id = v.id AND d.action = 'propose'"
+            " WHERE EXISTS (SELECT 1 FROM json_each(v.quality_flags) WHERE value = ?)"
+            " AND NOT EXISTS (SELECT 1 FROM json_each(v.quality_flags) WHERE value IN (?, ?))"
+            " AND NOT EXISTS (SELECT 1 FROM decision u WHERE u.reverts_decision_id = d.id)"
+            " ORDER BY d.seq", (VISION, HELD, SUPERSEDED)):
+        last = conn.execute("SELECT MAX(finished_at) FROM run WHERE role = 'reading' AND outcome = 'succeeded'"
+                            " AND json_extract(inputs, '$.source_id') = ?", (v["source_id"],)).fetchone()[0]
+        if last and last < v["created_at"]:
+            out.append({"source_id": v["source_id"], "version_id": v["id"], "stored_at": v["created_at"],
+                        "last_read": last})
+    return out
+
+
+def page_image(conn: sqlite3.Connection, depot: Depot, version_id: str, number: int) -> Path:
+    """One page of the scan a vision copy was made from, as an image (rendered once, kept under
+    ``data/transcribe/pages/<scan>/``)."""
+    d = conn.execute("SELECT new_state FROM decision WHERE target_table = 'source_version' AND target_id = ?"
+                     " AND action = 'propose' ORDER BY seq DESC LIMIT 1", (version_id,)).fetchone()
+    scan_id = json.loads(d["new_state"] or "{}").get("scan") if d else None
+    scan = conn.execute("SELECT * FROM source_version WHERE id = ?", (scan_id,)).fetchone() if scan_id else None
+    if scan is None:
+        raise TranscribeError(f"{version_id} is not a vision copy")
+    folder = paths.data_dir() / "transcribe" / "pages" / scan["id"]
+    folder.mkdir(parents=True, exist_ok=True)
+    done = [p for p in folder.glob(f"page-{number:03d}.*") if p.suffix in (".png", ".jpg")]
+    if done:
+        return done[0]
+    src = depot.absolute(scan["path"])
+    if is_image(scan):
+        if number != 1:
+            raise TranscribeError("an image file has one page")
+        return image_page(src, scan["mime_type"], folder / "page-001")
+    sizes = pdf_pages(src)
+    if not 1 <= number <= len(sizes):
+        raise TranscribeError(f"the scan has pages 1 to {len(sizes)}")
+    return render_page(src, number, dpi_for(*sizes[number - 1]), folder / f"page-{number:03d}.png")
+
+
 def apply_review(conn: sqlite3.Connection, *, reviewer: str, actor_kind: str = "model",
                  depot: Depot | None = None) -> dict:
     """Record the verdicts in ``data/review/transcription/verdicts/``: keep (the copy is read, the scan's text and
     OCR copies are read from it instead), withdraw (undone), needs_researcher or low confidence (to Sérgio, nothing
-    changes). A keep may name pages to take from the second copy or from Tesseract (``"pages": {"12": "second",
-    "40": "tesseract"}``, rule transcribe-pages/v1): the copy is stored again with those pages (``replace_pages``);
-    the new copies are listed under ``new_versions`` for indexing."""
+    changes). A keep may name pages to take from the second copy or from Tesseract, or to leave untranscribed
+    where no copy is right (``"pages": {"12": "second", "40": "tesseract", "41": "none"}``, rule transcribe-pages):
+    the copy is stored again with those pages (``replace_pages``); the new copies are listed under
+    ``new_versions`` for indexing."""
     depot = depot or Depot(paths.data_dir())
     new_versions: list[str] = []
     root = review_dir()
@@ -956,7 +1143,8 @@ def apply_review(conn: sqlite3.Connection, *, reviewer: str, actor_kind: str = "
                 continue
             pages = verdict.get("pages") or {}
             if pages and (choice != "keep" or not isinstance(pages, dict)):
-                raise TranscribeError("pages go with a keep verdict, as {\"page number\": \"second\" | \"tesseract\"}")
+                raise TranscribeError("pages go with a keep verdict, as {\"page number\": \"second\" | \"tesseract\""
+                                      " | \"none\"}")
             if choice == "withdraw":
                 undo(conn, stored["id"], reason=f"Review: {why}", actor_id=reviewer, actor_kind=actor_kind, run_id=run_id)
             elif pages:
@@ -964,7 +1152,8 @@ def apply_review(conn: sqlite3.Connection, *, reviewer: str, actor_kind: str = "
                                      actor_kind=actor_kind, run_id=run_id)
                 new_versions.append(made["version_id"])
                 counts["keep_with_pages"] += 1
-                counts["pages_taken"] += len(made["pages_taken"])
+                counts.update("pages_untranscribed" if s == "none" else "pages_taken"
+                              for s in made["pages_taken"].values())
             else:
                 scan = conn.execute("SELECT * FROM source_version WHERE id = ?",
                                     (json.loads(stored["new_state"])["scan"],)).fetchone()
@@ -1001,4 +1190,4 @@ def candidates_markdown(result: dict) -> str:
 
 
 def have_tools() -> bool:
-    return all(shutil.which(t) for t in ("pdftoppm", "pdfinfo", "tesseract", "magick"))
+    return all(_tool(t) != t for t in ("pdftoppm", "pdfinfo", "tesseract", "magick"))

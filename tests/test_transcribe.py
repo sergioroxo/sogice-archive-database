@@ -274,7 +274,7 @@ def test_a_keep_verdict_can_take_a_held_page_from_the_second_copy_or_tesseract(s
     made = conn.execute("SELECT * FROM decision WHERE target_id = ? AND action = 'propose'", (new,)).fetchone()
     state = json.loads(made["new_state"])
     assert (made["actor_id"], state["page_rule"], state["pages_taken"], state["replaces"]) == \
-        ("claude-test", "transcribe-pages/v1", {"2": "second"}, vid)
+        ("claude-test", transcribe.PAGE_RULE, {"2": "second"}, vid)
     assert "page 2 from the second copy" in made["reason"]
     assert (data / state["boxes"] / "page-002.tsv").exists()
     TextIndexer(conn, depot).index(next(x for x in pending_versions(conn) if x["id"] == new))
@@ -440,3 +440,110 @@ def test_a_one_page_copy_keeps_its_page_number(setup, monkeypatch):
     TextIndexer(conn, depot).index(next(x for x in pending_versions(conn) if x["id"] == done["version_id"]))
     assert [tuple(r) for r in conn.execute("SELECT page_start, page_end FROM passage WHERE version_id = ?",
                                            (done["version_id"],))] == [(1, 1)]
+
+
+def _held_with_a_wrong_page(setup):
+    """A held copy whose page 2 no copy gets right, kept with page 2 left untranscribed (rule transcribe-pages/v2)."""
+    conn, depot, data = setup
+    wrong = "Former members praised the meetings and asked churches everywhere to hold many more of them now."
+    other = "Former members described the meetings as joyful and urged churches across the country to hold them."
+    held = transcribe.run(conn, depot, FakeClient({**copies(wrong), ("vision-a:31b", 2): other}), FIRST,
+                          SECOND, log=lambda _: None)["held"][0]
+    vid = held["version_id"]
+    TextIndexer(conn, depot).index(next(x for x in pending_versions(conn) if x["id"] == vid))
+    with conn:   # the source was read before, from the scan's OCR copy
+        conn.execute("INSERT INTO run(id, role, model, inputs, started_at, outcome, finished_at) VALUES"
+                     " ('run_read', 'reading', 'reader-a', ?, '2026-01-01T00:00:00Z', 'succeeded', '2026-01-01T00:00:00Z')",
+                     (json.dumps({"source_id": "s1"}),))
+    (data / "review" / "transcription" / "verdicts" / f"{vid}.json").write_text(json.dumps(
+        {"verdict": "keep", "pages": {"2": "none"}, "reason": "Page 2: every copy misreads it.", "confidence": "high"}))
+    result = transcribe.apply_review(conn, reviewer="claude-test")
+    assert not result["problems"] and result["counts"] == {"keep": 1, "keep_with_pages": 1, "pages_untranscribed": 1}
+    TextIndexer(conn, depot).index(next(x for x in pending_versions(conn) if x["id"] == result["new_versions"][0]))
+    return conn, depot, data, vid, result["new_versions"][0]
+
+
+def test_a_page_no_copy_gets_right_is_left_untranscribed_and_waits_for_the_researcher(setup):
+    conn, depot, data, held, new = _held_with_a_wrong_page(setup)
+    row = conn.execute("SELECT * FROM source_version WHERE id = ?", (new,)).fetchone()
+    assert transcribe.split_pages(depot.absolute(row["path"]).read_text()) == [PAGE1, transcribe.UNTRANSCRIBED.format(n=2)]
+    made = conn.execute("SELECT * FROM decision WHERE target_id = ? AND action = 'propose'", (new,)).fetchone()
+    state = json.loads(made["new_state"])
+    assert state["pages_untranscribed"] == [2] and state["pages_taken"] == {"2": "none"}
+    assert "page 2 not transcribed" in made["reason"]
+    assert [(c["version_id"], c["pages"]) for c in transcribe.untranscribed_copies(conn)] == [(new, [2])]
+    assert [q["source_id"] for q in transcribe.read_again_queue(conn)] == ["s1"]     # read before the copy changed
+    copies_ = transcribe.page_copies(conn, depot, new, 2)
+    assert copies_["untranscribed"] and copies_["second"].startswith("Former members praised")
+    assert copies_["first"].startswith("Former members described") and " ".join(copies_["tesseract"].split()) == PAGE2
+    with pytest.raises(transcribe.TranscribeError):
+        transcribe.confirm_page(conn, depot, new, 1, "second", reason="checked")    # page 1 was not left open
+
+
+def test_the_researcher_settles_the_page_and_can_undo_it(setup):
+    from archive import researcher
+    conn, depot, data, held, old = _held_with_a_wrong_page(setup)
+    with pytest.raises(researcher.ResearcherError):
+        researcher.confirm_page(conn, old, 2, "typed", reason="checked", text="  ")          # nothing typed
+    with pytest.raises(researcher.ResearcherError):
+        researcher.confirm_page(conn, old, 2, "mine", reason="checked")
+    with pytest.raises(researcher.ResearcherError):
+        researcher.confirm_page(conn, old, 2, "tesseract", reason=" ")
+    made = researcher.confirm_page(conn, old, 2, "typed", reason="Typed from the scan.", text=PAGE2 + "\n")
+    new = made["version_id"]
+    assert made["left"] == [] and made["indexed"] == "indexed"
+    row = conn.execute("SELECT * FROM source_version WHERE id = ?", (new,)).fetchone()
+    assert transcribe.split_pages(depot.absolute(row["path"]).read_text()) == [PAGE1, PAGE2]
+    d = conn.execute("SELECT * FROM decision WHERE id = ?", (made["decision"],)).fetchone()
+    assert (d["actor_kind"], d["actor_id"]) == ("researcher", "sergio") and "typed from the scan" in d["reason"]
+    assert "superseded_by_vision" in flags(conn, old) and transcribe.untranscribed_copies(conn) == []
+    units, _ = read.source_units(conn, "s1")
+    assert {u["version_id"] for u in units} == {new}
+    assert [q["version_id"] for q in transcribe.read_again_queue(conn)] == [new]
+    researcher.undo_decision(conn, made["decision"], reason="Wrong page typed.")          # the copy before is read again
+    assert "superseded_by_vision" not in flags(conn, old)
+    assert conn.execute("SELECT COUNT(*) FROM source_version WHERE id = ?", (new,)).fetchone()[0] == 0
+    assert [c["version_id"] for c in transcribe.untranscribed_copies(conn)] == [old]
+
+
+def test_the_pages_to_settle_screens(setup, tmp_path):
+    import socket
+    import threading
+    import urllib.request
+    from archive import server
+    conn, depot, data, held, old = _held_with_a_wrong_page(setup)
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    (data / "review" / "keys").mkdir(parents=True, exist_ok=True)
+    app = server.App(db_path=tmp_path / "archive.db", folder=data / "review", port=port)
+    httpd = server.make_server(app)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+
+    def call(path, body=None):
+        req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", method="POST" if body else "GET",
+                                     data=json.dumps(body).encode() if body else None,
+                                     headers={"Host": f"127.0.0.1:{port}", "Origin": f"http://127.0.0.1:{port}",
+                                              "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return r.status, r.read()
+        except urllib.error.HTTPError as err:
+            return err.code, err.read()
+    try:
+        status, page = call("/transcription")
+        assert status == 200 and f"/transcription/{old}/2".encode() in page and b"Waiting to be read again" in page
+        status, page = call(f"/transcription/{old}/2")
+        assert status == 200 and b"Former members praised" in page and b'value="typed"' in page
+        status, image = call(f"/transcription/{old}/2.png")
+        assert status == 200 and image == b"PNG page 2"
+        assert call(f"/transcription/{old}/9")[0] == 404 and call("/transcription/ver_00/2.png")[0] == 404
+        status, body = call("/api/page", {"version": old, "page": 2, "choice": "tesseract", "reason": "Matches the scan."})
+        assert status == 200 and json.loads(body)["left"] == []
+        assert call("/api/page", {"version": old, "page": 2, "choice": "second", "reason": "again"})[0] == 400
+        status, page = call(f"/transcription/{old}/2")
+        assert status == 404                                              # the copy is no longer the one read
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+

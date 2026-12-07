@@ -210,6 +210,17 @@ writes `data/review/transcription/verdicts/<version>.json`:
   the scan's text, undone like any vision copy. The held copy is undone.
   Withdraw only when a wrong page has no right copy and its errors would
   misquote the source;
+- **keep with a page left untranscribed** (rule `transcribe-pages/v2`;
+  Sérgio, 7 Dec, P2 in the decisions doc: Accept): where no copy of a held
+  page is right, the verdict names it `"none"`. The page then holds only the
+  line "[Page N not transcribed: no copy of it was reliable. See the scan.]",
+  so nothing on it can be quoted, and the rest of the copy is read. Withdraw
+  only when the pages left would be most of the copy. Such pages wait for
+  Sérgio under *Pages to settle* in the researcher app (`/transcription`,
+  `docs/INTERFACE.md`): he takes the copy that is right or types the page
+  from the scan (`confirm_page`), the copy is stored again in his name, and
+  the source is read again (`archive transcribe --read-again FILE` lists
+  the sources whose copy changed since their last reading);
 - **withdraw:** the copy is undone, as below;
 - **needs_researcher or low confidence:** the packet goes to
   `researcher/` for Sérgio, and nothing changes.
@@ -368,8 +379,11 @@ Arabic are still open.
   (no model calls; the same version ids), and their 31 held pages were
   checked against the images. 3 copies were kept with 6 pages taken from
   another copy (4 from the second copy, 2 from Tesseract) and read again.
-  5 stay withdrawn: on each, a wrong page has no right copy, so they are
-  read from their earlier text.
+  On the other 5 a wrong page had no right copy. After Sérgio's P2 answer
+  (rule `transcribe-pages/v2`), 4 of them were made again and kept with
+  those 6 pages left untranscribed (205 of their 211 pages read); they wait
+  for him under *Pages to settle*. A 2-page leaflet with both pages wrong
+  stays withdrawn and is read from its earlier text.
 - **What the review shows.** Where a page is hard to read (faint, faxed,
   a dark gutter), the two models go wrong in different words, and on some
   pages both make the same change (for example "ex-ex-gay" written as

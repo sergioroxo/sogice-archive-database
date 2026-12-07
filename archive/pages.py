@@ -10,6 +10,9 @@ answer and every undo goes through ``archive/researcher.py`` and is a decision i
   and links the record.
 - Screen (b): a record page (source, passage, statement, relation, definition, tag) with the decision
   history and an undo button on every decision that can be set back.
+- Pages to settle (``/transcription``): the pages of vision copies left untranscribed because no copy of
+  them was right (rule transcribe-pages/v2), each beside its scan with every copy the archive has; he takes a
+  copy or types the page, and the source waits to be read again (the list under them).
 
 Nothing a model, a reviewer or a rule decided is shown as checked by the researcher: "checked by you" is
 said only of a record whose standing ruling is his.
@@ -23,7 +26,8 @@ import sqlite3
 from pathlib import Path
 from urllib.parse import quote as urlquote
 
-from . import researcher
+from . import paths, researcher, transcribe
+from .depot import Depot
 from .read import ATTRIBUTIONS, STANCES
 from .relationship_vocabulary import RELATIONSHIP_TYPES
 from .urls import host_of
@@ -66,7 +70,7 @@ def words(table: str, name: str, value) -> str:
 # --------------------------------------------------------------------------- layout
 
 NAV = (("overview", "/", "Overview"), ("week", "/week", "Weekly sample"), ("packets", "/packets", "For you"),
-       ("decisions", "/decisions", "Your decisions"))
+       ("pages", "/transcription", "Pages"), ("decisions", "/decisions", "Your decisions"))
 
 
 def layout(title: str, body: str, *, nav: str = "", db_label: str = "", live: bool = True, wide: bool = False,
@@ -517,6 +521,7 @@ Every answer is a decision in your name and can be undone.</p></section>
 <span class="row-meta">packets the reviewers could not settle · {len(packets) - len(open_packets)} answered</span>
 <span class="row-status">open the list →</span></a></section>
 </div>
+{pages_panel(conn)}
 {training_panel(training)}
 <section class="panel"><h2>Your last decisions</h2>{recent}</section>"""
 
@@ -1010,3 +1015,96 @@ def decisions_page(conn: sqlite3.Connection) -> str:
     return f"""<header class="page-head"><h1>Your decisions</h1>
 <p class="lede">The last 100 decisions in your name, newest first. An undo is itself a decision; nothing is deleted.</p></header>
 <section class="panel">{recent_decisions(conn, limit=100)}</section>"""
+
+
+# --------------------------------------------------------------------------- pages to settle (transcription)
+
+CHOICE_WORDS = {"first": "First model's copy", "second": "Second model's copy", "tesseract": "Tesseract's reading",
+                "typed": "Typed from the scan"}
+
+
+def pages_panel(conn: sqlite3.Connection) -> str:
+    copies, queue = transcribe.untranscribed_copies(conn), transcribe.read_again_queue(conn)
+    if not copies and not queue:
+        return ""
+    n = sum(len(c["pages"]) for c in copies)
+    return (f'<section class="panel"><h2>Pages to settle</h2><a class="row-link" href="/transcription">'
+            f'<span class="row-title">{n} page{"" if n == 1 else "s"}</span>'
+            f'<span class="row-meta">left untranscribed in {len(copies)} cop{"y" if len(copies) == 1 else "ies"}'
+            f' · {len(queue)} source{"" if len(queue) == 1 else "s"} waiting to be read again</span>'
+            f'<span class="row-status">open the list →</span></a></section>')
+
+
+def transcription_page(conn: sqlite3.Connection) -> str:
+    copies, queue = transcribe.untranscribed_copies(conn), transcribe.read_again_queue(conn)
+    rows = []
+    for c in copies:
+        s = source_info(conn, c["source_id"]) or {}
+        links = " ".join(f'<a class="button quiet" href="/transcription/{e(c["version_id"])}/{n}">page {n}</a>'
+                         for n in c["pages"])
+        rows.append(f'<div class="settle-row"><div><div class="source-title">{e(flat(s.get("title")) or "(no title)")}</div>'
+                    f'<div class="source-meta">{e(s.get("host") or "")} · {c["page_count"] or "?"} pages · '
+                    f'<a href="/text/{e(c["version_id"])}">text held</a></div></div>'
+                    f'<div class="settle-pages">{links}</div></div>')
+    waiting = "".join(
+        f'<tr><td><a href="/source/{e(q["source_id"])}">{e(flat((source_info(conn, q["source_id"]) or {}).get("title")) or q["source_id"])}</a></td>'
+        f'<td class="nowrap">{e(q["stored_at"][:16].replace("T", " "))}</td><td class="nowrap">{e(q["last_read"][:16].replace("T", " "))}</td></tr>'
+        for q in queue)
+    return f"""<div class="narrow">
+<header class="page-head"><h1>Pages to settle</h1>
+<p class="lede">Pages of vision copies that no copy got right: the first model, the second model and Tesseract
+all misread them, so the reviewer left them untranscribed. Nothing on such a page can be quoted until you settle
+it: take the copy that is right, or type the page from the scan. The copy is then stored again in your name and
+the source waits to be read again.</p></header>
+<section class="panel"><h2>Left untranscribed</h2>{"".join(rows) or '<p class="muted">None.</p>'}</section>
+<section class="panel"><h2>Waiting to be read again</h2>
+<p class="muted">Sources whose copy changed since they were last read. The next model run reads them again
+(<code>python -m archive transcribe --read-again FILE</code> writes the list for it).</p>
+{('<div class="table-wrap"><table class="history"><thead><tr><th>Source</th><th>Copy stored (UTC)</th><th>Last read (UTC)</th></tr></thead>'
+  f'<tbody>{waiting}</tbody></table></div>') if waiting else '<p class="muted">None.</p>'}</section></div>"""
+
+
+def page_review(conn: sqlite3.Connection, version_id: str, number: int) -> str | None:
+    try:
+        c = transcribe.page_copies(conn, Depot(paths.data_dir()), version_id, number)
+    except transcribe.TranscribeError:
+        return None
+    s = source_info(conn, c["source_id"])
+    note = conn.execute("SELECT reason, actor_id FROM decision WHERE target_table = 'source_version' AND target_id = ?"
+                        " AND action = 'propose' ORDER BY seq DESC LIMIT 1", (version_id,)).fetchone()
+    copies = []
+    for key in ("first", "second", "tesseract"):
+        text = c.get(key)
+        body = (f'<pre class="copy-text">{e(text)}</pre>' if text else '<p class="muted">Not kept, or nothing read.</p>')
+        copies.append(f'<div class="copy"><label class="copy-head"><input type="radio" name="choice" value="{key}"'
+                      f'{"" if text else " disabled"}> {e(CHOICE_WORDS[key])}</label>{body}'
+                      + (f'<button type="button" class="button quiet" data-action="start-from" data-from="{key}">'
+                         f'Correct this copy</button>' if text else "") + '</div>')
+    note_html = (f'<details class="reviewer-note"><summary>Note on the stored copy ({e(note["actor_id"])})</summary>'
+                 f'<p>{e(note["reason"])}</p></details>') if note else ""
+    settled = "" if c["untranscribed"] else (
+        '<p class="note-ok">This page is settled in the copy read now. The form below is closed.</p>')
+    form = "" if not c["untranscribed"] else f"""<form class="page-confirm" data-version="{e(version_id)}" data-page="{number}">
+<fieldset class="copies"><legend>Which text is the page? Choose the copy that is right word for word.</legend>
+{"".join(copies)}
+<div class="copy typed"><label class="copy-head"><input type="radio" name="choice" value="typed"> {e(CHOICE_WORDS["typed"])}</label>
+<textarea name="text" rows="14" spellcheck="false" placeholder="Type the page as printed, or press Correct this copy above to start from one."></textarea></div>
+</fieldset>
+<label class="reason-field">Why (recorded with your decision)
+<input type="text" name="reason" autocomplete="off" placeholder="e.g. checked against the scan; the second copy is right"></label>
+<div class="form-actions"><button class="button primary" type="submit">Confirm page {number}</button>
+<a class="button quiet" href="/transcription">Back to the list</a></div></form>"""
+    return f"""<div class="page-settle">
+<header class="page-head"><p class="crumbs"><a href="/">Overview</a> / <a href="/transcription">Pages to settle</a> / Page {number}</p>
+<h1>Page {number} of {c["page_count"]}</h1>
+<p class="lede">Compare each copy with the scan. A copy is right only if every word matches what is printed;
+spelling slips in the original stay as printed.</p></header>
+<section class="panel">{source_block(s, version_id=version_id)}
+{note_html}</section>
+{settled}
+<div class="settle-grid">
+<figure class="page-scan"><img src="/transcription/{e(version_id)}/{number}.png" alt="Page {number} of the scan">
+<figcaption><a href="/transcription/{e(version_id)}/{number}.png" target="_blank" rel="noopener">Open the image on its own</a></figcaption></figure>
+<div>{form or "".join(copies).replace(' name="choice"', ' disabled name="choice"')}</div>
+</div></div>"""
+

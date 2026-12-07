@@ -29,7 +29,10 @@ time waits a moment rather than interleaving; the interface, ``python -m archive
 - ``set_speakers``: who speaks in a recording without speaker labels (``data/speakers/<source>.json``, read
   by the readers' header; ``archive speakers`` writes the same file);
 - ``answer`` / ``clear_answer``: his answer to a weekly-sample item or a "for the researcher" packet, the
-  rulings it makes (``rulings_for``) each carrying the answer; answering again undoes the earlier answer.
+  rulings it makes (``rulings_for``) each carrying the answer; answering again undoes the earlier answer;
+- ``confirm_page``: a page of a vision copy left untranscribed (rule transcribe-pages/v2) settled from one of
+  its copies or typed from the scan; the copy is stored again and indexed, and the source waits to be read
+  again (``archive transcribe --read-again``). Undone with ``undo_decision`` like any vision copy.
 """
 from __future__ import annotations
 
@@ -275,7 +278,18 @@ def _revert(conn: sqlite3.Connection, d: sqlite3.Row, *, reason: str, actor_id: 
 def undo_decision(conn: sqlite3.Connection, decision_id: str, *, reason: str, actor_id: str = ACTOR,
                   run_id: str | None = None) -> str:
     """Set one decision back (one transaction): the record gets the decision's previous state again, and an
-    ``undo`` decision in his name records it. Returns the undo decision's id."""
+    ``undo`` decision in his name records it. Returns the undo decision's id. A vision copy (a ``propose`` of
+    the transcription job) is taken out by ``transcribe.undo``: the copy it replaced is read again."""
+    from . import transcribe
+    d = conn.execute("SELECT * FROM decision WHERE id = ?", (decision_id,)).fetchone()
+    if d is not None and d["action"] == "propose" and d["target_table"] == "source_version" \
+            and (_loads(d["new_state"]) or {}).get("job") == transcribe.JOB:
+        try:
+            transcribe.undo(conn, decision_id, reason=_reason(reason), actor_id=actor_id, run_id=run_id)
+        except transcribe.TranscribeError as exc:
+            raise ResearcherError(str(exc)) from exc
+        return conn.execute("SELECT id FROM decision WHERE reverts_decision_id = ? AND target_id = ?",
+                            (decision_id, d["target_id"])).fetchone()["id"]
     with transaction(conn):
         d = conn.execute("SELECT * FROM decision WHERE id = ?", (decision_id,)).fetchone()
         if d is None:
@@ -538,3 +552,26 @@ def clear_answer(conn: sqlite3.Connection, key: str, *, reason: str, actor_id: s
         for d in reversed(standing):
             _revert(conn, d, reason=reason, actor_id=actor_id, run_id=d["run_id"])
     return len(standing)
+
+
+# --------------------------------------------------------------------------- transcribed pages
+
+def confirm_page(conn: sqlite3.Connection, version_id: str, page: int, choice: str, *, reason: str,
+                 text: str | None = None, actor_id: str = ACTOR) -> dict:
+    """A page left untranscribed, settled (``transcribe.confirm_page``); the new copy is indexed at once, so it
+    can be searched and quoted, and it waits to be read again."""
+    from . import transcribe
+    from .depot import Depot
+    from .index_text import TextIndexer, pending_versions
+    depot = Depot(paths.data_dir())
+    try:
+        made = transcribe.confirm_page(conn, depot, version_id, int(page), choice, reason=_reason(reason), text=text,
+                                       actor_id=actor_id)
+    except transcribe.TranscribeError as exc:
+        raise ResearcherError(str(exc)) from exc
+    indexer = TextIndexer(conn, depot)
+    for v in pending_versions(conn):
+        if v["id"] == made["version_id"]:
+            made["indexed"] = indexer.index(v).status
+    return made
+

@@ -17,10 +17,13 @@ GET  /packets, /packet/ID    the "for the researcher" packets (screen a)
 GET  /record/TABLE/ID        a record with its decision history (screen b)
 GET  /source/ID, /text/VERSION[?p=PASSAGE]   a source; the text held
 GET  /decisions              your decisions, newest first
+GET  /transcription          pages to settle: pages left untranscribed, sources waiting to be read again
+GET  /transcription/VERSION/N[.png]   one such page beside its scan (the image rendered once from the scan)
 POST /api/answer             {"what": "week"|"packet", "week", "n" | "issue", "verdict", "note", "fields", "except"}
 POST /api/clear              {"key"}: undo an answer
 POST /api/undo               {"decision", "reason"}: undo one decision
 POST /api/rule               {"table", "id", "action": confirm|reject|dispute, "reason"}
+POST /api/page               {"version", "page", "choice": first|second|tesseract|typed, "text", "reason"}
 GET|POST /training-data/…    the training-data review pages and their ticks (``archive/training_view.py``;
                              with ``--training-page`` and ``--training-sheet``)
 GET  /training-data/compare  the sources side by side: their sheets, concept counts and sites, each or together
@@ -37,7 +40,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import db, pages, paths, researcher
+from . import db, pages, paths, researcher, transcribe
+from .depot import Depot
 from .training_view import KINDS, PAGE_CSP, PREFIX as TRAINING, TOPS, VIEWS, TrainingView, compare_html, read_ticks, \
     write_ticks
 
@@ -259,6 +263,13 @@ class Handler(BaseHTTPRequestHandler):
                                                               everything=bool(query.get("all")), span=span))
             if path == "/decisions":
                 return self.html("Your decisions", pages.decisions_page(conn), nav="decisions")
+            if path in ("/transcription", "/transcription/"):
+                return self.html("Pages to settle", pages.transcription_page(conn), nav="pages")
+            if m := re.fullmatch(r"/transcription/(ver_[0-9a-f]{6,40})/(\d{1,4})\.png", path):
+                return self.page_image(conn, m.group(1), int(m.group(2)))
+            if m := re.fullmatch(r"/transcription/(ver_[0-9a-f]{6,40})/(\d{1,4})", path):
+                return self.html(f"Page {m.group(2)}", pages.page_review(conn, m.group(1), int(m.group(2))),
+                                 nav="pages", wide=True)
             return self.html("Not found", None)
         except sqlite3.OperationalError as exc:
             self.send(503, self.app.layout("Busy", f'<section class="empty"><h1>The database is busy</h1>'
@@ -301,6 +312,15 @@ class Handler(BaseHTTPRequestHandler):
             traceback.print_exc()
             self.send(500, self.app.layout("Error", '<section class="empty"><h1>Something went wrong</h1>'
                                            '<p>The error is in the server log.</p></section>'))
+
+    def page_image(self, conn: sqlite3.Connection, version_id: str, number: int) -> None:
+        try:
+            image = transcribe.page_image(conn, Depot(paths.data_dir()), version_id, number)
+        except (transcribe.TranscribeError, OSError, RuntimeError) as exc:
+            sys.stderr.write(f"page image {version_id} p{number}: {exc}\n")
+            return self.send(404, "not found", "text/plain; charset=utf-8")
+        ctype = "image/jpeg" if image.suffix == ".jpg" else "image/png"
+        self.send(200, image.read_bytes(), ctype, cache="private, max-age=3600")
 
     def redirect(self, location: str) -> None:
         self.send_response(303)
@@ -358,6 +378,12 @@ class Handler(BaseHTTPRequestHandler):
                 did = getattr(researcher, action)(conn, str(body.get("table")), str(body.get("id")),
                                                   reason=str(body.get("reason") or ""))
                 return self.send_json(200, {"decision": did})
+            if self.path == "/api/page":
+                text = body.get("text")
+                made = researcher.confirm_page(conn, str(body.get("version") or ""), int(body.get("page")),
+                                               str(body.get("choice") or ""), reason=str(body.get("reason") or ""),
+                                               text=text if isinstance(text, str) else None)
+                return self.send_json(200, made)
             return self.send_json(404, {"error": "not found"})
         except (ClientError, researcher.ResearcherError) as exc:
             self.send_json(getattr(exc, "code", 400), {"error": str(exc)})

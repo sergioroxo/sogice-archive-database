@@ -42,6 +42,7 @@
     python -m archive transcribe (--sources-file F | --source ID …) [--limit N] [--dry-run] [--prompt transcribe-v2]
     python -m archive transcribe --undo DECISION_ID --reason "why"
     python -m archive transcribe --apply-review [--reviewer NAME]
+    python -m archive transcribe --read-again FILE    # sources whose copy changed since their last reading, to read again
                                    # vision copies of hard pages: two models copy, software compares (docs/TRANSCRIBE.md)
     python -m archive registry-twins [--dry-run]
     python -m archive registry-twins --undo DECISION_ID --reason "why"
@@ -193,6 +194,17 @@ def cmd_transcribe(args: argparse.Namespace) -> int:
     from .ollama import OllamaClient
     stamp = time.strftime("%Y%m%d-%H%M%S")
     log = lambda line: print(line, flush=True)  # noqa: E731
+    if args.read_again:            # read-only: the sources to read again, as a sources file
+        conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+        queue = transcribe.read_again_queue(conn)
+        conn.close()
+        args.read_again.write_text(
+            "# Sources whose vision copy was stored since their last reading (archive transcribe --read-again)\n"
+            + "".join(f"{q['source_id']}  # {q['version_id']} stored {q['stored_at'][:16]}, last read {q['last_read'][:16]}\n"
+                      for q in queue), encoding="utf-8")
+        print(json.dumps({"sources": len(queue), "file": str(args.read_again)}))
+        return 0
     cfg = load_models_config()
     first = cfg.role(transcribe.FIRST_ROLE)
     if not transcribe.have_tools():
@@ -233,7 +245,7 @@ def cmd_transcribe(args: argparse.Namespace) -> int:
         # A Claude Code session works the queue as the review model (config); --reviewer names a researcher.
         result = transcribe.apply_review(conn, reviewer=args.reviewer or cfg.review_model or "reviewer",
                                          actor_kind="researcher" if args.reviewer else "model")
-        if result["new_versions"]:          # copies stored again with pages from another copy (transcribe-pages/v1)
+        if result["new_versions"]:          # copies stored again with pages from another copy or left blank (transcribe-pages)
             indexer = TextIndexer(conn, Depot(paths.data_dir()))
             result["indexed"] = dict(Counter(indexer.index(v).status for v in pending_versions(conn)
                                              if v["id"] in set(result["new_versions"])))
@@ -1178,6 +1190,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="record the verdicts in data/review/transcription/verdicts/")
     p.add_argument("--reviewer", help="with --apply-review: the researcher who ruled (default: the review model in"
                                       " config, for a Claude Code session)")
+    p.add_argument("--read-again", type=Path, metavar="FILE",
+                   help="read-only: write the sources whose vision copy changed since their last reading to FILE"
+                        " (for read --again --sources-file FILE)")
     p.set_defaults(func=cmd_transcribe, testset=False)
 
     p = sub.add_parser("report", help="gate figure, targets by kind, failures by domain")

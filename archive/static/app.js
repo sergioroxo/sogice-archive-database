@@ -154,6 +154,34 @@
   document.addEventListener("submit", (event) => {
     const form = event.target.closest("form.answer");
     if (form) { event.preventDefault(); save(form); }
+    const page = event.target.closest("form.page-confirm");
+    if (page) { event.preventDefault(); confirmPage(page); }
+  });
+
+  // ------------------------------------------------------------ pages to settle (transcription)
+  async function confirmPage(form) {
+    const choice = ($("input[name=choice]:checked", form) || {}).value;
+    const text = form.elements.text.value;
+    const reason = form.elements.reason.value.trim();
+    if (!choice) { toast("Choose the copy that is right, or type the page.", true); return; }
+    if (choice === "typed" && !text.trim()) { toast("Type the page first.", true); form.elements.text.focus(); return; }
+    if (!reason) { toast("Write a reason first.", true); form.elements.reason.focus(); return; }
+    form.classList.add("busy");
+    try {
+      await post("/api/page", { version: form.dataset.version, page: Number(form.dataset.page), choice,
+                                text: choice === "typed" ? text : null, reason });
+      toast("Saved: the copy is stored again in your name and waits to be read again.");
+      setTimeout(() => { location.href = "/transcription"; }, 900);
+    } catch (err) {
+      toast(err.message, true);
+    } finally {
+      form.classList.remove("busy");
+    }
+  }
+
+  document.addEventListener("input", (event) => {
+    const area = event.target.closest("form.page-confirm textarea[name=text]");
+    if (area) { const typed = $("input[value=typed]", area.form); if (typed) typed.checked = true; }
   });
 
   document.addEventListener("click", async (event) => {
@@ -167,6 +195,17 @@
     }
     const action = button.dataset.action;
     if (action === "help") { $("#help").showModal(); return; }
+    if (action === "start-from") {
+      const form = button.closest("form.page-confirm");
+      const text = $("pre.copy-text", button.closest(".copy"));
+      if (!form || !text) return;
+      form.elements.text.value = text.textContent;
+      $("input[value=typed]", form).checked = true;
+      form.elements.text.focus();
+      form.elements.text.setSelectionRange(0, 0);
+      form.elements.text.scrollTop = 0;
+      return;
+    }
     if (action === "edit") { edit(art); return; }
     if (action === "cancel") {
       $("form.answer", art).classList.add("hidden");

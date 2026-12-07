@@ -148,9 +148,16 @@ Answered 7 Dec in the decisions doc:
   publication" means issued on paper, and journal articles are "document
   file"; each source shows what the archive holds of it (full text,
   abstract only, or only a publisher's or shop page), read from the copies.
-- **P2, open:** a held page with no right copy marked "not transcribed"
-  so the rest of the copy is kept (would bring back 4 of the 5 copies
-  still withdrawn, 206 of 211 pages).
+- **P2, a held page with no right copy left "not transcribed": Accept**
+  (7 Dec evening), with his note "yes we can look into a systm where, it
+  would go back into review part of the app where I could confimr the
+  information and push into the queu for when the system can re read the
+  inforation". Done the same evening: rule `transcribe-pages/v2` (a page
+  verdict `"none"`), the researcher app's *Pages to settle* screen
+  (`/transcription`: the page beside its scan with every copy; he takes a
+  copy or types the page; the source joins the read-again list) and
+  `archive transcribe --read-again FILE`. 4 of the 5 copies still withdrawn
+  came back with 6 pages left for him (205 of their 211 pages read).
 
 **4. Parked, written down so it is not lost.** Non-English glossaries
 (62) and Portuguese and Spanish reading, after English; the UNHCR and IOM
