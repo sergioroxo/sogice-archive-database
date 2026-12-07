@@ -141,8 +141,16 @@ Answered 7 Dec in the decisions doc:
   scan among them: two faint pages).
 - **G1–G6, the catalogue's genre and medium lists: Accept.** G7 (front
   pages as "home or about page") and G8 (books and articles as "print
-  publication") he asked about; the catalogue session answers him in the
+  publication") he asked about; the catalogue session answered him in the
   doc (`docs/CATALOGUE.md`, branch `claude/elegant-colden-071aa7`).
+- **G7b, G8b, G8c: Accept** (7 Dec evening). Home page and about page are
+  sub-kinds of "home or about page", set from the address; "print
+  publication" means issued on paper, and journal articles are "document
+  file"; each source shows what the archive holds of it (full text,
+  abstract only, or only a publisher's or shop page), read from the copies.
+- **P2, open:** a held page with no right copy marked "not transcribed"
+  so the rest of the copy is kept (would bring back 4 of the 5 copies
+  still withdrawn, 206 of 211 pages).
 
 **4. Parked, written down so it is not lost.** Non-English glossaries
 (62) and Portuguese and Spanish reading, after English; the UNHCR and IOM
