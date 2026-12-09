@@ -95,7 +95,8 @@ CORRECTABLE = {"usage": ("speaker", "quoted_party", "intermediary", "attribution
 _ENDS = ("label", "entity_id", "concept_id")
 _SETTABLE = {"usage": set(CORRECTABLE["usage"]),
              "relation": {"type", "resolution_status"} | {f"{side}_{x}" for side in ("subject", "object") for x in _ENDS},
-             "source": {"title", "publisher", "author"},   # title and author repairs (titles.py, authors.py)
+             "source": {"title", "publisher", "author",   # title and author repairs (titles.py, authors.py)
+                        "published_date", "published_date_certainty"},   # printed dates (printed.py)
              "tag": {"mode", "concept_id"}, "asset": {"kind"}}
 CONFIDENCE = ("high", "medium", "low")
 GROUP_SIZE = 8   # held tags of one speaker and label shown together, each statement ruled on

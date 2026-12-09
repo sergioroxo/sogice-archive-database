@@ -19,11 +19,14 @@ GET  /source/ID, /text/VERSION[?p=PASSAGE]   a source; the text held
 GET  /decisions              your decisions, newest first
 GET  /transcription          pages to settle: pages left untranscribed, sources waiting to be read again
 GET  /transcription/VERSION/N[.png]   one such page beside its scan (the image rendered once from the scan)
+GET  /dates[?list=confirm|missing|drafts&page=N]   dates, authors, publishers the sources print (rule printed/v1)
+GET  /dates/SOURCE[?list=…]  one source: what it prints, the rule's draft or proposal, his answer
 POST /api/answer             {"what": "week"|"packet", "week", "n" | "issue", "verdict", "note", "fields", "except"}
 POST /api/clear              {"key"}: undo an answer
 POST /api/undo               {"decision", "reason"}: undo one decision
 POST /api/rule               {"table", "id", "action": confirm|reject|dispute, "reason"}
 POST /api/page               {"version", "page", "choice": first|second|tesseract|typed, "text", "reason"}
+POST /api/dates              {"source", "reason", "date": {…}, "author": {…}, "publisher": {…}}: his answer
 GET|POST /training-data/…    the training-data review pages and their ticks (``archive/training_view.py``;
                              with ``--training-page`` and ``--training-sheet``)
 GET  /training-data/compare  the sources side by side: their sheets, concept counts and sites, each or together
@@ -40,7 +43,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import db, pages, paths, researcher, transcribe
+from . import db, pages, paths, printed, printed_view, researcher, transcribe
 from .depot import Depot
 from .training_view import KINDS, PAGE_CSP, PREFIX as TRAINING, TOPS, VIEWS, TrainingView, compare_html, read_ticks, \
     write_ticks
@@ -270,6 +273,13 @@ class Handler(BaseHTTPRequestHandler):
             if m := re.fullmatch(r"/transcription/(ver_[0-9a-f]{6,40})/(\d{1,4})", path):
                 return self.html(f"Page {m.group(2)}", pages.page_review(conn, m.group(1), int(m.group(2))),
                                  nav="pages", wide=True)
+            if path in ("/dates", "/dates/"):
+                page = (query.get("page") or ["1"])[0]
+                return self.html("Dates and authors", printed_view.list_page(
+                    conn, (query.get("list") or ["confirm"])[0], int(page) if page.isdigit() else 1), nav="dates")
+            if m := re.fullmatch(r"/dates/(src_[0-9a-f]{6,40})", path):
+                return self.html("Dates and authors", printed_view.item_page(conn, m.group(1), (query.get("list") or [None])[0]),
+                                 nav="dates")
             return self.html("Not found", None)
         except sqlite3.OperationalError as exc:
             self.send(503, self.app.layout("Busy", f'<section class="empty"><h1>The database is busy</h1>'
@@ -384,8 +394,10 @@ class Handler(BaseHTTPRequestHandler):
                                                str(body.get("choice") or ""), reason=str(body.get("reason") or ""),
                                                text=text if isinstance(text, str) else None)
                 return self.send_json(200, made)
+            if self.path == "/api/dates":
+                return self.send_json(200, {"decisions": printed_view.answer(conn, body)})
             return self.send_json(404, {"error": "not found"})
-        except (ClientError, researcher.ResearcherError) as exc:
+        except (ClientError, researcher.ResearcherError, printed.PrintedError) as exc:
             self.send_json(getattr(exc, "code", 400), {"error": str(exc)})
         except (KeyError, TypeError, ValueError) as exc:
             self.send_json(400, {"error": f"bad request ({type(exc).__name__}: {exc})"})

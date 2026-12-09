@@ -497,3 +497,35 @@ dialog::backdrop { background: rgba(20, 18, 14, .35); backdrop-filter: blur(2px)
 form.page-confirm.busy { opacity: .6; pointer-events: none; }
 @media (max-width: 900px) { .settle-grid { grid-template-columns: 1fr; } .page-scan { position: static; max-height: none; } }
 
+/* dates and authors (rule printed/v1, /dates) */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+.tabs a { padding: 6px 14px; border: 1px solid var(--line-2); border-radius: 999px; color: var(--ink-2); font-weight: 600; font-size: .9rem; }
+.tabs a:hover { text-decoration: none; border-color: var(--muted); }
+.tabs a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tab-n { font-variant-numeric: tabular-nums; opacity: .8; margin-left: 4px; }
+.pager { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 14px; }
+.dates-list td:first-child { min-width: 16rem; }
+.found q, .found-lines q { font-family: var(--serif); }
+.found-lines { margin: 12px 0 0; padding-left: 1.1em; }
+.settle-group { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px 12px; margin: 0 0 14px; }
+.settle-group legend { padding: 0 6px; font-weight: 600; }
+.settle-group[disabled] > :not(legend) { opacity: .55; }
+.field-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; }
+.field-row .field { min-width: 12rem; }
+.field-row .field.wide { flex: 1 1 22rem; }
+.field-note { margin: 2px 0 10px; font-size: .9rem; color: var(--ink-2); }
+.field-note.warn { color: var(--warn); font-weight: 600; }
+.other-dates { margin-top: 8px; }
+.other-dates summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+.dates-other select, .dates-other input[type=text] {
+  font: 400 .92rem var(--sans); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line-2); border-radius: var(--radius-s); padding: 5px 8px;
+}
+form.dates-settle.busy { opacity: .6; pointer-events: none; }
+form.dates-settle .reason-field { font-size: .8rem; font-weight: 600; color: var(--muted); }
+form.dates-settle .reason-field input {
+  font: 400 .95rem var(--sans); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line-2); border-radius: var(--radius-s); padding: 7px 10px;
+}
+form.dates-settle .reason-field input:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+

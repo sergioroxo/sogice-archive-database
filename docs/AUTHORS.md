@@ -38,6 +38,11 @@ into it. In order of trust:
    the document's authors, each located on the page. Used only when 1–3
    name no one.
 
+A fifth way since 9 December 2026: a printed "Author:", "By" or "Written
+by" line, on a document's first page or in a web page's frame, as a draft
+value for Sérgio to check (rule `printed/v1`, `docs/PRINTED.md`). It fills
+only an empty author and never changes one these four set.
+
 ## Names that are dropped
 
 - Generic names: "admin", "Staff", "Editor", "The Editors", "Guest Writer",

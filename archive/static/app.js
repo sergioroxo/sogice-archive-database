@@ -156,6 +156,56 @@
     if (form) { event.preventDefault(); save(form); }
     const page = event.target.closest("form.page-confirm");
     if (page) { event.preventDefault(); confirmPage(page); }
+    const dates = event.target.closest("form.dates-settle");
+    if (dates) { event.preventDefault(); settleDates(dates); }
+  });
+
+  // ------------------------------------------------------------ dates and authors (rule printed/v1)
+  function datesBody(form) {
+    const answered = $$("input[name=answer]:checked", form).map((x) => x.value);
+    const group = (g) => $('fieldset[data-group="' + g + '"]', form);
+    const body = { source: form.dataset.source, reason: form.elements.reason.value.trim() };
+    if (answered.includes("date")) {
+      const f = group("date");
+      body.date = {
+        value: $("input[name=date]", f).value.trim(),
+        certainty: $("select[name=certainty]", f).value,
+        none: $("input[name=none-date]", f).checked,
+        dates: $$("tr.date-row", f).filter((r) => !($("input[name=drop]", r) || {}).checked)
+          .map((r) => ({ ...JSON.parse(r.dataset.extra || "{}"), kind: $("select[name=kind]", r).value,
+                         value: $("input[name=value]", r).value.trim() }))
+          .filter((x) => x.value),
+      };
+    }
+    if (answered.includes("author")) {
+      const f = group("author");
+      body.author = { value: $("input[name=author]", f).value.trim(), none: $("input[name=none-author]", f).checked };
+    }
+    if (answered.includes("publisher")) body.publisher = { value: $("input[name=publisher]", group("publisher")).value.trim() };
+    return body;
+  }
+
+  async function settleDates(form) {
+    const body = datesBody(form);
+    if (!body.date && !body.author && !body.publisher) { toast("Tick what you answer first.", true); return; }
+    if (!body.reason) { toast("Write a reason first.", true); form.elements.reason.focus(); return; }
+    form.classList.add("busy");
+    try {
+      await post("/api/dates", body);
+      toast("Saved — recorded as your decision.");
+      setTimeout(() => { location.href = form.dataset.next; }, 500);
+    } catch (err) {
+      toast(err.message, true);
+    } finally {
+      form.classList.remove("busy");
+    }
+  }
+
+  document.addEventListener("change", (event) => {
+    const t = event.target;
+    if (t.matches("form.dates-settle input[name=answer]")) t.closest("fieldset").disabled = !t.checked;
+    if (t.matches("form.dates-settle input[name=none-date]") && t.checked) t.form.elements.date.value = "";
+    if (t.matches("form.dates-settle input[name=none-author]") && t.checked) t.form.elements.author.value = "";
   });
 
   // ------------------------------------------------------------ pages to settle (transcription)
@@ -273,7 +323,7 @@
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (pendingG) {
       pendingG = false;
-      const to = { o: "/", w: "/week", p: "/packets", d: "/decisions" }[event.key];
+      const to = { o: "/", w: "/week", p: "/packets", d: "/decisions", t: "/dates" }[event.key];
       if (to) { event.preventDefault(); location.href = to; }
       return;
     }
