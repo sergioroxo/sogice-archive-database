@@ -270,7 +270,7 @@ def cmd_transcribe(args: argparse.Namespace) -> int:
         queue = transcribe.read_again_queue(conn)
         conn.close()
         args.read_again.write_text(
-            "# Sources whose vision copy was stored since their last reading (archive transcribe --read-again)\n"
+            "# Sources whose vision copy or fresh OCR copy was stored since their last reading (archive transcribe --read-again)\n"
             + "".join(f"{q['source_id']}  # {q['version_id']} stored {q['stored_at'][:16]}, last read {q['last_read'][:16]}\n"
                       for q in queue), encoding="utf-8")
         print(json.dumps({"sources": len(queue), "file": str(args.read_again)}))
@@ -1265,7 +1265,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--reviewer", help="with --apply-review: the researcher who ruled (default: the review model in"
                                       " config, for a Claude Code session)")
     p.add_argument("--read-again", type=Path, metavar="FILE",
-                   help="read-only: write the sources whose vision copy changed since their last reading to FILE"
+                   help="read-only: write the sources whose vision copy or fresh OCR copy changed since their last reading to FILE"
                         " (for read --again --sources-file FILE)")
     p.set_defaults(func=cmd_transcribe, testset=False)
 

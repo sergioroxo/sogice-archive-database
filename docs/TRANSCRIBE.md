@@ -321,6 +321,16 @@ read before whose fresh OCR copy or vision copy was stored since their last
 reading. The researcher app's *Pages to settle* screen lists them too.
 Sources not read yet are read from the new copy when their turn comes.
 
+**First run (9 December).** 34 layers checked (10 read before); 6 over the
+threshold. Fresh OCR copies of 5, tried first on a copy of the database,
+then stored on the live one. Their sure words missing fell from 2.3–52.5% to
+0.0–0.4%, and the pages that were wrong read right ("the maternal
+influence", "for the homosexual group", the slide text). One vision copy,
+of the item-29 source (48 pages, which Tesseract reads with low
+confidence), went to the Mac Studio queue. Two of the five fresh copies are
+of sources read before; they are on the read-again list. Report:
+`data/reports/w6-ocr-layers-2026-12-09.md`.
+
 ## Not done here
 
 - **Born-digital PDFs in two columns** (the BACP MoU) already have the
