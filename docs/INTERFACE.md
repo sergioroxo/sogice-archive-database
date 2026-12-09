@@ -153,8 +153,9 @@ corrected. He picks the copy that is right, or types the page, gives a
 reason and confirms: the copy is stored again in his name, indexed at once,
 and the copy before it is kept but no longer read. The source then waits to
 be read again: the list under the pages shows the sources whose copy changed
-since their last reading, and `python -m archive transcribe --read-again
-FILE` writes them for the next model run. The overview counts both. Undo the
+since their last reading (a vision copy, or a fresh OCR copy that replaced
+an old text layer, rule `ocr-layers/v1`), and `python -m archive transcribe
+--read-again FILE` writes them for the next model run. The overview counts both. Undo the
 decision to read the copy before again.
 
 **Dates and authors** (`/dates`, `/dates/SOURCE`; W5, Sérgio, 9 Dec: draft

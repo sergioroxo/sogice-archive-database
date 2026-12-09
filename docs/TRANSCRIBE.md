@@ -242,6 +242,104 @@ Every step is an `undo` decision that holds the previous state. A copy
 that readings, matches or other records already point at is not removed:
 the command lists what refers to it, so those can be undone first.
 
+## Old OCR layers (rule `ocr-layers/v1`; W6, Sérgio, 9 Dec)
+
+```
+python -m archive ocr --check-layers [--sources-file F | --source ID …]   # read-only
+python -m archive ocr --redo-layers (--sources-file F | --source ID …) [--dry-run]
+python -m archive ocr --undo DECISION_ID --reason "why"
+```
+
+Many scanned PDFs carry a text layer that another tool made long ago. The
+indexer reads it as it is (flag `scanned`), and nothing checked it. On
+week-2 item 29 the layer had "hanosse" for "homossexualismo" in 14 of the
+source's 82 passages, on a clean page: the archive's text was wrong, not
+the reading. The candidates list above did not see it, because it judges
+Tesseract's reading of the page, not the text the archive holds. Sérgio
+accepted the fix on 9 Dec (W6): compare each old layer with Tesseract's
+reading of sample pages; where they differ much, make a fresh OCR copy or
+a vision copy and read the source again; what no method gets right goes
+back to him.
+
+**Which layers.** A PDF flagged `scanned`, not a transcription, read now,
+of a source not merged into another, with no OCR or vision copy of it.
+
+**The check** (`--check-layers`, no model, the database only read).
+Tesseract reads up to 5 pages spread through each document, in the text's
+language plus English (cached in `data/transcribe/layers/<version>/`). Each
+page's layer words are compared with Tesseract's:
+
+- **sure words missing** (the score): of the words Tesseract read with
+  confidence 90 or more (letters only, three or more), the share the layer
+  lacks. Each occurrence counts; accents and case are ignored; a word cut
+  at a line end ("homo-" / "sexuals") is taken whole. Tesseract is sure of
+  the word and the layer does not have it, so the layer is the likelier one
+  to be wrong there. This catches misread words, words run together
+  ("thematernal"), letter-spaced words ("h o m o s e x u a l") and text the
+  layer lacks (a figure, a slide image);
+- **difference**: the share of words the two do not share. It also counts
+  Tesseract's own slips, so it is shown, not used.
+
+A page with fewer than 20 words is not scored. The report
+(`data/reports/ocr-layers-*.md` and `.json`) lists every layer with its
+pages, and writes two sources files: `-ocr.txt` and `-vision.txt`.
+
+**Threshold: sure words missing over 2%.** On 9 Dec the 34 layers scored
+52.5, 5.2, 5.0, 3.9, 2.8, 2.3%, then 1.7, 1.7, 1.1% and the rest under 1%.
+The six over 2% lose words in running text; the item-29 source scored 5.0%.
+Of the two at 1.7%, one has words run together only in its notes and the
+other lacks only a logo line. Publishers' layers score under 1%
+(`data/reports/w6-ocr-layers-2026-12-09.md`).
+
+**What replaces a layer over it.** Tesseract's page signals decide, as on
+the candidates list (`classify`):
+
+- **Tesseract reads the scan cleanly** (none of the kinds above): a fresh
+  OCR copy (`--redo-layers`). OCRmyPDF reads every page again, re-rendered
+  (`--force-ocr`), in the text's language. The copy is stored as any OCR
+  copy (route `transcription`, flags `ocr`, `ocr_of_<scan>`,
+  `ocr_forced`), with one recorded decision (`propose`, actor
+  `rule:ocr-layers/v1`) that holds the scores before and after, the
+  sampled pages, the tools and the language. The copy is scored on the same
+  sampled pages, and one that is not better than the layer is not stored.
+  The scan's layer is then marked `superseded_by_ocr` (a `supersede`
+  decision): kept and searchable, not read (`db.NOT_READ_FLAGS`).
+- **Otherwise:** a vision copy (`archive transcribe --sources-file
+  …-vision.txt`, a model job under `scripts/ms_job.sh`). Its review works as
+  above. A page no copy gets right is left untranscribed and goes to Sérgio
+  under *Pages to settle* (rule `transcribe-pages/v2`), never settled by
+  the reviewer.
+
+**Undo.** `--undo DECISION_ID --reason "…"` takes a fresh OCR copy out: the
+mark on the layer is reversed, so it is read again, and the copy, its
+sections and passages are removed. Each step is an `undo` decision. A copy
+that readings or other records point at is not removed: the command lists
+them, so they can be undone first.
+
+**Reading again.** `archive transcribe --read-again FILE` lists the sources
+read before whose fresh OCR copy or vision copy was stored since their last
+reading. The researcher app's *Pages to settle* screen lists them too.
+Sources not read yet are read from the new copy when their turn comes.
+
+**First run (9 December).** 34 layers checked (10 read before); 6 over the
+threshold. Fresh OCR copies of 5, tried first on a copy of the database,
+then stored on the live one. Their sure words missing fell from 2.3–52.5% to
+0.0–0.4%, and the pages that were wrong read right ("the maternal
+influence", "for the homosexual group", the slide text). One vision copy
+was made, of the item-29 source (48 pages, which Tesseract reads with low
+confidence), on the Mac Studio. The two models differed on 28 pages, so the
+copy was held. Claude Code checked those pages against the images. 19
+stayed as copied, with small slips only: an accent, one letter, "têem" as
+"têm". Six came from the second copy: on them the first copy dropped or
+added a word, for example "pessoas que tinham enviadas" for "tinham sido
+enviadas", or "sua missão" for "sua per / missão". Three pages (8, 18, 46)
+were left untranscribed for Sérgio under *Pages to settle*, because no copy
+is right on them: one garbles "heterossexuais", one garbles "a desviarmos",
+and one adds "me". The copy now has "homossexualismo" 37 times and no
+"hanosse"; the old layer had "hanosse" 15 times. Three sources read before
+are on the read-again list: two fresh OCR copies and the vision copy.
+Report: `data/reports/w6-ocr-layers-2026-12-09.md`.
+
 ## Not done here
 
 - **Born-digital PDFs in two columns** (the BACP MoU) already have the

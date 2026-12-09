@@ -86,6 +86,6 @@ def test_the_rules_first_page_and_titles_skip_what_a_vision_copy_stands_in_for(c
 
 
 def test_transcribe_uses_the_same_flags():
-    from archive import transcribe
-    assert {transcribe.HELD, transcribe.SUPERSEDED} == set(db.NOT_READ_FLAGS)
+    from archive import layers, transcribe
+    assert {transcribe.HELD, transcribe.SUPERSEDED, layers.SUPERSEDED} == set(db.NOT_READ_FLAGS)
     assert set(db.NOT_READ_FLAGS) <= read.SKIP_FLAGS
