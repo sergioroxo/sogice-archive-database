@@ -150,3 +150,40 @@ python -m archive printed --source SRC …             # some sources
 
 The report (`data/reports/printed-*.md`) gives the counts, twenty examples of
 each list, and every decision.
+
+## First run (9 December 2026)
+
+Tried three times on a copy of the database (`data/scratch/w5-dates/`), then
+run on the archive (run `run_1c4a621538654ccca7aa934ceb40e828`), with the
+same counts as the last trial. The trials found three faults, fixed before
+the live run: a shop's "Format: Paperback" and a place after a degree read as
+names, and a web page's UTC date taken for the day before or after the one it
+prints.
+
+| | |
+|---|---:|
+| Sources looked at (not merged) | 14,013 |
+| with a web copy / a document copy | 10,850 / 1,273 |
+| Drafts stored (`edit`) | 2,294 |
+| published dates | 1,067 |
+| authors | 1,206 |
+| publishers | 21 |
+| Proposed, nothing changed (`propose`) | 443 |
+| dates | 402 |
+| authors (two different bylines) | 41 |
+| Dates of other kinds kept (`audit`) | 3,562 |
+| Sources read whose author was set (to read again) | 54 |
+
+Why dates were proposed: the held date is the page's updated date and it
+declares no published date (185, most of them Transgender Map pages); the held
+date is not one the source prints (76); the page code declares several
+published dates (49, often a listing or a journal page with its online date);
+a year alone on a line (39); only an updated date printed (11); a date with a
+time (9); a season (8); the code and the printed page disagree (11); and a few
+of each other kind.
+
+In the app: 442 sources to confirm, 1,484 with nothing found, 1,850 with
+drafts. The report is `data/reports/w5-dates-2026-12-09.md` (the last trial,
+with the examples) and `w5-dates-2026-12-09-live.md` (the live run); the
+read-again list is `data/reports/w5-dates-read-again-2026-12-09.txt`. A
+second run on the copy recorded nothing new.
