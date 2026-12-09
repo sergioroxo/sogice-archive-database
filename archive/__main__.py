@@ -849,6 +849,104 @@ def cmd_notes(args: argparse.Namespace) -> int:
     return 0
 
 
+def _rule_sources(conn, args) -> list[str]:
+    """The sources a software rule runs on: --source/--testset/--sources-file, and --read (every source read)."""
+    sources = [read.keeper(conn, s) for s in select_sources(conn, args)]
+    if args.read:   # every source with a succeeded reading
+        sources += [read.keeper(conn, r[0]) for r in conn.execute(
+            "SELECT DISTINCT json_extract(inputs, '$.source_id') FROM run WHERE role = 'reading' AND outcome = 'succeeded'")]
+    return list(dict.fromkeys(sources))
+
+
+def _undo_rule_run(conn, args) -> int:
+    from . import rule_runs
+    if not args.reason:
+        print("--undo needs --reason", file=sys.stderr)
+        return 2
+    actor_kind = "researcher" if args.actor == "sergio" else "model"
+    print(json.dumps(rule_runs.undo(conn, args.undo, reason=args.reason, actor_id=args.actor, actor_kind=actor_kind)))
+    return 0
+
+
+def cmd_names(args: argparse.Namespace) -> int:
+    """Names in one source (Sérgio's W4, 9 Dec): a cut or first name joins the one full name it begins; a document's
+    authors from its recorded authors, one authorship relation each; rule names/v1, no model."""
+    from . import names
+    conn = db.connect(args.db)
+    db.init_db(conn)
+    conn.execute("PRAGMA busy_timeout = 30000")
+    try:
+        if args.undo:
+            return _undo_rule_run(conn, args)
+        if args.as_written:
+            print(json.dumps(names.as_written(conn, args.source[0] if args.source else None), ensure_ascii=False,
+                             indent=1))
+            return 0
+        try:
+            sources = _rule_sources(conn, args)
+        except SelectionError as exc:
+            print(exc, file=sys.stderr)
+            return 2
+        if not sources:
+            print("nothing to do: give --sources-file, --source, --testset or --read", file=sys.stderr)
+            return 2
+        parts = tuple(args.parts.split(","))
+        result = names.run(conn, sources, dry_run=args.dry_run, parts=parts)
+        print(json.dumps({k: result[k] for k in ("run_id", "sources", "counts")}, indent=1))
+        print("report:", names.write_report(conn, result, paths.reports_dir()))
+    finally:
+        conn.close()
+    return 0
+
+
+def cmd_citations(args: argparse.Namespace) -> int:
+    """Cited claims and reference entries (Sérgio's W2, 9 Dec): the cited work speaks, the citing author relays;
+    entries of a reference list become cites records; rule citations/v1, no model."""
+    from . import citations
+    conn = db.connect(args.db)
+    db.init_db(conn)
+    conn.execute("PRAGMA busy_timeout = 30000")
+    try:
+        if args.undo:
+            return _undo_rule_run(conn, args)
+        try:
+            sources = _rule_sources(conn, args)
+        except SelectionError as exc:
+            print(exc, file=sys.stderr)
+            return 2
+        if not sources:
+            print("nothing to do: give --sources-file, --source, --testset or --read", file=sys.stderr)
+            return 2
+        result = citations.run(conn, sources, dry_run=args.dry_run)
+        print(json.dumps({k: result[k] for k in ("run_id", "sources", "counts")}, indent=1))
+        print("report:", citations.write_report(conn, result, paths.reports_dir()))
+    finally:
+        conn.close()
+    return 0
+
+
+def cmd_relook(args: argparse.Namespace) -> int:
+    """W7 (Sérgio, 9 Dec): look again, under relations/v2, at every relation v1 rejected as not a name."""
+    from . import rules
+    conn = db.connect(args.db)
+    db.init_db(conn)
+    conn.execute("PRAGMA busy_timeout = 30000")
+    try:
+        if args.undo:
+            return _undo_rule_run(conn, args)
+        result = rules.relook(conn, [read.keeper(conn, s) for s in args.source] if args.source else None,
+                              dry_run=args.dry_run)
+        print(json.dumps({k: result[k] for k in ("run_id", "counts")}, indent=1))
+        folder = paths.reports_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"relook-{time.strftime('%Y%m%d-%H%M%S')}.json"
+        path.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+        print("report:", path)
+    finally:
+        conn.close()
+    return 0
+
+
 def cmd_definitions(args: argparse.Namespace) -> int:
     """Definitions (D32, 24 Nov): the reading pair copies each term a text defines; rule definitions/v1."""
     import dataclasses
@@ -1373,6 +1471,51 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--reason", help="with --undo: why")
     add_selection_arguments(p)
     p.set_defaults(func=cmd_notes)
+
+    p = sub.add_parser("names", help="names in one source: a cut or first name joins the one full name it begins; "
+                                     "a document's authors, one authorship relation each; no model (rule names/v1)")
+    p.add_argument("--db", type=Path, default=paths.database_path())
+    p.add_argument("--source", action="append")
+    p.add_argument("--testset", action="store_true")
+    p.add_argument("--split", choices=["dev", "holdout"])
+    p.add_argument("--file", type=Path, default=paths.REPO_ROOT / "evaluation" / "testset_2026-11-10.json")
+    p.add_argument("--read", action="store_true", help="every source with a succeeded reading")
+    p.add_argument("--parts", default="speakers,authorship", help="speakers, authorship or both (comma-separated)")
+    p.add_argument("--dry-run", action="store_true", help="report what would change; change nothing")
+    p.add_argument("--as-written", action="store_true", help="list every standing join with the name as written")
+    p.add_argument("--undo", metavar="RUN_ID", help="reverse one names run")
+    p.add_argument("--reason", help="with --undo: why")
+    p.add_argument("--actor", default="sergio", help="with --undo: who undoes it (default sergio, his ruling; "
+                                                     "another id, such as a Claude model's, is a model decision)")
+    add_selection_arguments(p)
+    p.set_defaults(func=cmd_names)
+
+    p = sub.add_parser("citations", help="a statement carrying a citation is spoken by the cited work; entries of a "
+                                         "reference list become cites records; no model (rule citations/v1)")
+    p.add_argument("--db", type=Path, default=paths.database_path())
+    p.add_argument("--source", action="append")
+    p.add_argument("--testset", action="store_true")
+    p.add_argument("--split", choices=["dev", "holdout"])
+    p.add_argument("--file", type=Path, default=paths.REPO_ROOT / "evaluation" / "testset_2026-11-10.json")
+    p.add_argument("--read", action="store_true", help="every source with a succeeded reading")
+    p.add_argument("--dry-run", action="store_true", help="report what would change; change nothing")
+    p.add_argument("--undo", metavar="RUN_ID", help="reverse one citations run")
+    p.add_argument("--reason", help="with --undo: why")
+    p.add_argument("--actor", default="sergio", help="with --undo: who undoes it (default sergio, his ruling; "
+                                                     "another id, such as a Claude model's, is a model decision)")
+    add_selection_arguments(p)
+    p.set_defaults(func=cmd_citations)
+
+    p = sub.add_parser("relook", help="look again, under relations/v2, at the relations v1 rejected as not a name "
+                                      "(web addresses, titles in references; W7)")
+    p.add_argument("--db", type=Path, default=paths.database_path())
+    p.add_argument("--source", action="append", help="only these sources (default: all)")
+    p.add_argument("--dry-run", action="store_true", help="report what would be reopened; change nothing")
+    p.add_argument("--undo", metavar="RUN_ID", help="reverse one relook run")
+    p.add_argument("--reason", help="with --undo: why")
+    p.add_argument("--actor", default="sergio", help="with --undo: who undoes it (default sergio, his ruling; "
+                                                     "another id, such as a Claude model's, is a model decision)")
+    p.set_defaults(func=cmd_relook)
 
     p = sub.add_parser("check", help="a third model checks the agreed excerpts and 'uses' tags (yes/no + words)")
     p.add_argument("--db", type=Path, default=paths.database_path())

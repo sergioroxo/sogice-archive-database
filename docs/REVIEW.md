@@ -156,14 +156,15 @@ to the queue on its own.
 
 `archive/rules.py` runs after `reconcile` (the `reconcile` command and
 `read --both` run both) on every relation still open. Each ruling is a
-decision under `rule:relations/v1` with the quote, the reason and the rule's
+decision under `rule:relations/v1` (from 9 December 2026 `relations/v2`, see
+*Week-2 rules* below) with the quote, the reason and the rule's
 name; a run can be undone with `review undo --run`. A record a reviewer or
 Sérgio has ruled on is never touched, and reconcile leaves ruled records as
 they are.
 
 | Rule | What it does |
 |---|---|
-| end_not_a_name | rejects a relation whose end is a profession, title, office or description ("Psychotherapist", "grand rabbin de France", "organisation évangélique"); capitals are not used as evidence in automatic captions; registry entities always count as names |
+| end_not_a_name | rejects a relation whose end is a profession, title, office or description ("Psychotherapist", "grand rabbin de France", "organisation évangélique"); capitals are not used as evidence in automatic captions; registry entities always count as names; from v2 a web address, an acronym and (in a relation about a work) a title in sentence case are names |
 | end_not_in_text | rejects a relation whose end is not written in the passage or the one before, is not a speaker in the source, and is not the document itself (title, publisher, site, file name, first page) |
 | role_line | confirms "Name, role, Organisation" and "Name, role" under a list heading as employed_by (and corrects affiliated_with to it); a portfolio ("en charge de la lutte contre…") or an internal body ("membre du bureau national") points to the heading's organisation; when the line names another body, it does not decide |
 | profession_only | rejects a relation that rests on a profession alone ("Me X, avocate" under a lawyers' association) |
@@ -411,3 +412,162 @@ on Human Rights as a law 28, NARTH Institute 4; the rest as above).
 Open: whether the variant-only names may attach too. An alternative or
 former name the registry lists is close to exact; an abbreviation is not
 (see `docs/ACRONYMS.md`), and neither is a name held for context.
+
+## Week-2 rules (9 December 2026)
+
+Sérgio's week-2 sample (answered in the app on 7 December) raised eight
+questions, W1–W8, all accepted on 9 December in the decisions doc. Four of
+them are software rules over the stored readings, built the same day; no
+model is called. Each change is a decision under the rule's name, with the
+quote and the reason, and a run can be undone as a whole
+(`--undo RUN_ID --reason …`, `archive/rule_runs.py`: records the run made
+are rejected, the rest get their previous values back, and a record a
+person has ruled on since keeps that ruling). A record a person has ruled
+on is never touched, and a second run changes nothing new.
+
+### W7: relations/v2 and a second look at "not a name"
+
+His words: "I think so, this is very vague rulings". In week 2 he agreed
+with two relations the end_not_a_name rule had rejected ("Wolpe, J."
+authored_by "The practice of behavior therapy"; One by One affiliated_with
+the Presbyterian church), and in week 1 with a third (a web address).
+`relations/v2` (`archive/rules.py`) counts as names:
+
+- a **web address** ("transgenderni.org.uk", "www.example.org/help");
+- an **acronym** ("UN", "ILGA-EUROPE");
+- in a relation about a work (authored_by, published_by, cites,
+  translates, responds_to), a **title in sentence case** (three words or
+  more, the first capitalised: "The practice of behavior therapy").
+
+It also fixes a v1 fault: honorifics and articles were stripped as letters,
+not words, so "Presbyterian church" lost its "Pr", "Lancet" its "La" and
+"Drescher" its "Dr", and "UN" was read as the French article "un"; those
+names then had no capital left. Professions, titles and descriptions are
+still rejected ("faux queen", "Psychotherapist").
+
+`python -m archive relook` looks again at every relation v1 rejected as not
+a name whose rejection still stands. One v2 would also reject stays
+rejected. Otherwise the relation is reopened (an `edit` under
+`rule:relations/v2` naming the v1 decision, back to proposed or disputed)
+and the v2 rules check it like any open relation: it may be rejected for
+another reason, confirmed, or left open for the review queue.
+
+```bash
+python -m archive relook --dry-run
+python -m archive relook
+python -m archive relook --undo run_… --reason "why"
+```
+
+### W4: names in one source (names/v1)
+
+The readers cut or shorten names, mostly in captions ("Ella Ros"
+for Ella Rose; "Adam" beside "Adam Rodwell"). `archive/names.py`:
+
+- **Speakers.** Within one source (its merged copies too), a reader
+  statement's speaker joins the full name another statement of the source
+  gives, when exactly one fits: a *first name* (one word, the full name's
+  first), or, in captions and transcripts only, a *cut name* (the last word
+  cut short by two letters or more). One letter less is an ending, not a
+  cut ("Ella Rose" / "Ella Roses"). A full name is two to five
+  capitalised words that read as a person's name: no title or role first
+  ("Magistrate Example", "Pastor Smith"), no body, event or document word
+  ("Revoice Conference", "Catholic Strength Now", "JURY VERDICT SHEET").
+  When more than one full name fits ("Paul": Paul Sample and Paul Writer)
+  nothing changes and the report lists it. Disputed statements wait for
+  review. His note, "always saves the name as we can later check the
+  connections": each join keeps the name as written in its decision
+  (`new_state.as_written`); `python -m archive names --as-written` lists
+  every standing join.
+- **Authorship of the document itself** (his item 21). Authored_by
+  relations whose one end is the document's title (or main title): one
+  written "<person> authored_by <document>" is turned round; for each
+  author the source records (`source.author`), the relations naming that
+  author are confirmed, one kept and the others folded into it; a relation
+  naming several recorded authors in one end ("A; B; C") is split into one
+  per author (a relation is made, with the same quote as evidence, for an
+  author who has none) and superseded. A relation a person confirmed stays
+  as they left it. An author the readings never name gets no relation:
+  there is no quote to rest it on. W5 improves the recorded authors, so
+  each authorship decision keeps the authors it relied on; when they
+  change, the earlier decisions on that source are undone and the source
+  is done again.
+
+```bash
+python -m archive names --read --dry-run
+python -m archive names --read
+python -m archive names --as-written
+python -m archive names --undo run_… --reason "why"
+```
+
+### W2: cited claims and reference entries (citations/v1)
+
+In week 2 he moved the speaker of three statements whose words come from a
+cited work: the cited work became the speaker and the citing author the
+intermediary (items 1, 2 and 4). `archive/citations.py`:
+
+- **Cited claims.** A reader statement in the author's own voice
+  (editorial narration, or the source's claim without a named speaker)
+  followed by an author–year citation ("(Kim and Kim, 2021; Power et al.,
+  2014)": names and years only, not "(Grand Rapids: Zondervan, 2015)" or
+  "(Fall 2016)"), or by a note marker the note resolver (notes/v1) ties to
+  one note naming a work. The speaker becomes the citation as written, or
+  the note's words; the intermediary the speaker it had; attribution
+  `paraphrase_attributed`; the stance is unchanged. Left alone: a quote
+  that names the cited author ("Spitzer (2003) found…") or work, which is
+  the author's account of it and stays the summariser's (his item 10); a
+  statement whose speaker already names the cited author; a note over 400
+  characters (it explains more than it names); a marker whose note cannot
+  be found (counted).
+- **Reference entries.** A reader statement whose words are an entry of a
+  reference or resource list, inside a list under a Notes, References,
+  Sources or Bibliography heading, or a line shaped as an entry
+  ("Surname, I. (1999). Title. Journal, 9(3), 1–2."; "Name, Title (Place:
+  Publisher, 1999)"; "Title (2012)" over "Book by …"), becomes, as a note
+  does under notes/v1 (`docs/CREDITS.md`), a usage of the entry's words and
+  a relation `<this document> cites <the entry>`; an entry notes/v1 already
+  recorded is linked, not made again. The reader statement is superseded,
+  its decision naming the relation.
+
+```bash
+python -m archive citations --read --dry-run
+python -m archive citations --read
+python -m archive citations --undo run_… --reason "why"
+```
+
+### W8 and the weekly results
+
+W8: his verdict on a relation also judges its *stated by*. The weekly
+sample always shows who states a relation ("stated by not recorded" when
+the readers gave none) and asks: "does the source state this, about these
+two, in the marked words, and is it stated by the one named? Your verdict
+covers the *stated by* too: if only that is wrong, answer *correct* and
+write who states it." The results say so.
+
+W7 also found a scoring fault: a relation a rule rejected is recorded as
+rejected, so his *agree* (the source states it) overturns the rule, but
+weeks 1 and 2 counted it as right. `scripts/weekly_sample.py` now counts
+*disagree* as right there and *agree* or a correction as wrong, and the
+results have a table of the rules' rulings, upheld or overturned. A
+relation another rule has reopened since is no longer drawn as a rule
+ruling.
+
+### Run on 9 December 2026
+
+First on a copy of the live archive, then on the live archive (845 read
+sources; report `data/reports/week2-rules-2026-12-09.md`, with ten examples
+per rule):
+
+| Rule | Changed | Left alone |
+|---|---|---|
+| relook (relations/v2) | 614 of the 1,398 standing v1 rejections reopened: 367 web addresses, 128 titles, 110 names v1 had cut ("Presbyterian church", "Labour"), 9 acronyms; then 13 rejected for another reason, 1 confirmed, 600 open for review | 784 upheld (descriptions, professions) |
+| names/v1, speakers | 238 statements joined to a full name (25 names; 235 first names, 3 cut names) | 6 names where more than one full name fits (98 statements); 95 disputed statements |
+| names/v1, authorship | 172 turned round; 62 confirmed (one per recorded author named), 48 folded, 1 split | 26 ends that are not a person; 239 of 301 recorded authors never named in a reading |
+| citations/v1, cited claims | 346 statements now spoken by the cited work (182 author–year, 164 by a note) | 80 the author's own words about a work or their study; 19 whose speaker already named the cited author; 9 naming the cited author or work; 8 long notes; 232 markers whose note cannot be found |
+| citations/v1, reference entries | 1,050 statements became 1,044 cites records (541 author–year lines, 490 in note lists, 13 other shapes); 182 were already recorded by notes/v1 and are linked | |
+
+The first live citations run (424 claims) gave the cited work some of the
+author's own words about a work ("The findings in this study are in marked
+contrast to … another study"); it was undone the same afternoon, before any
+review, and run again with those left as the summariser's. Second runs of
+each rule changed nothing; undo was tried at scale on the copy; the decision
+chain verified after each step.

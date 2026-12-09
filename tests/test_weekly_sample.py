@@ -172,3 +172,39 @@ def test_a_week_answered_in_the_interface_has_its_results_without_recording(conn
     assert f"| {answered[0]['n']} |" in results          # his note is listed
     rows = [line for line in results.splitlines() if line.startswith("| ") and "100% (" in line]
     assert rows                                         # agreed items count as right as recorded
+
+
+def test_agree_on_a_rule_rejection_overturns_the_rule_and_the_verdict_covers_stated_by(conn, tmp_path):
+    """W7 and W8 (Sérgio, 9 Dec 2026)."""
+    _setup(conn, tmp_path)
+    conn.commit()
+    folder = tmp_path / "review"
+    args = ["--week", "1", "--db", str(tmp_path / "a.db"), "--folder", str(folder), "--testset", str(tmp_path / "x.json")]
+    assert ws.main(args) == 0
+    key = json.loads((folder / "keys" / "researcher-week-01.json").read_text())
+    sample = next((folder / "researcher").glob("week-01-*.md"))
+    text = sample.read_text()
+    assert "(stated by not recorded)" in text                   # always shown, even when the readers gave none
+    assert "Your verdict covers the *stated by* too" in text
+    rule_item = next(i for i in key["items"] if i["stratum"] == "rule_rejected")
+    for item in key["items"]:
+        verdict = "both" if len(item["ids"]) == 2 else "agree"
+        text = re.sub(rf"(## {item['n']} · .*?- Verdict[^:]*:)", rf"\g<1> {verdict}", text, count=1, flags=re.S)
+    sample.write_text(text)
+    assert ws.main(args + ["--record", "--dry-run"]) == 0
+    results = (folder / "researcher" / "week-01-results.md").read_text()
+    assert "| relation | rule rejected | 1 | 0% (0 of 1" in results           # agree on a rejection: wrong as recorded
+    assert "## The software rules" in results
+    assert f"item {rule_item['n']} agree → rule overturned" in results
+    assert ws.outcome(rule_item, "disagree") == ws.RIGHT and ws.outcome(rule_item, "correct") == ws.WRONG
+
+
+def test_a_rejection_a_later_rule_reopened_is_no_longer_a_rule_ruling(conn, tmp_path):
+    _setup(conn, tmp_path)
+    with conn:
+        conn.execute("UPDATE relation SET review_state = 'proposed' WHERE id = 'rel_x'")
+        db.record_decision(conn, actor_kind="model", actor_id="rule:relations/v2", run_id="run_rec", action="edit",
+                           target_table="relation", target_id="rel_x", reason="[relook] reopened",
+                           previous_state={"review_state": "rejected"}, new_state={"review_state": "proposed"})
+    rel = next(r for r in ws.relations(conn) if r["id"] == "rel_x")
+    assert rel["rule"] is None

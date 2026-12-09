@@ -32,9 +32,19 @@ alone the next time.
 
 Rules decide on the words of the source and on word lists; they never use a
 model, and a relation they cannot read stays as it was.
+
+**relations/v2** (9 Dec 2026, Sérgio's W7: he overturned end_not_a_name 3 times in 4 over weeks 1 and 2,
+"this is very vague rulings"). An end is a name when it is a web address (a site is a name: "transgenderni.org.uk"),
+an acronym ("UN"), or, in a relation about a work (authored_by, published_by, cites, translates, responds_to), a
+title written in sentence case ("The practice of behavior therapy", three words or more, first one capitalised).
+v1 also stripped a leading honorific or article from inside a word ("Pr" from "Presbyterian church", "La" from
+"Lancet", "Dr" from "Drescher") and then found no capital; v2 strips them only as words. ``relook`` looks again at
+every relation v1 rejected as not a name: a rejection v2 would not make is reopened (an 'edit' back to the state
+before it, undoable) and the relation is checked again under v2.
 """
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 import unicodedata
@@ -44,11 +54,13 @@ from dataclasses import dataclass
 
 from .db import canonical_json, read_copy_sql, record_decision, utc_now
 
-RULE = "relations/v1"
+RULE = "relations/v2"
 ACTOR_ID = f"rule:{RULE}"
 ACTOR_PREFIX = "rule:relations/"
+V1_ACTOR = "rule:relations/v1"
 ROLE_TYPES = ("employed_by", "affiliated_with")
 TEXT_TYPES = ("co_signatory_of", "authored_by")
+WORK_TYPES = ("authored_by", "published_by", "cites", "translates", "responds_to")   # one end is a work (v2)
 BULLETS = "●•▪■◦–—-*·"
 HEADING_BULLETS = "●•▪■"
 SEARCH_CHARS = 300          # where to look for the subject's name around the quote
@@ -168,24 +180,46 @@ def _significant(words: list[str]) -> list[str]:
     return [w for w in words if w not in STOP and (len(w) >= 3 or w.isdigit() or w.isupper())]
 
 
-def not_a_name(label: str | None, *, cased: bool = True) -> str | None:
+# v2: a leading honorific or article is stripped only as a word ("Pr Dupont", not the "Pr" of "Presbyterian"); an
+# abbreviation with its full stop and an elided article ("l'association") may run straight on.
+_LEADING = re.compile(r"^(?:(?:M\.|MM\.|Dr\.|Pr\.|Prof\.|Mr\.|Mrs\.|Ms\.|l'|L'|l’|L’)\s*|"
+                      r"(?:Mme|Mmes|Me|Dr|Pr|Prof|Mr|Mrs|Ms|the|The|le|Le|la|La|les|Les|un|une|a|an)(?:\s+|$))")
+_WEB_ADDRESS = re.compile(r"^(?:https?://|www\.)\S+$|^[\w\-]+(?:\.[\w\-]+)*\.[A-Za-z]{2,6}(?:/\S*)?$")
+_ACRONYM = re.compile(r"^[A-Z]{2,}(?:[-/&][A-Z]+)*$")
+
+
+def web_address(label: str | None) -> bool:
+    """'transgenderni.org.uk', 'https://…', 'genderminorities.com/glossary': a site, which is a name (v2)."""
+    return bool(_WEB_ADDRESS.match((label or "").strip()))
+
+
+def title_in_sentence_case(label: str | None) -> bool:
+    """'The practice of behavior therapy': three words or more, the first capitalised (v2: a title in a reference,
+    where only the first word takes a capital)."""
+    raw = (label or "").strip().lstrip("\"“‘'«")
+    return len(raw.split()) >= 3 and raw[:1].isupper()
+
+
+def not_a_name(label: str | None, *, cased: bool = True, work: bool = False) -> str | None:
     """Why a relation end is not a name (None if it may be one).
 
     ``cased``: the text uses capitals (automatic captions are all lower case, so there a missing
-    capital says nothing).
+    capital says nothing). ``work``: the relation is about a work (``WORK_TYPES``), so an end may be a title
+    written in sentence case (v2).
     """
     raw = (label or "").strip()
+    if web_address(raw) or _ACRONYM.match(raw):   # v2: a site and an acronym are names
+        return None
     stripped = raw
     for _ in range(3):   # honorifics and articles as written
-        stripped = re.sub(r"^(?:M\.|Mme|Mmes|MM\.|Me|Dr\.?|Pr\.?|Prof\.?|Mr\.?|Mrs\.?|Ms\.?|the|The|le|Le|la|La|"
-                          r"les|Les|l'|L'|l’|L’|un|une|a|an)\s*", "", stripped)
+        stripped = _LEADING.sub("", stripped)
     words = bare(raw)
     if not words:
         return "empty"
     if cased and not any(c.isupper() or c.isdigit() for c in stripped):
         lower_case_name = (words[0] in LAWS and len(words) >= 2) or (
             words[0] in INSTITUTIONS and any(w in ("de", "des", "du", "d") for w in words[1:-1]))
-        if not lower_case_name:
+        if not lower_case_name and not (work and title_in_sentence_case(raw)):
             return "a description, not a name (no capital letter)"
     heads = PROFESSIONS + POSITIONS + TITLES + SITTING_ROLES
     lead = 1 if len(words) > 1 and words[0] in ("grand", "chief", "senior", "former", "ancien", "ancienne") else 0
@@ -512,6 +546,17 @@ def _names_of(registry: dict, label: str) -> list[str]:
     return [name for name, other in registry.items() if other == eid] if eid else [label]
 
 
+def end_not_a_name(rel: dict, side: str, evidence: dict, registry: dict) -> str | None:
+    """Rule end_not_a_name on one end of a relation: why it is not a name, or None. Registry entities always
+    count as names; capitals mean little in automatic captions; a relation about a work may name it by a title
+    in sentence case (v2)."""
+    label = rel[f"{side}_label"]
+    if " ".join(bare(label)) in registry:
+        return None
+    captions = evidence.get("passage_time") is not None
+    return not_a_name(label, cased=cased(evidence["passage_text"]) and not captions, work=rel["type"] in WORK_TYPES)
+
+
 def check_relation(conn: sqlite3.Connection, rel: dict, evidence: dict, *, documents: list[str],
                    registry: dict, first_page: str = "", speakers: list[str] = ()) -> list[tuple[str, dict, str]]:
     """What the rules say about one relation: [(action, values, reason, rule)], empty when they say nothing.
@@ -525,13 +570,10 @@ def check_relation(conn: sqlite3.Connection, rel: dict, evidence: dict, *, docum
     # 1. ends are names in the text
     for side in ("subject", "object"):
         label = rel[f"{side}_label"]
-        known = " ".join(bare(label)) in registry
-        if not known:
-            captions = evidence.get("passage_time") is not None   # automatic captions: capitals mean little
-            why = not_a_name(label, cased=cased(text) and not captions)
-            if why:
-                return [("reject", {}, f"The {side} '{label}' is {why}; a relation links two named entities.",
-                         "end_not_a_name")]
+        why = end_not_a_name(rel, side, evidence, registry)
+        if why:
+            return [("reject", {}, f"The {side} '{label}' is {why}; a relation links two named entities.",
+                     "end_not_a_name")]
         around = _previous_text(conn, evidence) + "\n" + text
         written = any(in_text(name, around) for name in _names_of(registry, label))
         speaker = any(same_body(label.split(",")[0], s) for s in speakers)
@@ -686,3 +728,111 @@ def _settled_by_people(conn, relation_id: str) -> bool:
     from .reconcile import _effective_last
     last = _effective_last(conn, "relation", relation_id, skip_audits=True)
     return bool(last) and last["action"] != "propose" and not last["actor_id"].startswith("rule:")
+
+
+# --------------------------------------------------------------------------- v2: looking again at v1's rejections
+
+def _v1_name_rejections(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    """Relations rejected by v1's end_not_a_name that are still rejected by that decision (no one ruled since)."""
+    from .reconcile import _effective_last
+    out = []
+    for d in conn.execute("""SELECT d.* FROM decision d JOIN relation r ON r.id = d.target_id
+                             WHERE d.target_table = 'relation' AND d.actor_id = ? AND d.action = 'reject'
+                             AND d.reason LIKE '[end_not_a_name]%' AND r.review_state = 'rejected'
+                             ORDER BY d.seq""", (V1_ACTOR,)).fetchall():
+        last = _effective_last(conn, "relation", d["target_id"], skip_audits=True)
+        if last is not None and last["id"] == d["id"]:
+            out.append(d)
+    return out
+
+
+def _source_of_relation(conn: sqlite3.Connection, relation_id: str) -> str | None:
+    row = conn.execute("""SELECT COALESCE(s.merged_into, s.id) FROM relation_usage ru JOIN usage u ON u.id = ru.usage_id
+                          JOIN passage p ON p.id = u.passage_id JOIN source_version v ON v.id = p.version_id
+                          JOIN source s ON s.id = v.source_id WHERE ru.relation_id = ? LIMIT 1""",
+                       (relation_id,)).fetchone()
+    return row[0] if row else None
+
+
+def relook(conn: sqlite3.Connection, source_ids: list[str] | None = None, *, dry_run: bool = False) -> dict:
+    """W7 (Sérgio, 9 Dec 2026): look again, under v2, at every relation v1 rejected as "not a name".
+
+    A rejection v2 would also make stands ("faux queen", "Psychotherapist"). Otherwise the relation is reopened: an
+    'edit' under ``rule:relations/v2`` puts it back in the state it had before (proposed or disputed), with the v1
+    decision named; then the v2 rules check it as they check any open relation (it may be rejected for another
+    reason, confirmed, or left open for the review queue). One run, committed relation by relation;
+    ``review undo --run`` (or ``relook --undo``) reverses it."""
+    conn.row_factory = sqlite3.Row
+    run_id = f"run_{uuid.uuid4().hex}"
+    counts: Counter = Counter()
+    examples: list[dict] = []
+    registry = _registry(conn)
+    cache: dict[str, tuple] = {}
+    wanted = set(source_ids) if source_ids else None
+    if not dry_run:
+        with conn:
+            conn.execute("INSERT INTO run(id, role, inputs, started_at) VALUES (?, 'other', ?, ?)",
+                         (run_id, canonical_json({"job": "rules", "rule": RULE, "relook": "end_not_a_name"}), utc_now()))
+    for d in _v1_name_rejections(conn):
+        with conn:                  # one transaction per relation: a reading job writing meanwhile is not held up
+            _relook_one(conn, d, run_id, wanted, registry, cache, counts, examples, dry_run=dry_run)
+    if not dry_run:
+        with conn:
+            conn.execute("UPDATE run SET outcome = 'succeeded', finished_at = ?, inputs = ? WHERE id = ?",
+                         (utc_now(), canonical_json({"job": "rules", "rule": RULE, "relook": "end_not_a_name",
+                                                     "counts": dict(counts)}), run_id))
+    return {"run_id": None if dry_run else run_id, "counts": dict(sorted(counts.items())), "examples": examples}
+
+
+def _relook_one(conn, d, run_id: str, wanted, registry: dict, cache: dict, counts: Counter, examples: list,
+                *, dry_run: bool) -> None:
+    """Look again at one relation v1 rejected as not a name (see ``relook``)."""
+    from .review import _set
+    rid = d["target_id"]
+    sid = _source_of_relation(conn, rid)
+    if sid is None or (wanted is not None and sid not in wanted):
+        return
+    rel = dict(conn.execute("SELECT * FROM relation WHERE id = ?", (rid,)).fetchone())
+    evidence = _evidence(conn, rid)
+    if evidence is None:
+        return
+    side = "object" if d["reason"].startswith("[end_not_a_name] The object") else "subject"
+    why = end_not_a_name(rel, side, evidence, registry)
+    counts["looked_at"] += 1
+    if why:
+        counts["upheld"] += 1
+        return
+    label = rel[f"{side}_label"]
+    kind = ("web address" if web_address(label) else "acronym" if _ACRONYM.match(label.strip())
+            else "title in sentence case" if rel["type"] in WORK_TYPES and title_in_sentence_case(label)
+            else "capital inside the name")
+    counts[f"reopened:{kind}"] += 1
+    before = json.loads(d["previous_state"] or "{}").get("review_state") or "proposed"
+    example = {"relation_id": rid, "source_id": sid, "relation": f"{rel['subject_label']} {rel['type']} "
+               f"{rel['object_label']}", "end": label, "kind": kind, "quote": evidence["quote"], "rulings": []}
+    if dry_run:
+        examples.append(example)
+        return
+    _set(conn, "relation", rid, {"review_state": before})
+    record_decision(conn, actor_kind="model", actor_id=ACTOR_ID, run_id=run_id, action="edit",
+                    target_table="relation", target_id=rid, quote=evidence["quote"],
+                    reason=f"[relook] v1 rejected the {side} '{label}' as not a name ({d['id']}); under v2 "
+                           f"it is one ({kind}: Sérgio's W7, 9 Dec 2026), so the relation is reopened "
+                           f"({before}) and checked again.",
+                    previous_state={"review_state": "rejected"},
+                    new_state={"review_state": before, "rule": "relook", "reopens": d["id"], "kind": kind})
+    if sid not in cache:
+        cache[sid] = (_document_names(conn, sid), _first_page(conn, sid), _source_speakers(conn, sid))
+    documents, first, speakers = cache[sid]
+    rel["review_state"] = before
+    rulings = check_relation(conn, rel, evidence, documents=documents, registry=registry, first_page=first,
+                             speakers=speakers)
+    for action, values, reason, rule in rulings:
+        _record(conn, run_id, rid, action, values, reason, evidence["quote"], rule)
+        counts[f"then:{rule}:{action}"] += 1
+        example["rulings"].append(f"{rule}:{action}")
+    if any(r[0] == "confirm" for r in rulings):
+        counts["folded"] += _fold(conn, run_id, sid, rid)
+    if not rulings:
+        counts[f"then:open:{before}"] += 1
+    examples.append(example)
