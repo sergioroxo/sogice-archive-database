@@ -72,9 +72,10 @@ def utc_now() -> str:
 
 
 # Copies that are not the source's text for reading and matching (archive/transcribe.py): a scan's text or OCR copy
-# read from its vision copy instead, and a vision copy held for review (its scan's text is read meanwhile). Both
-# stay stored and searchable (passage_fts).
-NOT_READ_FLAGS = ("superseded_by_vision", "vision_review")
+# read from its vision copy instead, a vision copy held for review (its scan's text is read meanwhile), and a scan's
+# old text layer read from a fresh OCR copy instead (archive/layers.py, rule ocr-layers/v1). All stay stored and
+# searchable (passage_fts).
+NOT_READ_FLAGS = ("superseded_by_vision", "vision_review", "superseded_by_ocr")
 
 
 def read_copy_sql(alias: str = "v") -> str:

@@ -48,7 +48,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import paths
-from .db import canonical_json, record_decision, utc_now
+from .db import canonical_json, read_copy_sql, record_decision, utc_now
 from .depot import Depot
 from .extract import PAGE_BREAK
 from .ocr import POOR_LETTERS, is_poor, tesseract_code, tesseract_languages
@@ -1058,16 +1058,18 @@ def confirm_page(conn: sqlite3.Connection, depot: Depot, version_id: str, number
 
 
 def read_again_queue(conn: sqlite3.Connection) -> list[dict]:
-    """Sources read before whose vision copy was stored since their last reading: to be read again (a page taken
-    from another copy, a page confirmed by the researcher, a copy stored again)."""
+    """Sources read before whose copy was stored since their last reading: to be read again. A vision copy (a page
+    taken from another copy, a page confirmed by the researcher, a copy stored again) or a fresh OCR copy that
+    replaced an old text layer (rule ocr-layers/v1, archive/layers.py): a copy stored by a recorded decision, read
+    now (``db.read_copy_sql``)."""
     out = []
     for v in conn.execute(
             "SELECT v.id, v.source_id, d.created_at FROM source_version v JOIN decision d"
             " ON d.target_table = 'source_version' AND d.target_id = v.id AND d.action = 'propose'"
-            " WHERE EXISTS (SELECT 1 FROM json_each(v.quality_flags) WHERE value = ?)"
-            " AND NOT EXISTS (SELECT 1 FROM json_each(v.quality_flags) WHERE value IN (?, ?))"
+            " WHERE EXISTS (SELECT 1 FROM json_each(v.quality_flags) WHERE value IN (?, 'ocr'))"
+            f" AND {read_copy_sql('v')}"
             " AND NOT EXISTS (SELECT 1 FROM decision u WHERE u.reverts_decision_id = d.id)"
-            " ORDER BY d.seq", (VISION, HELD, SUPERSEDED)):
+            " ORDER BY d.seq", (VISION,)):
         last = conn.execute("SELECT MAX(finished_at) FROM run WHERE role = 'reading' AND outcome = 'succeeded'"
                             " AND json_extract(inputs, '$.source_id') = ?", (v["source_id"],)).fetchone()[0]
         if last and last < v["created_at"]:

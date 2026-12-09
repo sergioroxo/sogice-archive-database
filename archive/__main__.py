@@ -6,6 +6,9 @@
                                [--no-index]
     python -m archive index [--limit N] [--retry-failed]
     python -m archive ocr [--source ID ...] [--limit N] [--dry-run]     # scanned PDFs -> OCR copy, indexed
+    python -m archive ocr --check-layers [--sources-file F]            # read-only: old OCR layers vs Tesseract
+    python -m archive ocr --redo-layers --sources-file F [--dry-run]   # fresh OCR copies (rule ocr-layers/v1)
+    python -m archive ocr --undo DECISION_ID --reason "why"
     python -m archive report
     python -m archive attach-pdfs FOLDER [--dry-run]
     python -m archive attach-pdfs FILE --to URL [--dry-run]           # one PDF or Word file, source named
@@ -159,6 +162,8 @@ def cmd_attach_pdfs(args: argparse.Namespace) -> int:
 def cmd_ocr(args: argparse.Namespace) -> int:
     """OCR scanned PDFs (marked needs_ocr) into a new copy of each source, then index it."""
     from . import ocr
+    if args.check_layers or args.redo_layers or args.undo:
+        return _ocr_layers(args)
     conn = db.connect(args.db)
     db.init_db(conn)
     if not args.dry_run and not ocr.have_tools():
@@ -182,6 +187,72 @@ def cmd_ocr(args: argparse.Namespace) -> int:
                      {"done": len(summary["done"]), "failed": len(summary["failed"])} |
                      ({"kept": len(summary["kept"])} if "kept" in summary else {}), indent=2))
     print(f"report: {path}" + ("; run `archive match` to match the new text" if summary["done"] else ""))
+    return 0 if not summary["failed"] else 1
+
+
+def _ocr_layers(args: argparse.Namespace) -> int:
+    """Old OCR layers (rule ocr-layers/v1, archive/layers.py): the check (read-only), fresh copies, an undo."""
+    import sqlite3
+    from . import layers, ocr, transcribe
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    log = lambda line: print(line, flush=True)  # noqa: E731
+    chosen = (sources_from_file(args.sources_file) if args.sources_file else []) + list(args.source or [])
+    if args.undo:
+        if not args.reason:
+            print("--undo needs --reason", file=sys.stderr)
+            return 2
+        conn = db.connect(args.db)
+        db.init_db(conn)
+        try:
+            print(json.dumps(layers.undo(conn, args.undo, reason=args.reason, actor_id=args.actor), indent=2))
+        except transcribe.TranscribeError as exc:
+            print(f"not undone: {exc}", file=sys.stderr)
+            return 1
+        return 0
+    if not (ocr.have_tools() and transcribe.have_tools()):
+        print("ocrmypdf, tesseract, pdftotext, pdftoppm and magick are needed"
+              " (brew install ocrmypdf tesseract-lang poppler imagemagick)")
+        return 2
+    depot = Depot(paths.data_dir())
+    folder = paths.reports_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    if args.check_layers:          # read-only: the database is opened for reading only
+        conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+        result = layers.check(conn, depot, source_ids=chosen or None, log=log)
+        conn.close()
+        json_path = queue_import.write_report(result, folder, f"ocr-layers-{stamp}.json")
+        json_path.with_suffix(".md").write_text(layers.check_markdown(result), encoding="utf-8")
+        by = {r["source_id"]: r for r in result["versions"]}
+        for action in ("ocr", "vision"):
+            (folder / f"ocr-layers-{stamp}-{action}.txt").write_text(
+                f"# Old OCR layers over the threshold ({layers.RULE}): a {'fresh OCR' if action == 'ocr' else 'vision'}"
+                " copy\n" + "".join(f"{s}  # sure words missing {by[s]['score']['confident_missing']:.1%}, "
+                                    f"{by[s]['pages']} pages\n" for s in result[action]), encoding="utf-8")
+        print(json.dumps({"versions": len(result["versions"]), "over": len(result["over"]), "ocr": len(result["ocr"]),
+                          "vision": len(result["vision"]), "failed": len(result["failed"])}, indent=2))
+        print(f"report: {json_path.with_suffix('.md')}; sources files: {folder}/ocr-layers-{stamp}-ocr.txt (archive ocr"
+              f" --redo-layers) and -vision.txt (archive transcribe)")
+        return 0
+    if not chosen:
+        print("--redo-layers needs --sources-file or --source (see --check-layers)", file=sys.stderr)
+        return 2
+    conn = db.connect(args.db)
+    db.init_db(conn)
+    conn.execute("PRAGMA busy_timeout = 30000")
+    summary = layers.redo(conn, depot, source_ids=[read.keeper(conn, s) for s in chosen], dry_run=args.dry_run,
+                          log=log)
+    if summary["done"]:
+        indexer = TextIndexer(conn, depot)
+        new = {d["version_id"] for d in summary["done"]}
+        summary["indexed"] = dict(Counter(indexer.index(v).status for v in pending_versions(conn) if v["id"] in new))
+    conn.close()
+    path = queue_import.write_report(summary, folder, f"ocr-layers-redo-{stamp}{'-dry' if args.dry_run else ''}.json")
+    print(json.dumps({"planned": len(summary.get("plan", [])), "done": len(summary["done"]),
+                      "not_better": len(summary.get("not_better", [])), "skipped": len(summary["skipped"]),
+                      "failed": len(summary["failed"]), "indexed": summary.get("indexed")}, indent=2))
+    print(f"report: {path}" + ("; then `archive match`, and `archive transcribe --read-again FILE`"
+                               if summary["done"] else ""))
     return 0 if not summary["failed"] else 1
 
 
@@ -1165,6 +1236,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--dry-run", action="store_true", help="list the scans, change nothing")
     p.add_argument("--redo-poor", action="store_true",
                    help="read again, every page re-rendered, the scans whose OCR copy has little or garbled text")
+    p.add_argument("--check-layers", action="store_true",
+                   help="read-only: score each scanned PDF's own old text layer against Tesseract's reading of sample"
+                        " pages (rule ocr-layers/v1); a report and two sources files")
+    p.add_argument("--redo-layers", action="store_true",
+                   help="a fresh OCR copy of the chosen sources' old layers that the rule sends to OCR; the layer is"
+                        " then read from it (superseded_by_ocr)")
+    p.add_argument("--sources-file", type=Path, metavar="FILE", help="with --check-layers or --redo-layers: source ids")
+    p.add_argument("--undo", metavar="DECISION_ID", help="take out the fresh OCR copy this decision stored")
+    p.add_argument("--reason", help="with --undo: why")
+    p.add_argument("--actor", default="sergio", help="with --undo: researcher id")
     p.set_defaults(func=cmd_ocr)
 
     p = sub.add_parser("transcribe", help="vision copies of hard pages: two models copy each page, software compares"
