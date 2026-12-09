@@ -325,11 +325,20 @@ Sources not read yet are read from the new copy when their turn comes.
 threshold. Fresh OCR copies of 5, tried first on a copy of the database,
 then stored on the live one. Their sure words missing fell from 2.3–52.5% to
 0.0–0.4%, and the pages that were wrong read right ("the maternal
-influence", "for the homosexual group", the slide text). One vision copy,
-of the item-29 source (48 pages, which Tesseract reads with low
-confidence), went to the Mac Studio queue. Two of the five fresh copies are
-of sources read before; they are on the read-again list. Report:
-`data/reports/w6-ocr-layers-2026-12-09.md`.
+influence", "for the homosexual group", the slide text). One vision copy
+was made, of the item-29 source (48 pages, which Tesseract reads with low
+confidence), on the Mac Studio. The two models differed on 28 pages, so the
+copy was held. Claude Code checked those pages against the images. 19
+stayed as copied, with small slips only: an accent, one letter, "têem" as
+"têm". Six came from the second copy: on them the first copy dropped or
+added a word, for example "pessoas que tinham enviadas" for "tinham sido
+enviadas", or "sua missão" for "sua per / missão". Three pages (8, 18, 46)
+were left untranscribed for Sérgio under *Pages to settle*, because no copy
+is right on them: one garbles "heterossexuais", one garbles "a desviarmos",
+and one adds "me". The copy now has "homossexualismo" 37 times and no
+"hanosse"; the old layer had "hanosse" 15 times. Three sources read before
+are on the read-again list: two fresh OCR copies and the vision copy.
+Report: `data/reports/w6-ocr-layers-2026-12-09.md`.
 
 ## Not done here
 
