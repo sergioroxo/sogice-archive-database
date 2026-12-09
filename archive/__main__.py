@@ -32,6 +32,8 @@
                                    # repair missing and poor source titles (page code, then first page)
     python -m archive authors [--source ID …] [--again] [--dry-run]
                                    # source authors from DOI records and page code (no model)
+    python -m archive printed [--source ID …] [--dry-run] [--report FILE] [--read-again FILE]
+                                   # dates, authors, publishers the source prints, as drafts (rule printed/v1, W5)
     python -m archive credits [--sources-file F] [--source ID …] [--testset [--split dev]] [--read] [--dry-run]
     python -m archive credits --undo RUN_ID --reason "why"
                                    # credit lines ("adapted with permission from …"), no model (rule credits/v1)
@@ -1224,6 +1226,22 @@ def cmd_authors(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_printed(args: argparse.Namespace) -> int:
+    from . import printed
+    conn = db.connect(args.db)
+    db.init_db(conn)
+    result = printed.run(conn, source_ids=args.source, dry_run=args.dry_run, log=lambda line: print(line, flush=True))
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    report = printed.write_report(result, args.report, dry_run=args.dry_run, conn=None if args.dry_run else conn)
+    again = printed.write_read_again(result, args.read_again or paths.reports_dir() /
+                                     f"printed-read-again-{stamp}{'-dry' if args.dry_run else ''}.txt")
+    conn.close()
+    print(json.dumps({"runs": result["runs"], "counts": result["counts"], "read_again": len(result["read_again"])},
+                     indent=2))
+    print(f"report: {report}\nread again: {again}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m archive")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1609,6 +1627,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--again", action="store_true", help="also sources that have an author (never a researcher's)")
     p.add_argument("--dry-run", action="store_true", help="report what would change; write nothing")
     p.set_defaults(func=cmd_authors)
+
+    p = sub.add_parser("printed", help="dates, authors and publishers the sources print, as drafts (rule printed/v1)")
+    p.add_argument("--db", type=Path, default=paths.database_path())
+    p.add_argument("--source", action="append", help="only this source (repeatable)")
+    p.add_argument("--dry-run", action="store_true", help="report what would change; write nothing")
+    p.add_argument("--report", type=Path, help="the report (default data/reports/printed-STAMP.md)")
+    p.add_argument("--read-again", type=Path, help="the sources whose author changed and were read before"
+                                                     " (default data/reports/printed-read-again-STAMP.txt)")
+    p.set_defaults(func=cmd_printed)
 
     args = parser.parse_args(argv)
     return args.func(args)

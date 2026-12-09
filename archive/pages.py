@@ -70,7 +70,7 @@ def words(table: str, name: str, value) -> str:
 # --------------------------------------------------------------------------- layout
 
 NAV = (("overview", "/", "Overview"), ("week", "/week", "Weekly sample"), ("packets", "/packets", "For you"),
-       ("pages", "/transcription", "Pages"), ("decisions", "/decisions", "Your decisions"))
+       ("pages", "/transcription", "Pages"), ("dates", "/dates", "Dates"), ("decisions", "/decisions", "Your decisions"))
 
 
 def layout(title: str, body: str, *, nav: str = "", db_label: str = "", live: bool = True, wide: bool = False,
@@ -522,8 +522,15 @@ Every answer is a decision in your name and can be undone.</p></section>
 <span class="row-status">open the list →</span></a></section>
 </div>
 {pages_panel(conn)}
+{dates_panel(conn)}
 {training_panel(training)}
 <section class="panel"><h2>Your last decisions</h2>{recent}</section>"""
+
+
+def dates_panel(conn: sqlite3.Connection) -> str:
+    """The dates screen's lists (archive/printed_view.py), counted."""
+    from .printed_view import dates_panel as panel
+    return panel(conn)
 
 
 def recent_decisions(conn: sqlite3.Connection, limit: int = 50) -> str:

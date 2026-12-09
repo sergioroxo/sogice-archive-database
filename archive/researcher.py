@@ -19,8 +19,8 @@ Actions (each its own short transaction, ``BEGIN IMMEDIATE`` … commit, so a mo
 time waits a moment rather than interleaving; the interface, ``python -m archive serve``, calls these):
 
 - ``confirm``, ``reject``, ``dispute``, ``edit`` (a field: ``EDITABLE`` lists what can be set; with
-  ``rule_on_record=False`` a correction that does not rule on the record, and a source's title, publisher
-  or author);
+  ``rule_on_record=False`` a correction that does not rule on the record, and a source's title, publisher,
+  author or published date; his answers on the dates screen are ``printed.settle``);
 - ``undo_decision``: one decision set back, his own or a model's, as a new ``undo`` decision. Refused when
   the record has changed since (a later decision, or a value that is no longer the one it set): undo the
   later one first. A decision that recorded no earlier state (a reader's proposal) has nothing to set back;
@@ -57,7 +57,7 @@ EDITABLE = {
     "definition": {"term", "concept_id", "entity_id", "kind", "refers_to", "referent_concept_id"},
     "tag": {"mode", "concept_id"},
     "asset": {"kind", "label", "speaker"},
-    "source": {"title", "publisher", "author"},
+    "source": {"title", "publisher", "author", "published_date", "published_date_certainty"},
 }
 STATES = {"usage": ("review_state", "evidence_state"), "relation": ("review_state", "evidence_state"),
           "definition": ("review_state",), "tag": ("review_state",), "asset": ("review_state",), "source": ()}
@@ -72,6 +72,7 @@ CHOICES = {   # fields with a closed list of values (None: the field may be empt
     ("definition", "kind"): ("defines", "names", None),
     ("tag", "mode"): ("is", "uses", "describes"),
     ("asset", "kind"): (*EXCERPT_KINDS, "new_term"),
+    ("source", "published_date_certainty"): ("exact", "approximate", "inferred", "unknown", None),
 }
 REQUIRED = {("relation", "subject_label"), ("relation", "object_label"), ("definition", "term"),
             ("tag", "concept_id")}

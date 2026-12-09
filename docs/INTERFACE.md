@@ -157,6 +157,28 @@ since their last reading, and `python -m archive transcribe --read-again
 FILE` writes them for the next model run. The overview counts both. Undo the
 decision to read the copy before again.
 
+**Dates and authors** (`/dates`, `/dates/SOURCE`; W5, Sérgio, 9 Dec: draft
+values, "confirmed in the app", low-confidence and not-found ones listed
+there): what the sources print about themselves, as rule `printed/v1` found
+it (`docs/PRINTED.md`). Three tabs, each source in one, read sources first,
+fifty to a page: *To confirm* (what the rule could not settle: several dates,
+a year alone, a date that reads both ways, two bylines, page code and page
+disagreeing; nothing was changed), *Not found* (sources read, or held as a
+PDF or Word file, with no published date or no author, nothing printed
+found) and *Drafts* (values the rule stored, to check later). A source's
+page shows every dated line found, with its kind (published, updated,
+translated …), its precision (year only, month and year, full date), the
+line as printed and where (first page, page code, the printed page, with a
+link into the text held), and the byline and "Published by" line taken. The
+form has the published date (as precise as printed: `2022`, `2022-10`,
+`2022-10-03`; "as printed" or "approximate"; or "the source prints no date"),
+the other dates it prints, the author (or "prints no author") and the
+publisher. He ticks the fields he answers; the open ones are ticked. *Save
+and next* records one researcher decision per field, in the day's run for
+this screen: confirmed as it is, or corrected, filled or cleared. Answered
+fields leave the lists and the rule leaves them alone; each decision has an
+undo on the source's page. The overview counts the three lists.
+
 **Your decisions** (`/decisions`): the last 100, newest first.
 
 ## What an answer does
@@ -198,13 +220,18 @@ waits a moment at most (`busy_timeout`). Each is tested, undo included.
 - `confirm_page`: a page left untranscribed, settled from one of its copies
   or typed from the scan (`transcribe.confirm_page`); `undo_decision` takes
   the new copy out again (`transcribe.undo`).
+- `printed.settle` (in `archive/printed.py`): his answer on a source's
+  published date (and the other dates it prints), author and publisher, one
+  decision per field (`confirm` or `edit`); a source's published date and its
+  certainty are settable fields now (`EDITABLE`), so `undo_decision` sets
+  them back.
 
 ## Keyboard
 
 `j` / `k` next and previous item · `1`–`4` choose an answer · `n` note ·
 `Enter` save (`⌘ Enter` in a note) · `e` change a saved answer · `Esc` leave
-a field · `g o`, `g w`, `g p`, `g d` overview, weekly sample, packets,
-decisions · `?` the list.
+a field · `g o`, `g w`, `g p`, `g d`, `g t` overview, weekly sample, packets,
+decisions, dates · `?` the list.
 
 ## Not yet
 
