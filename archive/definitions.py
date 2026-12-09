@@ -145,7 +145,7 @@ class Names:
         for label, eid in conn.execute(
                 """WITH registry AS (SELECT * FROM entity e WHERE e.review_state NOT IN ('rejected', 'superseded')
                        AND NOT EXISTS (SELECT 1 FROM decision d WHERE d.target_table = 'entity' AND d.target_id = e.id
-                                       AND d.actor_kind = 'model' AND d.action = 'propose'))
+                                       AND +d.actor_kind = 'model' AND d.action = 'propose'))   -- '+': by target
                    SELECT normalized_label, id FROM registry
                    UNION SELECT v.normalized_label, v.entity_id FROM entity_variant v JOIN registry r ON r.id = v.entity_id
                    WHERE v.review_state NOT IN ('rejected', 'superseded')"""):

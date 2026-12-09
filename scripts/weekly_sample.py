@@ -36,7 +36,10 @@ each one a researcher ruling (``archive/researcher.py``), all in one run that ``
 - two readings: the one he picks is confirmed and the other rejected; both → both confirmed; neither →
   both rejected.
 
-It then writes ``week-NN-results.md``: how often each kind was right as recorded, with a 95% interval.
+It then writes ``week-NN-results.md``: how often each kind was right as recorded, with a 95% interval. A
+relation's verdict judges its "stated by" too, and the sample says so (W8, 9 Dec 2026). A rule-rejected
+relation is recorded as rejected, so his "agree" there overturns the rule (W7, 9 Dec 2026); the results show the
+rules' rulings upheld or overturned.
 A week answered in the interface needs no recording: ``--results`` reads his answers from the decisions
 (``archive/researcher.py``, ``answers``) and writes the same file.
 """
@@ -136,6 +139,11 @@ def relations(conn) -> list[dict]:
            GROUP BY x.id""")]
     for r in rows:
         r["source_id"] = _source_of(conn, r["passage_id"])
+        # a rule's ruling counts only while the relation stands as it left it: relations/v2 reopened some of v1's
+        # rejections (an 'edit'), and those are open relations again
+        action = (r.get("rule") or "").rsplit(" ", 1)[-1]
+        if action not in ("reject", "confirm") or r["review_state"] != {"reject": "rejected", "confirm": "confirmed"}[action]:
+            r["rule"] = None
     return rows
 
 
@@ -237,8 +245,10 @@ def _reading(r: dict) -> str:
 
 
 def _relation(r: dict) -> str:
-    by = f" (stated by {_flat(r['attribution'])})" if r.get("attribution") else ""
-    return f"**{_flat(r['subject_label'])}** — {r['type'].replace('_', ' ')} → **{_flat(r['object_label'])}**{by}"
+    """A relation as he judges it: the two names, the type, and who states it (W8, 9 Dec 2026: his verdict covers
+    the "stated by" too, so it is always shown, even when the readers gave none)."""
+    by = _flat(r.get("attribution")) or "not recorded"
+    return f"**{_flat(r['subject_label'])}** — {r['type'].replace('_', ' ')} → **{_flat(r['object_label'])}** (stated by {by})"
 
 
 def blank_block(block: str, n: int, pair: bool) -> str:
@@ -335,7 +345,9 @@ def render(conn, items: list[dict], week: int, date: str) -> str:
              "- **Statement:** are the marked words a statement worth recording, is the speaker right, is the stance "
              "toward change efforts right? *agree*, *disagree* (say what is wrong), or *correct* (write the right "
              "speaker or stance).",
-             "- **Relation:** does the source state this, about these two, in the marked words?",
+             "- **Relation:** does the source state this, about these two, in the marked words, and is it stated by "
+             "the one named? Your verdict covers the *stated by* too: if only that is wrong, answer *correct* and "
+             "write who states it.",
              "- **Definition:** do the marked words explain this term in this text?",
              "- **Two readings (A / B):** which reading of the marked words is right: A, B, both or neither?",
              "", "⟦ ⟧ marks the recorded words; the rest is the text around them.", ""]
@@ -409,9 +421,17 @@ def plan(key: dict, verdicts: dict, corrections: dict, primary_model: str | None
 
 
 def outcome(item: dict, verdict: str) -> str:
+    """How the record as it stands fared. A rule-rejected relation stands as the rule's rejection, so his "agree"
+    (the source does state it) or a correction overturns the rule, and only "disagree" upholds it (W7, 9 Dec 2026:
+    weeks 1 and 2 counted his agree there as right)."""
     if len(item["ids"]) == 2:
         return RIGHT if verdict == "both" else WRONG   # a dispute is a false alarm when both readings are right
+    if item.get("stratum") == "rule_rejected":
+        return RIGHT if verdict == "disagree" else WRONG
     return {"agree": RIGHT, "correct": CORRECTED}.get(verdict, WRONG)
+
+
+RULE_WORDS = {RIGHT: "rule upheld", CORRECTED: "rule upheld once corrected", WRONG: "rule overturned"}
 
 
 def effective(verdicts: dict, corrections: dict) -> dict:
@@ -453,9 +473,12 @@ def results(key: dict, verdicts: dict, left: list[dict], run_id: str | None, rep
              f"Drawn {key['date']} (seed {key['seed']}); not recorded yet (dry run).", "",
              "Right as recorded: agree (or, for two readings, both right: the dispute was a false alarm). "
              "Corrected: right once a field is changed. Wrong: disagree, or a pick between two readings. "
+             "A relation as recorded includes its *stated by*: his verdict judges that too (W8, 9 Dec 2026). "
+             "A relation a rule rejected is recorded as rejected: his *agree* (the source states it) or a correction "
+             "overturns the rule and counts as wrong; *disagree* upholds it (W7, 9 Dec 2026). "
              "Intervals are 95% (Wilson); with a handful of items they are wide.", "",
              "| Kind | Stratum | Items | Right as recorded | Corrected | Wrong |", "|---|---|---:|---:|---:|---:|"]
-    seen = []
+    seen, rules_rows = [], []
     for kind, stratum, *_ in key["mix"]:
         group = [i for i in key["items"] if (i["kind"], i["stratum"]) == (kind, stratum) and i["n"] not in held]
         if not group or (kind, stratum) in seen:
@@ -464,6 +487,18 @@ def results(key: dict, verdicts: dict, left: list[dict], run_id: str | None, rep
         got = [outcome(i, verdicts[i["n"]]["verdict"]) for i in group]
         cells = [shown(got.count(x), len(got)) for x in (RIGHT, CORRECTED, WRONG)]
         lines.append(f"| {kind} | {stratum.replace('_', ' ')} | {len(group)} | " + " | ".join(cells) + " |")
+        if stratum.startswith("rule_"):
+            rules_rows.append((stratum, group, got))
+    if rules_rows:
+        lines += ["", "## The software rules", "",
+                  "How the relation rules' rulings fared against his verdict (on a rejection, agree means the rule "
+                  "was wrong).", "", "| Rule ruling | Items | Verdicts | Rule upheld | Rule overturned |",
+                  "|---|---:|---|---:|---:|"]
+        for stratum, group, got in rules_rows:
+            said = ", ".join(f"item {i['n']} {verdicts[i['n']]['verdict']} → {RULE_WORDS[g]}" for i, g in zip(group, got))
+            upheld = sum(g != WRONG for g in got)
+            lines.append(f"| {stratum.replace('rule_', '')} | {len(group)} | {said} | {shown(upheld, len(got))} | "
+                         f"{shown(len(got) - upheld, len(got))} |")
     if left:
         lines += ["", "Not recorded:", ""] + [f"- item {x['n']}: {x['why']}" for x in left]
     if repeats:

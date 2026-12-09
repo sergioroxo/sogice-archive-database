@@ -614,10 +614,10 @@ def statements(conn: sqlite3.Connection, version_id: str) -> list[dict]:
     """The readers' standing statements on this version's passages: located usages of reading runs that name no
     entity or concept (a name mention is not a statement)."""
     return [dict(r) for r in conn.execute(
-        """SELECT u.id, u.passage_id, u.char_start, u.char_end, u.quote, u.speaker, p.language FROM usage u
-           JOIN run r ON r.id = u.run_id JOIN passage p ON p.id = u.passage_id
+        """SELECT u.id, u.passage_id, u.char_start, u.char_end, u.quote, u.speaker, p.language FROM passage p
+           CROSS JOIN usage u ON u.passage_id = p.id JOIN run r ON r.id = u.run_id
            WHERE p.version_id = ? AND r.role = 'reading' AND u.char_start IS NOT NULL
-             AND u.entity_id IS NULL AND u.concept_id IS NULL
+             AND +u.entity_id IS NULL AND +u.concept_id IS NULL
              AND u.review_state NOT IN ('rejected', 'superseded') ORDER BY p.sequence, u.char_start""",
         (version_id,))]
 

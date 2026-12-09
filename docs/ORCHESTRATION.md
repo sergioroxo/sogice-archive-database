@@ -176,6 +176,23 @@ the last section). The stance step already running started before the
 change, so a temporary watcher (scratch, not in the repository) unloads
 past 40 GB until that step ends.
 
+Week-2 rules, 9 Dec (W2, W4, W7, W8; built and run the same day in a side
+session, no model): `relook` (relations/v2: web addresses, acronyms and
+titles in references are names; 614 of v1's 1,398 "not a name" rejections
+reopened, 784 upheld), `names` (names/v1: 238 statements' cut or first
+names joined to the one full name in the source, the name as written kept
+in each decision; 172 authorship relations turned round, one confirmed
+relation per recorded author), `citations` (citations/v1: 346 cited claims
+now spoken by the cited work and relayed by the citing author; 1,050
+reference-list statements became 1,044 cites records). W8: the weekly
+sample says a relation verdict covers its "stated by"; W7 fixed the
+scoring, so weeks 1 and 2 were rescored (week 2's two rule rejections he
+agreed with now count as the rule overturned). Each is undoable by run.
+Details: `docs/REVIEW.md`, *Week-2 rules*; counts and examples:
+`data/reports/week2-rules-2026-12-09.md`. Still open: `names --read` again
+once W5's recorded authors land; the app's weekly-sample lede
+(`archive/pages.py`, W1) should carry the W8 wording too.
+
 **4. Parked, written down so it is not lost.** Non-English glossaries
 (62) and Portuguese and Spanish reading, after English; the UNHCR and IOM
 multilingual glossaries (to fetch); the unpreserved Oogachaga, .odt and

@@ -276,3 +276,14 @@ small next step); a note that both explains and cites is recorded whole. In
 the archive sample 18,757 of 21,403 markers are in texts where no note list
 was found at all, mostly bracketed numbers whose reference list is not
 written one numbered line per note.
+
+## Reference entries and cited claims (rule citations/v1, 9 December 2026)
+
+Sérgio's week-2 decision W2 extends this to the readers' statements that
+are entries of a reference or resource list: each becomes a usage of the
+entry and a `cites` relation, as a note does here, and the statement is
+superseded; an entry notes/v1 already recorded is linked, not made again.
+A statement in the author's own voice that carries a citation (a note
+marker resolved here, or an author–year citation) is now spoken by the
+cited work and relayed by the citing author. See `docs/REVIEW.md`,
+*Week-2 rules*.
